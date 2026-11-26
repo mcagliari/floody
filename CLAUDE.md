@@ -36,7 +36,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   hide the `lahf_lm` CPU flag, so NumPy built for x86-64-v2 (2.5.5 from conda-forge) fails at import there
   ("built with baseline optimizations (X86_V2)") → env `loca2` pins `numpy<2.4` (2.3.5 tested on `v320-025`,
   2026-11-25); regular compute nodes (`c3xx-xxx`) have the flag. `save_boxes` (h5netcdf) needs `h5py` installed
-  explicitly (h5netcdf 1.8 does not pull it in; failed on LS6 2026-11-25).
+  explicitly (h5netcdf 1.8 does not pull it in; failed on LS6 2026-11-25). Full ssp370 run (2026-11-25/26): 276
+  files, 247.0 GB in 10.2 h of downloads+cuts on `vm-small` → 6.7 MB/s average (plan on this, not 7.9).
   Server: ssp245, ssp370, ssp585 only; ensemble composition differs by SSP (notebook 14 §7).
 - `src/floody/nfip.py` (2026-11-24, moved from workspace notebooks 10/11/08, counts reproduced): Hahn's selection on raw
   NFIP claims of either version (`V3_TO_V1` renames) — `hahn_selection` (one flag per step: state, paid > 0, coverage
@@ -180,8 +181,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - **Raw data and rebuild (2026-11-23).** One folder per source in `$FLOODY_DATA`, each with `README.md`
   (source, URL, date) and `SHA256SUMS`: `raw-fema/` (claims, FSF v1.2, Hahn's PRISM zipcode CSV, ZCTA–county
   file, OpenFEMA field list), `raw-census/` (2020 ZCTA–block file), `raw-loca2/` (CA bundle; `pilot/` city
-  boxes; `city_boxes.json`; file lists `filelist_ssp{370,245,585}.csv`, notebook 14; full-run outputs planned in
-  `ssp370/`), `raw-prism/` (planned).
+  boxes; `city_boxes.json`; file lists `filelist_ssp{370,245,585}.csv`, notebook 14; `ssp370/`: city boxes of all
+  276 SSP3-7.0 files + job log, checked PASS 2026-11-26, notebook 14 §6), `raw-prism/` (planned).
   - **Hahn's pipeline** = workspace `noah/` (`changhoonhahn/noah`, read-only): `bin/make_catalog.py::fema_catalog`
     (raw claims → `fema.trimed.csv`: CRS missing → 11; `abs()` of building/contents payments — negative =
     uncashed re-issued checks per FEMA; total paid = building + contents, ICC excluded; keep state present,

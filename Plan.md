@@ -10,51 +10,36 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
 **Order from here (2026-11-25):** 8d (treatment rules) → 7 (walk-through of code and work so far) → 3 (zipcode fix,
 on v3) → 6 (ACS vintage) and 5 (PRISM) → 4 (aggregate to zipcode × month, join FSF / census / PRISM); 8c, 8e when
 useful; 2 for comparison only; 1 runs on TACC in parallel.
-1. [ ] **LOCA2 full extraction — full files on TACC, cut there** (decided 2026-11-24, user: whole-file downloads
-       are normal use of the server; the many-range pattern was the only concern). Pilot passed (notebook 09).
-       Code, dry run, LS6 facts: `CLAUDE.md` § Code (`loca2`).
-       Scope: SSP3-7.0, 92 runs × (historical 1950–2014 + 2015–2044 + 2045–2074) = 276 files, 247.0 GB
-       (`raw-loca2/filelist_ssp370.csv`, notebook 14; its `chunk` column is not used), 7 city boxes (+0.25°) →
-       `raw-loca2/ssp370/` with README + checksums of our outputs (≈ 1.7 GB). Other SSPs: g.
+1. [ ] **LOCA2 city extraction on TACC — ssp245 + ssp585** (full files downloaded and cut on LS6 `vm-small`;
+       decided 2026-11-24). SSP3-7.0 done: 276 outputs in `raw-loca2/ssp370/`, check PASS 2026-11-26 (workspace
+       notebook 14 §6). Code, LS6 facts and env: `CLAUDE.md` § Code (`loca2`).
        b. [ ] User: talk to Hahn (download on TACC; then email Pierce questions 2–3 only, workspace
               `docs/drafts/pierce_emails.md`: v20240915 vs v20220519, change ratio preserved, version to cite;
               fallback check only if unanswered, criterion first). Email 1 (range requests) only if we go back to
               byte ranges.
-       e. [ ] **Running**: 6 chained 2-h jobs on `vm-small` submitted 2026-11-25, job 1 running (after the env fixes,
-              see LS6 setup). One-file `idev` run OK: EC-Earth3-Veg r1i1p1f1 historical, 1.40 GB, 780 months, 172 s
-              (≈ 8.1 MB/s) → 275 files / 245.6 GB left, ≈ 8.5 h. Next:
-              - ~10 min into job 1: `.out` in `$WORK/loca2_jobs/download-logs/` (one line per file),
-                `$WORK/loca2_cities/extract_log.csv` (`bytes == bytes_in_list`), `$WORK/loca2_full` (only the file in
-                progress), actual rate to `$WORK`. On failure: `scancel -u $USER -n loca2-cities`, read the `.out`.
-              - While the last `.out` says files are left: chain more jobs on the last job id (banner-safe commands in
-                the slurm header).
-              - ACCESS-CM2 r1i1p1f1 early check (notebook 14 §6.0, run 2026-11-25 on the two outputs copied to
-                `raw-loca2/ssp370/`): item 1 of 1f **PASS** (all 7 cities, 0 differing values; attributes, time equal).
-              - At the end: `conda list -n loca2` into `$WORK/loca2_cities/` (if not done), `rsync` the folder →
-                `raw-loca2/ssp370/`, README line + SHA256SUMS.
-              LS6 setup (user, 2026-11-24): env `loca2` at `$WORK/conda-envs/loca2` (conda from `$HOME/miniconda3`;
-              python 3.12, `numpy<2.4` (2.3.5; ≥ 2.4 fails on `vm-small`), requests, xarray, h5netcdf, h5py (not
-              pulled in by h5netcdf; needed to write), scipy, pytest;
-              `pip install --no-deps -e floody`); inputs in `$WORK/loca2_inputs/` (sha256
-              checked); filled job script `$WORK/loca2_jobs/extract_cities.sh` (repo copy stays a template);
-              `--work-dir $WORK/loca2_full`, `--out-dir $WORK/loca2_cities`.
-       f. [ ] Check (workspace notebook 14 §6) on the outputs copied to `raw-loca2/ssp370/`. Criterion fixed
-              2026-11-24 (user), before any output exists; PASS only if every item holds, else FAIL naming the files:
-              1. ACCESS-CM2 r1i1p1f1 historical 1950–2014 and ssp370 2015–2044 outputs vs `raw-loca2/pilot/`: all 7
-                 `pr_tavg_<city>` arrays, `lat_<city>`, `lon_<city>`, `time` (values + units/calendar) exactly equal;
-                 attributes `source_url`, `LOCA2_version`, `variable`, `units` equal (`extracted`, `method` differ
-                 by design).
-              2. One output per file-list row (276), no extra; months = 780 (1950–2014) / 360 (2015–2044, 2045–2074).
-              a. `extract_log.csv`: one row per file, `bytes == bytes_in_list` for every row.
-              b. `LOCA2_version` = `v20240915` in every output and every log row.
-              c. Per city, `lat_<city>` and `lon_<city>` exactly equal across all 276 outputs.
-       g. [ ] **ssp245 + ssp585, after ssp370** (gated on f PASS). File lists ready (notebook 14 §7, 2026-11-24):
-              `raw-loca2/filelist_ssp245.csv` (192 files, 64 runs, 171.8 GB), `filelist_ssp585.csv` (195, 65 runs,
-              174.5 GB); historical files shared with ssp370 included. New to download for both: 274 files, 188.6 GB
-              (≈ 6.6 h at 7.9 MB/s; ssp245 3.3 h, ssp585 3.5 h → ~3 chained 2-h jobs per scenario), incl. 16 historical files of runs
-              without ssp370. Copy both lists to `$WORK/loca2_inputs/`, swap `--filelist` in the slurm copy, same
-              `--out-dir` (existing outputs are skipped). Check: §6 with the file list as a parameter (criterion
-              items 2, a–c per list), agreed before the outputs exist.
+       g. [ ] **ssp245 + ssp585 — running**: one chain of 3 ssp245 + 3 ssp585 jobs submitted 2026-11-26, ssp245 job 1
+              running. Next: when the last `.out` says `files left: 0` for both lists, `rsync` `$WORK/loca2_cities/`
+              back, check below (notebook 14 §8: run cells 1, 16, 27, 28; set `OUT8` if the folder is renamed),
+              README + SHA256SUMS. If files are left, chain more jobs
+              on the last job id. Gate (ssp370 PASS) passed 2026-11-26. File lists (notebook 14 §7, 2026-11-24, on LS6 in
+              `$WORK/loca2_inputs/`, sha256 checked): `filelist_ssp245.csv` (192 files, 64 runs, 171.8 GB),
+              `filelist_ssp585.csv` (195, 65 runs, 174.5 GB); historical files shared with ssp370 included and
+              skipped by the job. New to download: 274 files, 188.6 GB ≈ 7.8 h at the ssp370 rate (6.7 MB/s; ssp245
+              ≈ 3.9 h, ssp585 ≈ 4.1 h) → one chain of 3 jobs per scenario (`extract_ssp245.sh`, `extract_ssp585.sh`:
+              the filled script with `--filelist` swapped), same `--out-dir $WORK/loca2_cities`.
+              **Check criterion — agreed 2026-11-26 (user), before the outputs exist:**
+              on the whole `$WORK/loca2_cities` copied after both chains; per list (ssp245, ssp585) PASS only if every
+              item holds, else FAIL naming the files:
+              2. one output per list row; months 780 (1950–2014) / 360 (2015–2044, 2045–2074); "no extra" against the
+                 union of the three lists.
+              a. one log row per file of each list (shared historical files keep their ssp370 row), `bytes ==
+                 bytes_in_list`; no log row outside the three lists.
+              b. `LOCA2_version` = `v20240915` in every new output and log row.
+              c. per city, `lat_<city>`, `lon_<city>` exactly equal to the ssp370 reference in every output.
+              No pilot comparison (§6.0 covered the cut). Implemented in notebook 14 §8 (2026-11-26; code tested on the ssp370
+              folder: ssp370 PASS, the other two fail only on their not-yet-downloaded files; union of the lists 550).
+              Open: local folder layout once three scenarios share one out-dir (e.g. rename `raw-loca2/ssp370/` →
+              `raw-loca2/cities/`, README + SHA256SUMS paths updated).
               Note for the forecast covariate: ensemble composition differs by SSP (e.g. CESM2-LENS 10 runs in ssp370,
               none in ssp245/585; MPI-ESM1-2-HR 10 vs 2; TaiESM1 not in ssp585) → comparing SSPs mixes scenario and
               ensemble differences unless restricted to common models/runs.
