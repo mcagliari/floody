@@ -7,8 +7,8 @@ Facts behind these steps: `CLAUDE.md` § Data ("Raw data and rebuild"). **Traini
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-11-25):** 8d (decided, to implement) → 7 (walk-through of code and work so far) → 3 (zipcode fix,
-on v3) → 6 (ACS vintage) and 5 (PRISM) → 4 (aggregate to zipcode × month, join FSF / census / PRISM); 8e when
+**Order from here (2026-11-30):** 7 (walk-through: finish part 1, then 2–4) → 3 (zipcode fix, on v3; first explain to the user
+exactly how zipcodes, ZCTAs and block groups work) → 8d (decided; implement in the data-prep function) → 6 (ACS vintage) and 5 (PRISM) → 4 (aggregate to zipcode × month, join FSF / census / PRISM); 8e when
 useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2: extraction, checks and city maps done (2026-11-30); only b is open.** 550 outputs (ssp370, ssp245, ssp585)
        in `raw-loca2/cities/`. Results and facts: `CLAUDE.md` § Data ("LOCA2 values and maps"); the forecast covariate
@@ -40,10 +40,14 @@ useful; 2 for comparison only; 1 done except b (on hold).
        step by step — the claim selection (`floody.nfip`, notebooks 07/10/11), the CRS lists and history (notebook 16,
        `floody.crs`, notebooks 18–19), `floody.location` (notebooks 08/17) — so every cut and rule is understood before
        the census/covariate joins (item 4); the cleaning in floody may change after that.
-       Part 1 (claim selection, 2026-11-30; workspace notebooks 23–25). Decided: ZIP+4 → first five digits (done, `nfip.zip_number`,
-       202 paid claims recovered); keep `paid > 0`, state the limitation (unpaid claims: reason 01 "less than deductible" = 53,013,
-       99.7% consistent with the recorded damage, notebook 25 §B; possible second outcome later). Open (user): inflation (index, base year),
-       payment per unit vs per claim, negative payments (107 claims), ICC, Hahn's state fixes.
+       **Part 1, claim selection** (started 2026-11-30; workspace notebooks 23, 25, 26). Decided (user): ZIP+4 → first five digits (done,
+       `nfip.zip_number`, 202 claims); keep `paid > 0` and state the limitation; ICC left out; Hahn's state fixes not
+       copied and no zipcode cut in the selection — all zipcode handling (missing, 99999, non-ZCTA, state mismatch) goes to item 3.
+       Open: (i) B, reopened by the user: include the reason-01 claims ("less than deductible", 53,013; 99.7% have building damage ≤
+       deductible where both are recorded)? Idea: outcome = recorded damage instead of payment (recorded for 96–99.9% of
+       paid claims per year, 84.5% in 2019); (ii) inflation (index, base year): user asks Hahn first; (iii) outcome per unit / per
+       claim / without the 17,348 multi-unit claims (recommended, (i) as check): user, next session; (iv) the 107 claims with a
+       negative payment (proposal: drop): not answered yet. Then parts 2 (CRS), 3 (location), 4 (`data.py`).
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
 8. [ ] **CRS history and dated class per v3 claim.** Done 2026-11-25 (criteria, verbatim, and verdicts in workspace
@@ -70,7 +74,9 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
 1. FSF `Flood Risk Data.csv`: source URL and release; are "current / in 30 years" 2020/2050
    or 2022/2052; why `avg_risk.2022` ≠ Cano's `avg_risk_score_all` (89.6% of zipcodes);
    do zeros in the 1–10 score mean missing.
-2. From reading `noah`: why `abs()` of negative payments (FEMA: uncashed, re-issued checks); was
+2. **Asked by the user 2026-11-30:** why the increased-cost-of-compliance (ICC) payments are left out; are payments ever
+   adjusted for inflation (no such step in `noah` or floody), and if so which index and base year.
+   From reading `noah`: why `abs()` of negative payments (FEMA: uncashed, re-issued checks); was
    CRS missing → 11 (= control) intended; was the census vintage in nb4 meant to be per period (code
    uses 2016–20 for all years); the raw NFIP file's download date; how the PRISM zipcode CSV and the
    v2 `white_fraction` were made.
@@ -84,6 +90,9 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
    `load_flow_control` (fixed). Interest in PRs?
 
 ## Paper: limitations to state
+- [ ] **Unpaid claims**: the outcome is the loss given that something was paid (20.5% of 2004–2025 v3 claims unpaid, 3.5% of all
+      because below the deductible); CRS can change which claims are paid, so part of its effect is not seen.
+
 - [ ] **Hurricanes / tropical cyclones** drive the worst floods in Miami, Cape Coral, Houston and
       New Orleans, and are what matters most for a flood study. CMIP6 models fall short of the most
       extreme daily values at Miami (Pierce et al. 2023 attribute it, tentatively, to poorly simulated

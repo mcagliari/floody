@@ -23,7 +23,7 @@ NOT_IN_CRS = 10
 
 def read_lists(path):
     """``crs_lists_all.csv`` (notebook 16) with community as 6-character string and dates parsed."""
-    t = pd.read_csv(path, dtype={'community': str, 'list_date': str})
+    t = pd.read_csv(path, dtype={'community': str, 'list_date': str, 'rest': str})
     for c in ['entry_date', 'effective_date', 'as_of']:
         t[c] = pd.to_datetime(t[c])
     return t

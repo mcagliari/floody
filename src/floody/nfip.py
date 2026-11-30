@@ -30,6 +30,13 @@ def _num(s):
     return pd.to_numeric(s.replace('', np.nan) if s.dtype == object else s, errors='coerce')
 
 
+def zip_number(zipcode):
+    ''' zipcode as a number (leading zeros lost as in Hahn; missing -> NaN); ZIP+4 (v3: 278 claims such as
+    '70605-0304', 2004-2025) -> first five digits, which Hahn's selection would drop. '''
+    z = zipcode.astype(object).where(zipcode.notna(), np.nan)
+    return _num(z.map(lambda v: v[:5] if isinstance(v, str) and len(v) == 10 and v[5] == '-' else v))
+
+
 def weird_zip(zip_num, state):
     ''' notebook 0's "weird" zipcodes: 77571 reported in NJ, 0, 99999 '''
     return ((zip_num == 77571) & (state == 'NJ')) | (zip_num == 0) | (zip_num == 99999)
@@ -46,7 +53,7 @@ def hahn_selection(df):
     paid, coverage, the step flags (`STEPS`) and `kept`. '''
     df = df.rename(columns=V3_TO_V1)
     out = pd.DataFrame(index=df.index)
-    out['zip'] = _num(df['reportedZipcode'].astype(object).where(df['reportedZipcode'].notna(), np.nan))
+    out['zip'] = zip_number(df['reportedZipcode'])
     out['state'] = df['state'].replace('', np.nan)
     out['year'] = _num(df['yearOfLoss'])
     out['month'] = pd.to_datetime(df['dateOfLoss'].astype(str).str[:10], errors='coerce').dt.month
