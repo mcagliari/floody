@@ -69,3 +69,25 @@ def test_save_boxes_roundtrip(tmp_path):
         assert (ds['time'].attrs['units'], ds['time'].attrs['calendar']) == ('days since 1950-01-01', 'standard')
         assert {a: ds.attrs[a] for a in ('source_url', 'LOCA2_version', 'variable', 'units')} == \
             dict(source_url='file://x.nc', LOCA2_version='v20240915', variable='pr', units='kg m-2 s-1')
+
+
+def test_read_boxes_and_nearest_valid(tmp_path):
+    ''' monthly totals use the real days of each month; missing cells and the nearest valid cell (needs h5py). '''
+    import xarray as xr
+    raw = np.full((3, 2, 3), 1e-5, 'f4')
+    raw[:, 0, 0], raw[1, 1, 2] = np.float32(1e30), np.nan
+    ds = xr.Dataset(attrs=dict(variable='pr', units='kg m-2 s-1'))
+    ds['time'] = ('time', [15.5, 45., 74.5], {'units': 'days since 2000-01-01', 'calendar': 'standard'})   # leap year
+    ds['pr_a'] = (('time', 'lat_a', 'lon_a'), raw)
+    ds['lat_a'], ds['lon_a'] = ('lat_a', [30., 30.0625]), ('lon_a', [265., 265.0625, 265.125])
+    path = str(tmp_path / 'x.cities.nc')
+    ds.to_netcdf(path, engine='h5netcdf')
+    month, data = loca2.read_boxes(path, ['a'])
+    assert list(month.astype(str)) == ['2000-01', '2000-02', '2000-03']
+    a = data['a']
+    np.testing.assert_allclose(a['total'][:, 0, 1], np.float64(np.float32(1e-5)) * 86400 * np.array([31, 29, 31]))
+    assert a['missing'].sum() == 4 and np.isnan(a['total']).sum() == 4
+    assert np.allclose(a['lon'], [-95., -94.9375, -94.875])
+    i, j, km = loca2.nearest_valid(a['lat'], a['lon'], ~a['missing'][0], [30., 30.0625], [-95., -94.875])
+    assert (i[0], j[0]) == (0, 1) and (i[1], j[1]) == (1, 2)      # cell (0, 0) is missing: 6.0 km east beats 6.9 km north
+    assert abs(km[0] - 6.02) < 0.02 and km[1] < 1e-6

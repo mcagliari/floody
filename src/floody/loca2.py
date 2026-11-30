@@ -420,3 +420,38 @@ def save_boxes(path, out, boxes, hdr, var, source_url, method):
         ds['lon_%s' % k] = ('lon_%s' % k, e['lon'].astype('f8'))
     ds.to_netcdf(path, engine='h5netcdf')
     return path
+
+
+def read_boxes(path, boxes, missing_abs=1e29):
+    ''' Read a file written by `save_boxes`. Returns (month, data): `month` = datetime64[M] per record;
+    `data[box]` = dict with lat, lon (-180..180), `raw` (float32, as stored, kg m-2 s-1), `missing` (bool: not
+    finite or |value| >= `missing_abs`) and `total` (mm per calendar month = raw x 86400 x days; NaN where missing).
+    '''
+    import xarray as xr
+    with xr.open_dataset(path, engine='h5netcdf', mask_and_scale=False, decode_times=False) as d:
+        var, units = d.attrs['variable'], d.attrs['units']
+        if units != 'kg m-2 s-1':
+            raise ValueError('%s: units %s, expected kg m-2 s-1' % (path, units))
+        month = xr.decode_cf(d[['time']])['time'].values.astype('datetime64[M]')
+        days = ((month + 1).astype('datetime64[D]') - month.astype('datetime64[D]')).astype(float)
+        data = {}
+        for k in boxes:
+            raw = d['%s_%s' % (var, k)].values
+            missing = ~np.isfinite(raw) | (np.abs(raw) >= missing_abs)
+            total = np.where(missing, np.nan, raw.astype(np.float64)) * 86400. * days[:, None, None]
+            data[k] = dict(lat=d['lat_%s' % k].values, lon=(d['lon_%s' % k].values + 180.) % 360. - 180.,
+                           raw=raw, missing=missing, total=total)
+    return month, data
+
+
+def nearest_valid(lat, lon, valid, plat, plon):
+    ''' Nearest valid cell centre (great circle) to each point. `lat`, `lon`: 1-D cell centres; `valid`: bool
+    (lat x lon). Returns row index, column index, distance in km per point.
+    '''
+    from floody.location import haversine_km
+    i, j = np.nonzero(valid)
+    if len(i) == 0:
+        raise ValueError('no valid cell')
+    km = haversine_km(np.asarray(plat, float)[:, None], np.asarray(plon, float)[:, None], lat[i][None], lon[j][None])
+    b = km.argmin(axis=1)
+    return i[b], j[b], km[np.arange(len(b)), b]
