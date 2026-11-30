@@ -7,42 +7,19 @@ Facts behind these steps: `CLAUDE.md` § Data ("Raw data and rebuild"). **Traini
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-11-25):** 8d (treatment rules) → 7 (walk-through of code and work so far) → 3 (zipcode fix,
-on v3) → 6 (ACS vintage) and 5 (PRISM) → 4 (aggregate to zipcode × month, join FSF / census / PRISM); 8c, 8e when
-useful; 2 for comparison only; 1 runs on TACC in parallel.
-1. [ ] **LOCA2 city extraction on TACC — ssp245 + ssp585** (full files downloaded and cut on LS6 `vm-small`;
-       decided 2026-11-24). SSP3-7.0 done: 276 outputs in `raw-loca2/ssp370/`, check PASS 2026-11-26 (workspace
-       notebook 14 §6). Code, LS6 facts and env: `CLAUDE.md` § Code (`loca2`).
-       b. [ ] User: talk to Hahn (download on TACC; then email Pierce questions 2–3 only, workspace
-              `docs/drafts/pierce_emails.md`: v20240915 vs v20220519, change ratio preserved, version to cite;
-              fallback check only if unanswered, criterion first). Email 1 (range requests) only if we go back to
-              byte ranges.
-       g. [ ] **ssp245 + ssp585 — running**: one chain of 3 ssp245 + 3 ssp585 jobs submitted 2026-11-26, ssp245 job 1
-              running. Next: when the last `.out` says `files left: 0` for both lists, `rsync` `$WORK/loca2_cities/`
-              back, check below (notebook 14 §8: run cells 1, 16, 27, 28; set `OUT8` if the folder is renamed),
-              README + SHA256SUMS. If files are left, chain more jobs
-              on the last job id. Gate (ssp370 PASS) passed 2026-11-26. File lists (notebook 14 §7, 2026-11-24, on LS6 in
-              `$WORK/loca2_inputs/`, sha256 checked): `filelist_ssp245.csv` (192 files, 64 runs, 171.8 GB),
-              `filelist_ssp585.csv` (195, 65 runs, 174.5 GB); historical files shared with ssp370 included and
-              skipped by the job. New to download: 274 files, 188.6 GB ≈ 7.8 h at the ssp370 rate (6.7 MB/s; ssp245
-              ≈ 3.9 h, ssp585 ≈ 4.1 h) → one chain of 3 jobs per scenario (`extract_ssp245.sh`, `extract_ssp585.sh`:
-              the filled script with `--filelist` swapped), same `--out-dir $WORK/loca2_cities`.
-              **Check criterion — agreed 2026-11-26 (user), before the outputs exist:**
-              on the whole `$WORK/loca2_cities` copied after both chains; per list (ssp245, ssp585) PASS only if every
-              item holds, else FAIL naming the files:
-              2. one output per list row; months 780 (1950–2014) / 360 (2015–2044, 2045–2074); "no extra" against the
-                 union of the three lists.
-              a. one log row per file of each list (shared historical files keep their ssp370 row), `bytes ==
-                 bytes_in_list`; no log row outside the three lists.
-              b. `LOCA2_version` = `v20240915` in every new output and log row.
-              c. per city, `lat_<city>`, `lon_<city>` exactly equal to the ssp370 reference in every output.
-              No pilot comparison (§6.0 covered the cut). Implemented in notebook 14 §8 (2026-11-26; code tested on the ssp370
-              folder: ssp370 PASS, the other two fail only on their not-yet-downloaded files; union of the lists 550).
-              Open: local folder layout once three scenarios share one out-dir (e.g. rename `raw-loca2/ssp370/` →
-              `raw-loca2/cities/`, README + SHA256SUMS paths updated).
-              Note for the forecast covariate: ensemble composition differs by SSP (e.g. CESM2-LENS 10 runs in ssp370,
-              none in ssp245/585; MPI-ESM1-2-HR 10 vs 2; TaiESM1 not in ssp585) → comparing SSPs mixes scenario and
-              ensemble differences unless restricted to common models/runs.
+**Order from here (2026-11-25):** 8d (decided, to implement) → 7 (walk-through of code and work so far) → 3 (zipcode fix,
+on v3) → 6 (ACS vintage) and 5 (PRISM) → 4 (aggregate to zipcode × month, join FSF / census / PRISM); 8e when
+useful; 2 for comparison only; 1 done except b (on hold).
+1. [ ] **LOCA2: extraction, checks and city maps done (2026-11-30); only b is open.** 550 outputs (ssp370, ssp245, ssp585)
+       in `raw-loca2/cities/`. Results and facts: `CLAUDE.md` § Data ("LOCA2 values and maps"); the forecast covariate
+       (statistic, "worst", baseline) is still open → "Modelling question" below.
+       b. [ ] **On hold (user, 2026-11-30).** User: talk to Hahn (download on TACC; then email Pierce questions 2–3
+              only, workspace `docs/drafts/pierce_emails.md`: v20240915 vs v20220519, change ratio preserved, version
+              to cite; fallback check only if unanswered, criterion first). Email 1 (range requests) only if we go
+              back to byte ranges.
+       Note for the forecast covariate: ensemble composition differs by SSP (e.g. CESM2-LENS 10 runs in ssp370,
+       none in ssp245/585; MPI-ESM1-2-HR 10 vs 2; TaiESM1 not in ssp585) → comparing SSPs mixes scenario and
+       ensemble differences unless restricted to common models/runs.
        `floody.loca2.RangeReader` stays (verified) but is not used for this run.
 2. [ ] **Snapshot↔v3 match, second stage** (notebook 11 ambiguous: 89.10% unique 1:1, payout agreement
        99.84%): which key fields changed for the 6.8% without a v3 key; separate the 4.0% snapshot
@@ -63,6 +40,10 @@ useful; 2 for comparison only; 1 runs on TACC in parallel.
        step by step — the claim selection (`floody.nfip`, notebooks 07/10/11), the CRS lists and history (notebook 16,
        `floody.crs`, notebooks 18–19), `floody.location` (notebooks 08/17) — so every cut and rule is understood before
        the census/covariate joins (item 4); the cleaning in floody may change after that.
+       Part 1 (claim selection, 2026-11-30; workspace notebooks 23–25). Decided: ZIP+4 → first five digits (done, `nfip.zip_number`,
+       202 paid claims recovered); keep `paid > 0`, state the limitation (unpaid claims: reason 01 "less than deductible" = 53,013,
+       99.7% consistent with the recorded damage, notebook 25 §B; possible second outcome later). Open (user): inflation (index, base year),
+       payment per unit vs per claim, negative payments (107 claims), ICC, Hahn's state fixes.
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
 8. [ ] **CRS history and dated class per v3 claim.** Done 2026-11-25 (criteria, verbatim, and verdicts in workspace
@@ -71,17 +52,17 @@ useful; 2 for comparison only; 1 runs on TACC in parallel.
        class attached to every v3 claim 2004–2026 (`out/19_v3_dated_class.parquet`; number in Status Book PASS 99.98%,
        state prefix PASS 99.994%, 86 mismatches dropped); v3 `crsClassCode` test ambiguous (field missing where the
        class changed), snapshot class = 2020 class.
+       Lists completed 2026-11-30 (notebook 21, C4 PASS): history and claims rebuilt (notebooks 16, 18, 19).
        **Open:**
-       (d) [ ] **Treatment rules for the dated class** (next, criterion/decision with the user): `gap`-flagged claims
-              (40–87% of claims in 2015–2017, 2021, 2024; proposal: use the class, keep the flag for a sensitivity
-              run), `unknown` (0.12%), and the claims whose number is not in the Status Book (272, overlapping the 86)
-              — today they get class 10 by rule 5 (= untreated); proposal: drop them like the 86. Implement in the data-prep function.
-       (c) [ ] the gap editions may still be inside whole manuals (2021-04 manual seen) — more relevant now that `gap`
-              covers most claims in some years; would shrink the flag.
+       (d) [ ] **Treatment rules — decided 2026-11-30 (user), implement in the data-prep function:** drop the 86 (state prefix) and the
+              147 whose number is neither in the Status Book nor in the CRS lists (45 no number, 7 placeholders, 95 retired or
+              unidentified; 51 of them among the 86); the other 125 of the 272 not in the Status Book keep their class
+              (500122, 210122, 120282). `unknown`: none left. `gap`: use the class, keep the flag (4,387 claims, 2025-04 … 2025-12).
+              Claim window: loss 2004-01-01 … **2025-12-31** (user's proposal 2026-11-30: 2026 is incomplete).
        (e) [ ] optional: county check (claim's `countyCode` vs the community's county in the Status Book; communities
               can span counties), criterion first.
-CRS dating past 2020 is now possible: the lists run to 2026-04 and the Status Book adds later changes; the claim window
-is then limited by the covariates (PRISM to 2025; ACS vintage, item 6).
+CRS dating past 2020 is now possible: the lists run to 2026-04 and the Status Book adds later changes; claims are cut at
+2025-12-31 (2026 incomplete; PRISM also ends in 2025; ACS vintage: item 6).
 
 ## Open questions for Hahn
 Check his repo first; ask only what it does not answer. (Former question 1, the CMIP6 file,
@@ -195,6 +176,11 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
         median across models ("average") vs high quantile, e.g. q90 ("worst", user's
         "per scenario" idea), runs averaged within each model first. Up to 4 cells per SSP.
         Compute S from monthly *totals* (LOCA2 monthly files are mean rates: × 86400 × days).
+      - **Data can now be looked at (notebook 24, 2026-11-30):** city maps with S = mean of annual maxima, 1993–2022 →
+        2038–2067, PRISM × ratio, median and q90 of 21 models. For the decision: the choice of baseline dominates the
+        level (PRISM 2022 alone is far from the 30-yr mean, e.g. LA 70 vs 159 mm); central changes are a few % with
+        model disagreement on the sign in Florida and LA; this "worst" is much milder than Hahn's (a wetter model, not
+        a wetter month). The map settings are not the covariate decision.
       - **Decided 2026-11-23: use LOCA2** (supersedes NEX-GDDP-CMIP6, 2026-11-20): PresRat keeps each model's
         change ratio, up to 10 runs per model (refs [5]–[7]). Ratio applied to PRISM, not absolute values.
       - Rebuild note: if any input comes as a flux (kg m⁻² s⁻¹), convert with the real

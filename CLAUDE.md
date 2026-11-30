@@ -23,8 +23,9 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   474 × 944 at 1/16°, lon 0–360, `.md5` only for daily files, certificate chain incomplete (CA bundle with
   the SSL.com intermediate in `raw-loca2/`), 200 ranges per request accepted.
   Also (2026-11-24): `LocalReader` (same interface on a downloaded file), `download_file` (one connection,
-  resumable, size check, md5), `save_boxes` (output layout of the pilot). Job script `bin/loca2/extract_cities.py`
-  (+ `extract_cities.slurm`) for the full extraction on TACC; unit tests `tests/test_loca2.py`.
+  resumable, size check, md5), `save_boxes` (output layout of the pilot). Reading back (2026-11-30):
+  `read_boxes` (months, raw values, missing mask, monthly totals in mm with real days), `nearest_valid` (cell per
+  point). Job script `bin/loca2/extract_cities.py` (+ `extract_cities.slurm`) for the full extraction on TACC; unit tests `tests/test_loca2.py`.
   Job script behaviour: walks a file list (`url`, `bytes`), skips files whose output exists, downloads one full file
   at a time to `--work-dir`, cuts the boxes, deletes the full file, appends to `extract_log.csv`; stops starting new
   files 15 min before `--time-limit`. Outputs are flat in `--out-dir`, named `<source file>.cities.nc` → historical
@@ -36,12 +37,14 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   hide the `lahf_lm` CPU flag, so NumPy built for x86-64-v2 (2.5.5 from conda-forge) fails at import there
   ("built with baseline optimizations (X86_V2)") → env `loca2` pins `numpy<2.4` (2.3.5 tested on `v320-025`,
   2026-11-25); regular compute nodes (`c3xx-xxx`) have the flag. `save_boxes` (h5netcdf) needs `h5py` installed
-  explicitly (h5netcdf 1.8 does not pull it in; failed on LS6 2026-11-25). Full ssp370 run (2026-11-25/26): 276
-  files, 247.0 GB in 10.2 h of downloads+cuts on `vm-small` → 6.7 MB/s average (plan on this, not 7.9).
+  explicitly (h5netcdf 1.8 does not pull it in; failed on LS6 2026-11-25). Full runs on `vm-small`
+  (downloads + cuts): ssp370 276 files, 247.0 GB in 10.2 h (6.7 MB/s); ssp245 + ssp585 274 files, 188.6 GB in 4.8 h
+  (10.8 MB/s) → the rate varies; plan on the slower one.
   Server: ssp245, ssp370, ssp585 only; ensemble composition differs by SSP (notebook 14 §7).
 - `src/floody/nfip.py` (2026-11-24, moved from workspace notebooks 10/11/08, counts reproduced): Hahn's selection on raw
   NFIP claims of either version (`V3_TO_V1` renames) — `hahn_selection` (one flag per step: state, paid > 0, coverage
-  > 0, notebook-0 zipcode filter; `kept`), `selection_table` (claims left after each step), `zip_filter`. Subject to
+  > 0, notebook-0 zipcode filter; `kept`), `selection_table` (claims left after each step), `zip_filter`. `zip_number`
+  (2026-11-30: v3's ZIP+4 → first five digits; snapshot counts unchanged; test `tests/test_nfip.py`). Subject to
   change after the step-by-step review with the user (Plan, Next steps 7).
 - `src/floody/location.py` (2026-11-24, moved from workspace notebook 08, results reproduced exactly): consistency
   of a claim's zipcode with its coordinates and county — `zcta_points` (2020 ZCTA points, threshold 3 r + 8 km),
@@ -139,6 +142,25 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   [5]–[7]); the current
   CMIP6 file below is kept only as the record of Hahn's results. Hahn's preprocessing repo
   (`noah`) and the raw NFIP snapshot are now in hand: see "Raw data and rebuild" below.
+  **LOCA2 values and maps (2026-11-30; criteria agreed first, verbatim in workspace notebooks 22 and 24).**
+  - Values check of the 550 files (notebook 22): verdict **FAIL** by the agreed rule, not re-cut; all 12 flagged files
+    **kept** (user). Time axis, missing cells, zipcode coverage (nearest valid cell ≤ 4.3 km), dead/frozen data,
+    duplicates, historical/PRISM and future/past ratios: all PASS. Flagged: month order in 9 files of 2045–2074
+    (KACE-1-0-G 4, ACCESS-ESM1-5 5; 1 FAIL, 8 ambiguous) — follow-up: mislabelled months refuted for all 9 (LA cycle
+    unshifted vs the same run's 2015–2044); probably a later Florida wet season (inference). And 3 single Houston
+    months of 2513–3311 mm, with high neighbouring cells. LOCA2 1990–2014 / PRISM, median per city: 0.89 (Houston) –
+    0.97, always < 1 (ratios cancel a constant offset).
+  - Not checked: whether projected changes and extremes are right.
+  - Spatial coherence, zipcode pairs 5–10 km (notebook 24 §1): same wettest month as often as in PRISM: PASS in 6 cities,
+    **ambiguous** in New Orleans; q90 ratio smooth between neighbours: PASS in 7, although the model at q90 differs in
+    57–93% of pairs.
+  - City maps (notebook 24 §2; settings agreed, descriptive): S = mean over 30 years of the year's wettest month; PRISM
+    1993–2022 × model ratio (2038–2067 / 1993–2022); 21 models / 54 runs common to the three SSPs, runs averaged within
+    each model; median = central, q90 = worst, per zipcode; nearest valid cell to the Census internal point (no
+    interpolation); old inputs with fixed interpolation. Wettest month of 2022 / its 1993–2022 mean: 0.45 (LA) – 1.40
+    (Cape Coral). Central change, city medians: −2.6% to +9.0%; models getting wetter: 18–20 of 21 in New York, 7–15 in
+    Florida and LA; SSPs not ordered. Worst: 1.1–3 × smaller than Hahn's "max". mm colour scales of a figure are shared
+    (Hahn's "max" saturates).
   `floody.cmip6.precip_forecast.hdf5` = 28,800 lat/lon grid points × `precip.<year>.<month>`
   (every year 2022–2052) × 36 CMIP6 models, mm/month (×30·86400); 1.5° common grid, so
   regridded by whoever built `cmip6_data.npy` (CMIP6 output is on each model's own grid,
@@ -181,8 +203,9 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - **Raw data and rebuild (2026-11-23).** One folder per source in `$FLOODY_DATA`, each with `README.md`
   (source, URL, date) and `SHA256SUMS`: `raw-fema/` (claims, FSF v1.2, Hahn's PRISM zipcode CSV, ZCTA–county
   file, OpenFEMA field list), `raw-census/` (2020 ZCTA–block file), `raw-loca2/` (CA bundle; `pilot/` city
-  boxes; `city_boxes.json`; file lists `filelist_ssp{370,245,585}.csv`, notebook 14; `ssp370/`: city boxes of all
-  276 SSP3-7.0 files + job log, checked PASS 2026-11-26, notebook 14 §6), `raw-prism/` (planned).
+  boxes; `city_boxes.json`; file lists `filelist_ssp{370,245,585}.csv`, notebook 14; `cities/`: city boxes of
+  all 550 files of the three lists in one flat folder + job log, checked PASS, notebook 14 §6 (ssp370, 2026-11-26) and
+  §8 (ssp245, ssp585, 2026-11-30)), `raw-prism/` (planned).
   - **Hahn's pipeline** = workspace `noah/` (`changhoonhahn/noah`, read-only): `bin/make_catalog.py::fema_catalog`
     (raw claims → `fema.trimed.csv`: CRS missing → 11; `abs()` of building/contents payments — negative =
     uncashed re-issued checks per FEMA; total paid = building + contents, ICC excluded; keep state present,
@@ -218,13 +241,16 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
     community kept its class from the loss to today and for 0.01% of those whose class changed — so it is missing
     wherever the class changed, and cannot show whether it is dated (test ambiguous). Use the dated history instead.
   - **Dated CRS class** (workspace notebooks 16, 18, 19; 2026-11-25, rules and checks pre-registered): Flood
-    Insurance Manual CRS lists 2003-10 … 2026-04 (`raw-crs/crs_lists_all.csv`; gaps > 7 months flagged `gap`) +
+    Insurance Manual CRS lists 2003-10 … 2026-04 (`raw-crs/crs_lists_all.csv`; complete six-monthly since 2026-11-30, notebook 21,
+    C4 PASS; only gap 2025-04 → 2026-04, flagged `gap`; 2025-10 partial) +
     Status Book → change points per community (`floody.crs`; final table `notebooks/out/18_crs_history.csv`,
     `18_crs_entry.csv`). Decisions (user): earliest entry date over the lists (C3 sensitivity ambiguous, 0.39%);
     rule-8 fixes Huntley 179480 → 10 from 2022-10, D'Iberville 280366 → 10 from 2009-10, Louisville City 210122
     follows 210120 from 2008-05; key = `nfipRatedCommunityNumber`; drop the 86 claims whose number's state prefix
     ≠ `state` (incl. no number). Class per v3 claim 2004–2026: `notebooks/out/19_v3_dated_class.parquet`.
-    Class 10 = not in CRS or no discount; "in CRS" = loss on/after the entry date. Rules for `gap`/`unknown`: Plan 8d.
+    Class 10 = not in CRS or no discount; "in CRS" = loss on/after the entry date. Completing the lists changed the class of 31 of
+    353,705 formerly `gap` claims and the treatment of none, and resolved all 1,548 `unknown` (notebook 19 §5). Other drops
+    and the claim window (to 2025-12-31): Plan 8d. Versions before the completion: `*_2026-11-25.*`.
   - **Snapshot class is not the class at the date of loss** (workspace notebook 15 §2, 2026-11-24, pre-registered:
     of 94,859 matched claims with loss before their community's CRS entry date (Status Book), only 13.4% lack a
     class; caveat: re-entry dates). Descriptive: it equals the current Status Book class for 99.3% of claims after the
