@@ -44,7 +44,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `src/floody/nfip.py` (2026-11-24, moved from workspace notebooks 10/11/08, counts reproduced): Hahn's selection on raw
   NFIP claims of either version (`V3_TO_V1` renames) — `hahn_selection` (one flag per step: state, paid > 0, coverage
   > 0, notebook-0 zipcode filter; `kept`), `selection_table` (claims left after each step), `zip_filter`. `zip_number`
-  (2026-11-30: v3's ZIP+4 → first five digits; snapshot counts unchanged; test `tests/test_nfip.py`). Subject to
+  (2026-11-30: v3's ZIP+4 → first five digits; snapshot counts unchanged; test `tests/test_nfip.py`). `negative_payment` (2026-12-01) = a payment stored with a minus sign, 107 claims, kept as absolute value (user). `fully_recovered` (2026-12-01, v3 only): paid > 0 but net = 0 (11,411 kept claims, mostly 2005 Katrina payments of $2,500 with recovery = payment; flag only). Subject to
   change after the step-by-step review with the user (Plan, Next steps 7).
 - `src/floody/location.py` (2026-11-24, moved from workspace notebook 08, results reproduced exactly): consistency
   of a claim's zipcode with its coordinates and county — `zcta_points` (2020 ZCTA points, threshold 3 r + 8 km),
@@ -157,10 +157,23 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   - City maps (notebook 24 §2; settings agreed, descriptive): S = mean over 30 years of the year's wettest month; PRISM
     1993–2022 × model ratio (2038–2067 / 1993–2022); 21 models / 54 runs common to the three SSPs, runs averaged within
     each model; median = central, q90 = worst, per zipcode; nearest valid cell to the Census internal point (no
-    interpolation); old inputs with fixed interpolation. Wettest month of 2022 / its 1993–2022 mean: 0.45 (LA) – 1.40
-    (Cape Coral). Central change, city medians: −2.6% to +9.0%; models getting wetter: 18–20 of 21 in New York, 7–15 in
-    Florida and LA; SSPs not ordered. Worst: 1.1–3 × smaller than Hahn's "max". mm colour scales of a figure are shared
-    (Hahn's "max" saturates).
+    interpolation); old inputs with fixed interpolation. Wettest month of 2022 / its 1993–2022 mean, median zipcode: 0.44
+    (LA) – 1.37 (Cape Coral) (0.45–1.40 if the rain is averaged over the city first). Central change, city medians: −8 to
+    +20 mm (−2.6% to +9.0%), baseline switch 2022 → 30-yr mean 46–127 mm. Every city × SSP has at least one drier model and
+    the models' p10–p90 includes no change in 20 of 21 cases (not New York ssp585); models getting wetter: 18–20 of 21 in
+    New York, 7–18 elsewhere; SSPs not ordered. Do not compare Hahn's % change with LOCA2's: his change is additive in mm,
+    his % depends on the 2022 baseline. Worst: 1.1–3 × smaller than Hahn's "max"; the PRISM wettest month exceeds it in
+    23–40% of the years (average year in a wetter model, not an extreme month). Hahn's "average" exceeds his "max" in 13 of 28
+    Cape Coral and 7 of 81 Miami zipcodes. mm colour scales of a figure are shared (Hahn's "max" saturates). Reassessed
+    2026-12-01: notebook 24 §2.1, `notebooks/out/24_reassessment.csv`. Training covariate = PRISM rain of the month of loss
+    (`noah/nb/3`), forecast = wettest month of a year: different quantities. Check (notebook 31, pre-registered, source and
+    gate changed once after a failed gate, before any result): **AMBIGUOUS** — loss-month rain / wettest month of that year: median
+    0.908 (0.878–0.941), loss month is the wettest in 43.9% (41.5–46.2%) of 74,288 rows. Limit: it compares with
+    the wettest month of the *same* year, not with the forecast input (30-yr mean), so it does not say whether that input is too wet or too dry. `fema.compiled` rain = raw `MEAN`
+    (zipcode mean of 1/24° cells) exactly; `floody.prism.precip.hdf5` (used by `get_X` and the maps) is a different file, 90.5% of rows within 10%.
+  - Holes in the city maps: zipcodes not in `CityZipcodes` (hard-coded by Hahn). All 611 listed zipcodes have PRISM, FSF, ACS,
+    income > 0. 23 zipcodes lie in enclosed holes: 16 lack FSF and/or ACS or have income 0, none lacks PRISM, 7 have everything and
+    are just not listed (77081, 77091, 77507, 77547, 33966, 33967, 11412), 3 of those 7 also have training rows.
   `floody.cmip6.precip_forecast.hdf5` = 28,800 lat/lon grid points × `precip.<year>.<month>`
   (every year 2022–2052) × 36 CMIP6 models, mm/month (×30·86400); 1.5° common grid, so
   regridded by whoever built `cmip6_data.npy` (CMIP6 output is on each model's own grid,

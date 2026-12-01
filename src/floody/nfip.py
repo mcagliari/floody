@@ -50,7 +50,8 @@ def zip_filter(zip_num, state):
 def hahn_selection(df):
     ''' raw claims (snapshot or v3 field names) -> DataFrame on the same index with
     zip (int, leading zeros lost as in Hahn), state, year, month, crs (missing -> 11), crs_missing, policyCount,
-    paid, coverage, the step flags (`STEPS`) and `kept`. '''
+    paid, coverage, negative_payment (a payment stored with a minus sign: `paid` uses its absolute value, as Hahn;
+    107 of the 2004-2025 v3 claims), the step flags (`STEPS`) and `kept`. '''
     df = df.rename(columns=V3_TO_V1)
     out = pd.DataFrame(index=df.index)
     out['zip'] = zip_number(df['reportedZipcode'])
@@ -61,9 +62,9 @@ def hahn_selection(df):
     out['crs_missing'] = crs.isna()
     out['crs'] = crs.fillna(11)
     out['policyCount'] = _num(df['policyCount'])
-    b = _num(df['amountPaidOnBuildingClaim']).abs().fillna(0)
-    c = _num(df['amountPaidOnContentsClaim']).abs().fillna(0)
-    out['paid'] = b + c
+    b, c = _num(df['amountPaidOnBuildingClaim']), _num(df['amountPaidOnContentsClaim'])
+    out['negative_payment'] = (b < 0) | (c < 0)
+    out['paid'] = b.abs().fillna(0) + c.abs().fillna(0)
     out['coverage'] = _num(df['totalBuildingInsuranceCoverage']).fillna(0) + _num(df['totalContentsInsuranceCoverage']).fillna(0)
     out['has_state'] = out['state'].notna()
     out['paid_ok'] = out['paid'] > 0
@@ -71,6 +72,17 @@ def hahn_selection(df):
     out['zip_ok'] = zip_filter(out['zip'], out['state'])
     out['kept'] = out['has_state'] & out['paid_ok'] & out['covered'] & out['zip_ok']
     return out
+
+
+def fully_recovered(df):
+    ''' v3 only: something was paid but the net amount (payment minus recoveries, building + contents) is zero, i.e. a
+    recovery equal to the payment (FEMA documents the recovery columns as salvage; for the 2005 Katrina payments of $2,500,
+    reason 20 'no demonstrable damage' and no recorded damage, a returned advance is our inference);
+    11,411 of the 2004-2025 claims kept by `hahn_selection`. Boolean Series on df.index. '''
+    paid = sum(_num(df[c]).abs().fillna(0) for c in ['amountPaidOnBuildingClaim', 'amountPaidOnContentsClaim'])
+    net = sum(_num(df[c]).fillna(0) for c in ['netBuildingPaymentAmount', 'netContentsPaymentAmount'])
+    negative = (_num(df['amountPaidOnBuildingClaim']) < 0) | (_num(df['amountPaidOnContentsClaim']) < 0)
+    return (paid > 0) & (net.abs() < 0.01) & ~negative
 
 
 def selection_table(sel):

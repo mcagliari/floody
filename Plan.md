@@ -7,8 +7,7 @@ Facts behind these steps: `CLAUDE.md` § Data ("Raw data and rebuild"). **Traini
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-11-30):** 7 (walk-through: finish part 1, then 2–4) → 3 (zipcode fix, on v3; first explain to the user
-exactly how zipcodes, ZCTAs and block groups work) → 8d (decided; implement in the data-prep function) → 6 (ACS vintage) and 5 (PRISM) → 4 (aggregate to zipcode × month, join FSF / census / PRISM); 8e when
+**Order from here (2026-12-01):** part 3 fix first (user; proposal in workspace `docs/drafts/location_fix_proposal.md`, not agreed yet: F1–F3, tests T3–T5; runs in notebook 33 §9) → rest of the walk-through (7: part 2 CRS, part 4 `data.py`, then the scheme of code and steps) → 3 (zipcode fix, on v3) → 8d (decided; implement in the data-prep function) → 6 (ACS vintage) and 5 (PRISM) → 4 (aggregate to zipcode × month, join FSF / census / PRISM); 8e when
 useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2: extraction, checks and city maps done (2026-11-30); only b is open.** 550 outputs (ssp370, ssp245, ssp585)
        in `raw-loca2/cities/`. Results and facts: `CLAUDE.md` § Data ("LOCA2 values and maps"); the forecast covariate
@@ -28,14 +27,40 @@ useful; 2 for comparison only; 1 done except b (on hold).
        slightly cleaner, ratio 0.79) (replaces the 3 r + 8 km row mask): FEMA's changed zipcodes (4,632
        matched claims) + block-group check (`censusGeoid` → ZCTA, `raw-census/` block file) for matched
        claims; notebook-08 county classes for unmatched ones; keep / drop / reassign per class. Criterion first.
+       Part 3 reading (notebook 33, descriptive): `location.py` has no block group or community county; its "coordinates wrong" class (5,824 of 6,821 far) is the
+       coastal artifact (zipcodes with median water share 0.81); "zipcode wrong" (862) rests on `countyCode` + coordinates, which may be one source. Test proposed
+       2026-12-01 (independence of the hints; which hint is right):
+       **Agreed test T1/T2 (verbatim from the proposal, user go-ahead 2026-12-01, recorded before the run):**
+       > **T1. Are county and block group one hint or two?**
+       > - *Hypothesis:* both come from the same geolocation.
+       > - *Measure:* share of claims where the first 5 digits of the block group equal `countyCode` (1,502,149 claims have both).
+       > - *Rule:* ≥ 99.9% → one hint. ≤ 98% → independent. In between → ambiguous.
+       > - *Could trip it legitimately:* counties that were redrawn (e.g. Connecticut).
+       > 
+       > **T2. When zipcode and block group disagree, which one is right?** The NFIP community is the referee: an insurer needs it to set the premium, so it should not come from the geolocation (inference).
+       > - *Hypothesis:* the block group is right and the zipcode wrong.
+       > - *Data:* claims whose county from the block group is **not** among the counties of the zipcode's ZCTA, and whose community has its county in the Status Book. Claims whose community county matches both or neither don't count.
+       > - *Measure:* share of these where the community's county equals the block group's.
+       > - *Rule:* ≥ 80% → reassign the zipcode from the block group. ≤ 20% → the zipcode is right, keep it. In between, or fewer than 100 claims → ambiguous: drop or flag them.
+       > - *Could trip it legitimately:* communities spanning several counties (all their listed counties count), or a community that was itself looked up from the wrong zipcode, which would favor the zipcode.
+       > - *Limit:* T2 only sees errors that cross a county line. A wrong zipcode within the same county stays invisible to it.
+       **Results (2026-12-01, notebook 33 §7):** T1 **ONE HINT** (county code = block group's county for 99.941% of 1,502,149): county,
+       block group and `location.py`'s county vote are one source. T2 **AMBIGUOUS**: 1,814 informative claims (1,976 cross-county mismatches), the community's county agrees with the block
+       group in 50.6%: neither source can be trusted over the other → by the rule drop or flag these claims, no reassignment from the block group for case B
+       (case A, code without ZCTA, is a different question: the zipcode there says nothing).
+       Descriptive (notebook 33 §8): only 78 of the 1,976 cross a state line (46 times the claim's state is the zipcode's, 31 times the block group's) → the state cannot settle the
+       rest; event numbers are assigned per state and event (FICO before 2020-06, EDN after; filled 62.6% / 12.1%, neither 25.3%) → no finer than the state. The point is 38 km (median) from the zipcode in the same-state cases. Flag, do not reassign (user: pending).
 4. [ ] **Rebuild the rows**: notebook-0 aggregation on the cleaned claims + covariate joins (FSF v1.2,
        PRISM, ACS 2016–20). Reproduction of nb1–4 (→ 74,288 rows) cannot be replayed in full (ACS 2008–12 /
        2012–16 exports missing) → fallback check: the 74,288 rows appear in our notebook-07 output with the
        same claim columns (criterion to agree).
 5. [ ] **PRISM**: monthly 4 km 1981–2025, current release → `raw-prism/`; zipcode values recomputed on 2020
-       ZCTAs for all years; check against Hahn's 1990–2020 `MEAN` first (criterion first).
+       ZCTAs for all years; check against Hahn's 1990–2020 `MEAN` first (criterion first). Training and forecast baseline
+       both from the new zipcode means (today: two different files, notebook 31). **Same step (user, 2026-12-01):** LOCA2 ratio
+       from the overlap-area-weighted mean of its cells over the ZCTA instead of the nearest cell (city files hold all cells).
 6. [ ] **ACS vintage** (user's call): one fixed vintage (2016–20, all columns in hand, = what Hahn used) vs
-       per period / newer (Census API by ZCTA).
+       per period / newer (Census API by ZCTA). Note: the ACS 2016–20 file uses the **2010** ZCTAs (Census ACS training transcript 2023, ref. to add; our file: 33,120 codes, 197
+       not among the 33,791 2020 ZCTAs, notebook 29), ACS 2017–21 is the first on 2020 ZCTAs; claims, PRISM (planned) and the block file use 2020 ones.
 7. [ ] **Walk-through with the user** (user, 2026-11-24; widened 2026-11-25): go through the code and the work so far
        step by step — the claim selection (`floody.nfip`, notebooks 07/10/11), the CRS lists and history (notebook 16,
        `floody.crs`, notebooks 18–19), `floody.location` (notebooks 08/17) — so every cut and rule is understood before
@@ -43,11 +68,31 @@ useful; 2 for comparison only; 1 done except b (on hold).
        **Part 1, claim selection** (started 2026-11-30; workspace notebooks 23, 25, 26). Decided (user): ZIP+4 → first five digits (done,
        `nfip.zip_number`, 202 claims); keep `paid > 0` and state the limitation; ICC left out; Hahn's state fixes not
        copied and no zipcode cut in the selection — all zipcode handling (missing, 99999, non-ZCTA, state mismatch) goes to item 3.
-       Open: (i) B, reopened by the user: include the reason-01 claims ("less than deductible", 53,013; 99.7% have building damage ≤
-       deductible where both are recorded)? Idea: outcome = recorded damage instead of payment (recorded for 96–99.9% of
-       paid claims per year, 84.5% in 2019); (ii) inflation (index, base year): user asks Hahn first; (iii) outcome per unit / per
-       claim / without the 17,348 multi-unit claims (recommended, (i) as check): user, next session; (iv) the 107 claims with a
-       negative payment (proposal: drop): not answered yet. Then parts 2 (CRS), 3 (location), 4 (`data.py`).
+       **B, decided 2026-12-01 (user):** keep `paid > 0` and the payment as outcome, as now. **Deferred second analysis (planned, not
+       started):** outcome = recorded *building* damage (contents damage missing for 31% of paid claims with contents insured), with the
+       code-01 claims (counted with building + contents: 6,362 new rows, +6%; 13.6% of rows move, median −0.06 in log10), without 2019 (notebook 27: check 1 FAIL 2019,
+       check 2 PASS 96.06%, check 3 PASS −0.02). Before doing it: (a) replace check 1's "damage > 0" with a rule that drops placeholders (damage = 1
+       dollar: 1,598 claims in 2022, 580 in 2024; with them dropped 2022 would fall to 94.5% recorded — below the agreed 95%, i.e. ambiguous by
+       our own thresholds), criterion agreed again first; (b) decide what replacement-cost claims mean for a damage outcome (ACV only); (c) unpaid claims
+       differ by arm (treated +3.22 points within state × year, code 01 only +0.30; descriptive, no error bars) and deductibles differ by arm (2024: 4,064 vs 3,088 dollars mean) → also
+       relevant for the payment outcome.
+       **D** (user): make **both** catalogs, (i) per unit and (iii) without the 17,348 multi-unit claims; the user will also discuss it with Hahn.
+       **E** (workspace notebook 28, criterion verbatim, run 2026-12-01): verdict DROP (15/33 = 45.5%, rule ≤ 50%), close to the threshold and partly
+       on placeholder damages; FEMA documents re-issued checks → user: be cautious. **Decided 2026-12-01 (user): keep them (absolute value), with the flag** `negative_payment` in `nfip.hahn_selection` (done, test).
+       **$2,500 payments (notebooks 30, 32):** 9,672 Louisiana Katrina claims paid exactly 2,500, contents only = the contents advances of FEMA bulletin W-05042
+       ("in the $3,000 range"). Not followed up: 96% last paid in 2005-09; 96.9% have contents reason 20 ("no demonstrable damage"); 99.2% show a
+       recovery → net = 0 (net = paid − recovery in 100.000% of claims; FEMA documents the recovery columns as *salvage*, so "returned advance" is our inference; no loss is supported by reason 20 and by damage recorded in 0.4% only). Same for all years: **11,411 kept claims have paid > 0 but net = 0**
+       (10,562 in 2005; 0.02–0.2% per year otherwise). User (2026-12-01): flag and keep; flag = `nfip.fully_recovered` (done, test; broader than 2,500). Open:
+       whether to drop them, and whether the outcome should be net (total paid 76.28 vs net 76.15 billion) — user to decide, also ask Hahn.
+       **If net total (building + contents) > 0 were a cut** (checked 2026-12-01, asked by the user, not in a notebook yet: add the cell to notebook 32 when the user has closed it): 1,207,948 kept → 1,196,458
+       claims (−11,490: 11,411 with net = 0, 79 with net < 0, of which 77 of the 107 negative payments; 10,563 of the lost in 2005), rows 107,594 → 107,507, treated share of the claims 58.18% → 57.87% (lost ones 89.9% treated).
+       Claims with total paid > 0 and net contents = 0: 670,317 kept, of which 658,800 had no contents payment at all and 11,517 had one (1,185 with a building payment as well); all claims with total paid = 0 and net contents = 0: 311,147.
+       Also seen: 856 contents-only payments of exactly 15,800 with contents coverage 0 (probably Group Flood Insurance; not looked at).
+       **Window:** 2004–2025, user asked Hahn the reason of the original 2004 cut; may change. Hahn's `noah/nb/3` keeps years ≥ 1990 ("CRS started after
+       1990 also no rainfall data before 1990"); CRS lists start 2003-10 (not checked whether earlier editions are in the archive).
+       Open: inflation (index, base year): user asks Hahn first. Then parts 2 (CRS), 3 (location), 4 (`data.py`).
+       **Zipcodes** (explained 2026-12-01, notebooks 29–30, descriptive): every claim in one location case: 77.4% zipcode confirmed by its block group; 17,081 (1.4%) a ZCTA that is not one of the block group (568 ≥ 50 km, 8,202 at 10–50 km, 8,311 < 10 km); 20.9% no 2020 block group (a 2010-vintage ZCTA–block file would confirm them); 3,158 + 343 not a ZCTA / no code.
+       **At the end of the walk-through (user, 2026-12-01): a scheme of the code structure and the steps** (modules, functions, notebooks, files in and out).
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
 8. [ ] **CRS history and dated class per v3 claim.** Done 2026-11-25 (criteria, verbatim, and verdicts in workspace
@@ -187,9 +232,47 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
         Compute S from monthly *totals* (LOCA2 monthly files are mean rates: × 86400 × days).
       - **Data can now be looked at (notebook 24, 2026-11-30):** city maps with S = mean of annual maxima, 1993–2022 →
         2038–2067, PRISM × ratio, median and q90 of 21 models. For the decision: the choice of baseline dominates the
-        level (PRISM 2022 alone is far from the 30-yr mean, e.g. LA 70 vs 159 mm); central changes are a few % with
-        model disagreement on the sign in Florida and LA; this "worst" is much milder than Hahn's (a wetter model, not
-        a wetter month). The map settings are not the covariate decision.
+        level (PRISM 2022 alone is far from the 30-yr mean, e.g. LA 70 vs 159 mm); central changes are a few % and models
+        disagree on the sign everywhere except (nearly) New York; this "worst" is much milder than Hahn's (a wetter model,
+        not a wetter month; PRISM exceeds it in 23–40% of years). Reassessed 2026-12-01 (§2.1). The map settings are not
+        the covariate decision. Next: the training covariate is the rain of the month of loss, the forecast uses a wettest
+        month → check (notebook 31, 2026-12-01) AMBIGUOUS: look at it with the user (it compares with the same year, not with the forecast input). Baseline
+        and training rain come from two different PRISM files (item 5 to remove the mismatch).
+      - **Question, agreed 2026-12-01 (user):** "if a flood with claims happens in this zipcode around 2052, how large is the loss per
+        claimed policy, and how much does CRS save?" (the model gives the payout per claimed policy given a paid claim; no claim frequency, so
+        no number of floods and no total savings per year). The rain input must represent a month in which a flood happens; "average" =
+        typical, "worst" = severe flood month.
+      - **Open, user's idea 2026-12-01 (not decided):** "average" = mean of the other 11 months (L), "worst" = 30-year mean of the wettest
+        month (W); climate models as uncertainty (median, p10–p90) instead of as "worst"; each statistic with its own LOCA2 ratio.
+      - **NEXT SESSION: decide on this check, then run it** (new section of notebook 31, user to close it). Proposed 2026-12-01, **thresholds not
+        yet agreed, not run, no L or W number computed**; verbatim from the session message (by script, containment asserted):
+
+        > **Hypothesis:** the mean of the other 11 months (L) is a typical flood month, and the mean wettest month (W) is a severe one.
+        >
+        > **Measurement:** L and W per zipcode from the training rain (`MEAN`), averaged over 1991–2020. For the 74,288 rows, I compute the share whose loss-month rain is **below** the zipcode's L, and the same for W. That share is the candidate's position among flood months. The 95% interval is a bootstrap over the 17 years. Cost: minutes on your laptop.
+        >
+        > **Decision rule** (thresholds are my judgment; the whole interval must lie inside the band):
+        >
+        > | Share of flood months below the candidate | Label |
+        > |---|---|
+        > | under 35% | LOW |
+        > | 35–65% | TYPICAL |
+        > | 80% or more | SEVERE |
+        > | 65–80%, or an interval crossing a limit | AMBIGUOUS |
+        >
+        > **What each outcome licenses:**
+        >
+        > | L | W | Meaning |
+        > |---|---|---|
+        > | TYPICAL | SEVERE | hypothesis confirmed: use your definition |
+        > | LOW | TYPICAL | refuted: W becomes the "average", and "worst" needs something higher, such as a high percentile of the wettest months |
+        > | LOW | SEVERE | refuted for L: W is the "worst", and "average" needs a loss-month statistic |
+        > | any other | any other | no change, we look at it together |
+        >
+        > **Legitimate effects that could move the result:**
+        > - storm-surge and snowmelt floods, which come with little rain (push both shares up)
+        > - a few very large events, which create many rows (the year bootstrap covers this only partly)
+        > - the verdict is national, while we forecast seven cities; I would print each city as description only, and LA has just 54 rows
       - **Decided 2026-11-23: use LOCA2** (supersedes NEX-GDDP-CMIP6, 2026-11-20): PresRat keeps each model's
         change ratio, up to 10 runs per model (refs [5]–[7]). Ratio applied to PRISM, not absolute values.
       - Rebuild note: if any input comes as a flux (kg m⁻² s⁻¹), convert with the real
