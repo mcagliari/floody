@@ -63,7 +63,9 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `read_v3`, `read_inputs` (all from `FLOODY_DATA`), `claims` → (claim table, step counts, drop reasons): window 2004-01-01 …
   2025-12-31, Hahn's selection without zipcode cut, dated CRS class (history built inside, rule-8 fixes) + 8d drops, `zip_case`
   + drop without ZCTA; flags `negative_payment`, `fully_recovered`, `multi_unit`, `zip_mismatch`, `crs_flag`. Run: workspace
-  notebook 34 (1,206,309 claims; vs Hahn on the same window: both 1,206,197, Hahn only 1,751, ours only 112). `rows`,
+  notebook 34 (1,206,309 claims; vs Hahn on the same window: both 1,206,197, Hahn only 1,751, ours only 112). `rows` (to write;
+  decided 2026-12-02: one row per ZCTA × year × month × **arm**, i.e. mixed rows split, each row carrying its community list and class
+  min / max / claim-weighted mean; files (i) and (iii) for multi-unit; may be revised after the user's talk with Hahn),
   `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
@@ -226,7 +228,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   difference +0.02 (IQR −0.01…+0.08) but extremes −10…+8.4. Cause not established.
 - **Raw data and rebuild (2026-11-23).** One folder per source in `$FLOODY_DATA`, each with `README.md`
   (source, URL, date) and `SHA256SUMS`: `raw-fema/` (claims, FSF v1.2, Hahn's PRISM zipcode CSV, ZCTA–county
-  file, OpenFEMA field list), `raw-census/` (2020 ZCTA–block file), `raw-loca2/` (CA bundle; `pilot/` city
+  file, OpenFEMA field list, FEMA NFIP Community Layer 2024v1 = community boundaries, 2026-12-02), `raw-census/` (2020 ZCTA–block file), `raw-loca2/` (CA bundle; `pilot/` city
   boxes; `city_boxes.json`; file lists `filelist_ssp{370,245,585}.csv`, notebook 14; `cities/`: city boxes of
   all 550 files of the three lists in one flat folder + job log, checked PASS, notebook 14 §6 (ssp370, 2026-11-26) and
   §8 (ssp245, ssp585, 2026-11-30)), `raw-prism/` (planned).
@@ -287,6 +289,14 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   - **v3 vs snapshot, zipcode quality, whole files** (workspace notebook 17, 2026-11-24, pre-registered): *partly
     cleaner* — wrong zipcodes 0.83 vs 1.05 per 1,000 claims (2004–2019, ratio 0.79); rare in both. v3 zipcode overlaps the
     claim's block group for 97.7% of claims with a 2020-vintage block group (23% of 2004–2019 block groups are not 2020).
+  - **Communities vs ZCTAs** (workspace notebooks 30 §4, 34 §5, 2026-12-02, descriptive except T8): mixed rows (both arms in one ZCTA ×
+    month) 4.17% of rows but 38.65% of claims, all with ≥ 2 communities; counting only claims whose community polygon reaches their ZCTA,
+    22.52% (smaller arm median 1 claim). Communities are mostly larger than ZCTAs (71% of claims; median 6 ZCTAs); ACS spread inside a
+    community ≈ 0.4 of the national SD (median). Treated arm rows with > 1 class: 7.76% of rows, 57.42% of treated claims (matters for
+    scenario C). **T8: ERRORS** — the 7,591 claims whose community does not reach their ZCTA are not outdated numbers (M1 24% within
+    1 km); mismatches are mostly a few claims among correct ones of the same community / ZCTA (§4i). The 5,636 claims whose community is not
+    in the layer are a gap of the layer (98.2% in the Status Book). Event as referee: draft T9a/T9b, workspace `docs/drafts/event_referee_test.md`.
+    Case OK does not prove the location (geolocation may be geocoded from the zipcode; Ship Bottom claim, Sandy, ZCTA in TX).
   - Notebook results: 08 (claim-level zipcode/location classes, *mixed*), 10 (v3 vs snapshot rows,
     *ambiguous*; missing rows = 0.12% of claims), 11 (snapshot↔v3 claim match, *ambiguous*: 89.10% unique 1:1,
     payout agreement 99.84%; 4,632 matched claims with a changed zipcode).

@@ -7,8 +7,9 @@ Facts behind these steps: `CLAUDE.md` § Data ("Raw data and rebuild"). **Traini
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-12-01):** part 3 fix first (user; proposal in workspace `docs/drafts/location_fix_proposal.md`, not agreed yet: F1–F3, tests T3–T5; runs in notebook 33 §9) → rest of the walk-through (7: part 2 CRS, part 4 `data.py`, then the scheme of code and steps) → 3 (zipcode fix, on v3) → 8d (decided; implement in the data-prep function) → 6 (ACS vintage) and 5 (PRISM) → 4 (aggregate to zipcode × month, join FSF / census / PRISM); 8e when
-useful; 2 for comparison only; 1 done except b (on hold).
+**Order from here (2026-12-02):** the build with its walk-through (item 7: `rows` → check vs Hahn → `add_covariates` →
+`write_compiled`, then `data.py`); event referee T9 when the user agrees the criterion; 6 (ACS vintage) and 5 (PRISM) → 4 (covariate joins);
+3 is now the location fix (`zip_case`, done) plus T9; 8d is implemented in `build.claims`; 8e when useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2: extraction, checks and city maps done (2026-11-30); only b is open.** 550 outputs (ssp370, ssp245, ssp585)
        in `raw-loca2/cities/`. Results and facts: `CLAUDE.md` § Data ("LOCA2 values and maps"); the forecast covariate
        (statistic, "worst", baseline) is still open → "Modelling question" below.
@@ -119,7 +120,15 @@ useful; 2 for comparison only; 1 done except b (on hold).
        scheme and the code that builds our compiled file (`floody/build.py`, workspace notebook 34), each piece with a walk-through and the
        comparison with Hahn; the reading part (`data.py`) after. `build.claims` written and run 2026-12-02 (notebook 34, test).
        **Decided 2026-12-02 (user):** multi-unit → two files, (i) each unit = 1 (Hahn) and (iii) without multi-unit claims (user to discuss
-       with Hahn); row coordinates = ZCTA internal point. **Next:** mixed rows (decide), then `rows`.
+       with Hahn); row coordinates = ZCTA internal point. **Rows decided 2026-12-02 (user):** one row per ZCTA × year × month × **arm** (mixed rows
+       split; Hahn: treated if ≥ 1 claim with class ≤ 9), each row with its community list and class min / max / mean; may be revised after the
+       user's talk with Hahn. Facts behind it (notebooks 34 §5, 30 §4; T8 verbatim in notebook 30 §4g, verdict ERRORS): `CLAUDE.md` § Data,
+       "Communities vs ZCTAs".
+       **Next, in order:** (1) check `FEMA.prepare` and the split code (`CausalFlow` `split.py`, `--split-by`) for one-row-per-ZCTA-month
+       assumptions; (2) write `build.rows` (+ test), run in notebook 34; (3) check against Hahn (`mode='hahn'`, criterion first).
+       **Location, open (gated on the user):** event referee, test draft T9a/T9b for location in general, workspace
+       `docs/drafts/event_referee_test.md` (user likes the idea; thresholds R, 5 claims, 95% cover to agree before any run). Waiting on it:
+       flag or drop the 7,591 claims whose community does not reach their ZCTA (T8: errors), and the 3,172 `zip_mismatch` claims.
        **At the end of the walk-through (user, 2026-12-01): a scheme of the code structure and the steps** (modules, functions, notebooks, files in and out).
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
