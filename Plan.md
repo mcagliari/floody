@@ -7,8 +7,9 @@ Facts behind these steps: `CLAUDE.md` § Data ("Raw data and rebuild"). **Traini
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-12-02):** the build with its walk-through (item 7: `rows` → check vs Hahn → `add_covariates` →
-`write_compiled`, then `data.py`); event referee T9 when the user agrees the criterion; 6 (ACS vintage) and 5 (PRISM) → 4 (covariate joins);
+**Order from here (2026-12-02):** **first, next session: agree the criterion of the event referee T9a/T9b** (workspace
+`docs/drafts/event_referee_test.md`; thresholds listed in its §2–4; not run), then run T9a; then the build with its walk-through (item 7: `rows` → check vs Hahn → `add_covariates` →
+`write_compiled`, then `data.py`); 6 (ACS vintage) and 5 (PRISM) → 4 (covariate joins);
 3 is now the location fix (`zip_case`, done) plus T9; 8d is implemented in `build.claims`; 8e when useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2: extraction, checks and city maps done (2026-11-30); only b is open.** 550 outputs (ssp370, ssp245, ssp585)
        in `raw-loca2/cities/`. Results and facts: `CLAUDE.md` § Data ("LOCA2 values and maps"); the forecast covariate
@@ -86,6 +87,25 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        recovery → net = 0 (net = paid − recovery in 100.000% of claims; FEMA documents the recovery columns as *salvage*, so "returned advance" is our inference; no loss is supported by reason 20 and by damage recorded in 0.4% only). Same for all years: **11,411 kept claims have paid > 0 but net = 0**
        (10,562 in 2005; 0.02–0.2% per year otherwise). User (2026-12-01): flag and keep; flag = `nfip.fully_recovered` (done, test; broader than 2,500). Open:
        whether to drop them, and whether the outcome should be net (total paid 76.28 vs net 76.15 billion) — user to decide; the user is discussing it with Hahn (2026-12-02).
+       **Recovery checks** (agreed with the user 2026-12-02 before the run, verbatim; notebook 32 §5; Hahn asked for the source of the "returned" reading and pointed to the 2019 claims manual):
+       **Check 1: is the $2,500 contents recovery recorded as salvage?**
+       - **Hypothesis:** the $2,500 contents recovery is not salvage money; it is an overpayment recovered from the policyholder.
+       - **Measurement:** among the 9,580 claims with a $2,500 contents recovery, how many also have `totalSalvageRecovery` > 0, and how many have it equal to the contents recovery.
+       - **Baseline:** the same counts for all other kept claims with a contents recovery > 0, 2004–2025. This tells us whether the salvage column is filled in at all. The check takes a few seconds on the v3 parquet.
+       - **Rule:**
+         - If the salvage column is > 0 in fewer than 20% of the baseline claims, it is rarely filled in, and the check is **ambiguous**.
+         - Otherwise, **supports** if salvage > 0 in ≤ 5% of the $2,500 claims.
+         - **Refutes** if salvage equals the contents recovery in ≥ 50% of the $2,500 claims.
+         - Anything in between is **ambiguous**.
+
+       **Check 2: does the recovery come after the payment?**
+       - **Hypothesis:** the money was recovered after it was paid out, as you'd expect if an advance was taken back after inspection.
+       - **Measurement:** for the $2,500 claims, the share with `mostRecentRecoveryDate` filled in, the share with a recovery date on or after `mostRecentPaymentDate`, and the median gap in days.
+       - **Rule:**
+         - **Consistent** if ≥ 50% have a recovery date and ≥ 90% of those dates are on or after the last payment.
+         - **Refutes** if ≥ 50% of the recovery dates come before the last payment.
+         - Anything else is **ambiguous**.
+       - **Limitation:** salvage money also comes in after payment, so a "consistent" result can't tell overpayment from salvage. It can only rule out timelines that make no sense. The median gap is reported as description only.
        **If net total (building + contents) > 0 were a cut** (checked 2026-12-01, asked by the user, not in a notebook yet: add the cell to notebook 32 when the user has closed it): 1,207,948 kept → 1,196,458
        claims (−11,490: 11,411 with net = 0, 79 with net < 0, of which 77 of the 107 negative payments; 10,563 of the lost in 2005), rows 107,594 → 107,507, treated share of the claims 58.18% → 57.87% (lost ones 89.9% treated).
        Claims with total paid > 0 and net contents = 0: 670,317 kept, of which 658,800 had no contents payment at all and 11,517 had one (1,185 with a building payment as well); all claims with total paid = 0 and net contents = 0: 311,147.
