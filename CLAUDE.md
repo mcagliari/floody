@@ -57,7 +57,14 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `src/floody/crs.py` (2026-11-25): CRS class history per community from the Flood Insurance Manual lists
   (`raw-crs/crs_lists_all.csv`) + Status Book, rules of Plan item 8 — `read_lists`, `read_status_book`,
   `full_list_dates`, `crs_history` (change points + entry date per community), `class_at` (class and flag
-  `''`/`unknown`/`gap` per community and date). Test `tests/test_crs.py`. Checks: workspace notebook 18.
+  `''`/`unknown`/`gap` per community and date). Test `tests/test_crs.py`. Checks: workspace notebook 18. Rule-8 fixes as constants
+  `RULE8_SET_CLASS`, `RULE8_FOLLOW` (2026-12-02, moved from notebook 18).
+- `src/floody/build.py` (2026-12-02): build of the training file from raw v3 (scheme: workspace `docs/drafts/build_scheme.md`).
+  `read_v3`, `read_inputs` (all from `FLOODY_DATA`), `claims` → (claim table, step counts, drop reasons): window 2004-01-01 …
+  2025-12-31, Hahn's selection without zipcode cut, dated CRS class (history built inside, rule-8 fixes) + 8d drops, `zip_case`
+  + drop without ZCTA; flags `negative_payment`, `fully_recovered`, `multi_unit`, `zip_mismatch`, `crs_flag`. Run: workspace
+  notebook 34 (1,206,309 claims; vs Hahn on the same window: both 1,206,197, Hahn only 1,751, ours only 112). `rows`,
+  `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`).

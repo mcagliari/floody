@@ -20,6 +20,11 @@ import pandas as pd
 GAP_DAYS = 214          # > 7 months between consecutive list dates -> 'gap'
 NOT_IN_CRS = 10
 
+# Rule 8, per-community fixes decided by the user (workspace notebook 18, 2026-11-25); arguments of `crs_history`:
+# Huntley 179480 and D'Iberville 280366 -> class 10 from the given date; Louisville City 210122 follows 210120.
+RULE8_SET_CLASS = (('179480', '2022-10-01', 10), ('280366', '2009-10-01', 10))
+RULE8_FOLLOW = (('210122', '210120', '2008-05-01'),)
+
 
 def read_lists(path):
     """``crs_lists_all.csv`` (notebook 16) with community as 6-character string and dates parsed."""

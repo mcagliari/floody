@@ -108,7 +108,18 @@ useful; 2 for comparison only; 1 done except b (on hold).
        so they are not neighbours (notebook 30 §3d, added once the user has closed 30).
        **Code done 2026-12-02:** `location.zip_case` + readers (tests pass; notebook 33 §10 reproduces notebook 30 on the 2020 block groups). Paid claims:
        OK 1,173,515; B 20,101 (3,172 `zip_mismatch`); A/C assigned 1,653; dropped 1,848; unknown 11,174. Still to do: call it in the data-prep function. T7 (is the block group taken from the 0.1°-rounded point?) proposed and skipped (user 2026-12-02;
-       inference: no, 97% agreement would be impossible). **Next (user):** run notebook 33 cell 1, §9 first code cell, §10 to see the functions, then part 2 (CRS).
+       inference: no, 97% agreement would be impossible). **Part 2 (CRS) started 2026-12-02:** steps 1 (lists, notebooks 16/21) and 2 (history, `floody.crs`, notebook 18) explained. Noted on review:
+       rule 7 (Status Book) adds only change points of 2026-10-01, after the claim window; the 2025-10 partial list agrees 100% with the history (C2),
+       so the `gap` flag is probably over-cautious (left as is); treatment is binary while the class carries more (CausalFlow scenario C, later).
+       Step 3 (notebook 19, drops of 8d) and part 4 (`data.py`) explained 2026-12-02. Leading zeros checked: v3 keeps them (68 raw codes with 3–4 digits, all
+       in 0-prefix states, restored by the 5-digit padding). Hahn's hand fixes (noah `nb/0` cells 10, 18): of his 18 state corrections, 4 pairs (21 paid claims
+       2004–2025) are in our window; `zip_case` decides them from the block group (10000/PA: A, 2 assigned, 14 dropped; 11720/PA: B flagged; 56219/SD: OK;
+       19342/NJ: unknown); 99999: 3 claims, C, dropped; 0 and 77571/NJ: none.
+       **Scheme drafted 2026-12-02:** workspace `docs/drafts/build_scheme.md` (Hahn's pipeline vs ours, differences marked Δ). User: first the
+       scheme and the code that builds our compiled file (`floody/build.py`, workspace notebook 34), each piece with a walk-through and the
+       comparison with Hahn; the reading part (`data.py`) after. `build.claims` written and run 2026-12-02 (notebook 34, test).
+       **Decided 2026-12-02 (user):** multi-unit → two files, (i) each unit = 1 (Hahn) and (iii) without multi-unit claims (user to discuss
+       with Hahn); row coordinates = ZCTA internal point. **Next:** mixed rows (decide), then `rows`.
        **At the end of the walk-through (user, 2026-12-01): a scheme of the code structure and the steps** (modules, functions, notebooks, files in and out).
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
