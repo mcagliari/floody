@@ -75,7 +75,8 @@ useful; 2 for comparison only; 1 done except b (on hold).
        dollar: 1,598 claims in 2022, 580 in 2024; with them dropped 2022 would fall to 94.5% recorded — below the agreed 95%, i.e. ambiguous by
        our own thresholds), criterion agreed again first; (b) decide what replacement-cost claims mean for a damage outcome (ACV only); (c) unpaid claims
        differ by arm (treated +3.22 points within state × year, code 01 only +0.30; descriptive, no error bars) and deductibles differ by arm (2024: 4,064 vs 3,088 dollars mean) → also
-       relevant for the payment outcome.
+       relevant for the payment outcome. **Hahn (2026-12-02, via the user):** claims not paid because of the deductible are not considered for now;
+       later they may be added to the pipeline, either by adding the deductible back or by using the total reported damage (= this deferred analysis).
        **D** (user): make **both** catalogs, (i) per unit and (iii) without the 17,348 multi-unit claims; the user will also discuss it with Hahn.
        **E** (workspace notebook 28, criterion verbatim, run 2026-12-01): verdict DROP (15/33 = 45.5%, rule ≤ 50%), close to the threshold and partly
        on placeholder damages; FEMA documents re-issued checks → user: be cautious. **Decided 2026-12-01 (user): keep them (absolute value), with the flag** `negative_payment` in `nfip.hahn_selection` (done, test).
@@ -83,15 +84,31 @@ useful; 2 for comparison only; 1 done except b (on hold).
        ("in the $3,000 range"). Not followed up: 96% last paid in 2005-09; 96.9% have contents reason 20 ("no demonstrable damage"); 99.2% show a
        recovery → net = 0 (net = paid − recovery in 100.000% of claims; FEMA documents the recovery columns as *salvage*, so "returned advance" is our inference; no loss is supported by reason 20 and by damage recorded in 0.4% only). Same for all years: **11,411 kept claims have paid > 0 but net = 0**
        (10,562 in 2005; 0.02–0.2% per year otherwise). User (2026-12-01): flag and keep; flag = `nfip.fully_recovered` (done, test; broader than 2,500). Open:
-       whether to drop them, and whether the outcome should be net (total paid 76.28 vs net 76.15 billion) — user to decide, also ask Hahn.
+       whether to drop them, and whether the outcome should be net (total paid 76.28 vs net 76.15 billion) — user to decide; the user is discussing it with Hahn (2026-12-02).
        **If net total (building + contents) > 0 were a cut** (checked 2026-12-01, asked by the user, not in a notebook yet: add the cell to notebook 32 when the user has closed it): 1,207,948 kept → 1,196,458
        claims (−11,490: 11,411 with net = 0, 79 with net < 0, of which 77 of the 107 negative payments; 10,563 of the lost in 2005), rows 107,594 → 107,507, treated share of the claims 58.18% → 57.87% (lost ones 89.9% treated).
        Claims with total paid > 0 and net contents = 0: 670,317 kept, of which 658,800 had no contents payment at all and 11,517 had one (1,185 with a building payment as well); all claims with total paid = 0 and net contents = 0: 311,147.
        Also seen: 856 contents-only payments of exactly 15,800 with contents coverage 0 (probably Group Flood Insurance; not looked at).
-       **Window:** 2004–2025, user asked Hahn the reason of the original 2004 cut; may change. Hahn's `noah/nb/3` keeps years ≥ 1990 ("CRS started after
-       1990 also no rainfall data before 1990"); CRS lists start 2003-10 (not checked whether earlier editions are in the archive).
-       Open: inflation (index, base year): user asks Hahn first. Then parts 2 (CRS), 3 (location), 4 (`data.py`).
+       **Window:** 2004–2025, kept. Reason of the 2004 cut (Hahn, 2026-12-02, via the user): "ACS data collection before 2004 was only partially
+       gathered and it was a testing phase. The ACS data as we know it now only started after 2004." (Today one ACS vintage, 2016–20, serves all
+       years, so the reason binds only if item 6 goes per period.) CRS lists start 2003-10 (not checked whether earlier editions are in the archive).
+       **Inflation (Hahn, 2026-12-02):** no adjustment, chosen to get more conservative loss estimates. **ICC (Hahn):** not a loss — the amount paid
+       on building + contents is the loss; ICC is the cost of reducing future losses.
+       Next: part 3 fix (location, `docs/drafts/location_fix_proposal.md`), then parts 2 (CRS), 4 (`data.py`).
        **Zipcodes** (explained 2026-12-01, notebooks 29–30, descriptive): every claim in one location case: 77.4% zipcode confirmed by its block group; 17,081 (1.4%) a ZCTA that is not one of the block group (568 ≥ 50 km, 8,202 at 10–50 km, 8,311 < 10 km); 20.9% no 2020 block group (a 2010-vintage ZCTA–block file would confirm them); 3,158 + 343 not a ZCTA / no code.
+       **Part 3 fix (2026-12-02)**, proposal and decisions in workspace `docs/drafts/location_fix_proposal.md`: F1 done (Census 2010–2020 block-group and ZCTA
+       files in `raw-census/`); maps of the cases in notebook 30 §3; **B rule (user): flag `zip_mismatch` when the reported ZCTA does not share a border with
+       any ZCTA of the block group** (2,576 of 17,081 claims; 14,505 touch, of which 281 cross a county line: open); T3 skipped, the 748 A + C claims whose
+       block group spans several ZCTAs are dropped; the 281 that touch but cross a county line: no flag (user); A + C with no usable block group: drop if the
+       2010 reading does not help (user). **T4/T5 run 2026-12-02 (notebook 33 §9, criteria verbatim before the run):** T4 **YES** — 99.86% of the 242,939 claims
+       with a block group not in the 2020 list carry a 2010 number (14,639 of 14,834 block groups) → use the 2010 reading for them. T5 **AMBIGUOUS** — 62.94% of
+       the 17,081 B claims agree with the 2010 reading, chance 16.28% (3.9×, rule needed ≥ 5×) → user: **2020 reading only** for B. No other referee for the 871 B claims that neither touch nor share the
+       county (T2's community referee ambiguous, `reportedCity` "Currently Unavailable" in all v3 rows; event-cluster test T6 proposed and skipped by the user): flagged.
+       Border rule stays exact, 0 m (user 2026-12-02); near misses (0–1 km: 119 pairs, 225 claims): another ZCTA lies across the gap for 110 pairs (215 claims),
+       so they are not neighbours (notebook 30 §3d, added once the user has closed 30).
+       **Code done 2026-12-02:** `location.zip_case` + readers (tests pass; notebook 33 §10 reproduces notebook 30 on the 2020 block groups). Paid claims:
+       OK 1,173,515; B 20,101 (3,172 `zip_mismatch`); A/C assigned 1,653; dropped 1,848; unknown 11,174. Still to do: call it in the data-prep function. T7 (is the block group taken from the 0.1°-rounded point?) proposed and skipped (user 2026-12-02;
+       inference: no, 97% agreement would be impossible). **Next (user):** run notebook 33 cell 1, §9 first code cell, §10 to see the functions, then part 2 (CRS).
        **At the end of the walk-through (user, 2026-12-01): a scheme of the code structure and the steps** (modules, functions, notebooks, files in and out).
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
@@ -119,8 +136,7 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
 1. FSF `Flood Risk Data.csv`: source URL and release; are "current / in 30 years" 2020/2050
    or 2022/2052; why `avg_risk.2022` ≠ Cano's `avg_risk_score_all` (89.6% of zipcodes);
    do zeros in the 1–10 score mean missing.
-2. **Asked by the user 2026-11-30:** why the increased-cost-of-compliance (ICC) payments are left out; are payments ever
-   adjusted for inflation (no such step in `noah` or floody), and if so which index and base year.
+2. (ICC, inflation, 2004 start, unpaid claims: answered 2026-12-02, see item 7. Net payment = 0: the user is discussing it.)
    From reading `noah`: why `abs()` of negative payments (FEMA: uncashed, re-issued checks); was
    CRS missing → 11 (= control) intended; was the census vintage in nb4 meant to be per period (code
    uses 2016–20 for all years); the raw NFIP file's download date; how the PRISM zipcode CSV and the
@@ -136,7 +152,8 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
 
 ## Paper: limitations to state
 - [ ] **Unpaid claims**: the outcome is the loss given that something was paid (20.5% of 2004–2025 v3 claims unpaid, 3.5% of all
-      because below the deductible); CRS can change which claims are paid, so part of its effect is not seen.
+      because below the deductible); CRS can change which claims are paid, so part of its effect is not seen. Possible later
+      extension (Hahn): add the deductible back or use the total reported damage. Also: payments not adjusted for inflation (Hahn: conservative).
 
 - [ ] **Hurricanes / tropical cyclones** drive the worst floods in Miami, Cape Coral, Houston and
       New Orleans, and are what matters most for a flood study. CMIP6 models fall short of the most

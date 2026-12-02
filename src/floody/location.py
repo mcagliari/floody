@@ -14,6 +14,20 @@ and `county5` (5-character county FIPS or missing).
   'undecided'.
 - `STATE_FIPS`: two-letter state abbreviation -> 2-digit state FIPS code (50 states, DC, 5 territories); the
   first two digits of an NFIP community number and of a county FIPS code are this code.
+
+Location fix (walk-through part 3, decided with the user 2026-12-02; workspace notebooks 30 and 33, proposal in
+`docs/drafts/location_fix_proposal.md`). The claim's block group (`censusGeoid`, 12 digits) is the referee of its
+reported zipcode; `far_claims` / `classify_far` above are not used for it (kept for notebooks 08 and 17):
+- `bg_zctas`: 2020 ZCTA-block file -> 2020 block group -> ZCTAs its blocks lie in (empty set: no block in a ZCTA);
+- `bg10_zctas`: 2020-2010 block-group file -> 2010 block group -> ZCTAs of the 2020 block groups sharing land with
+  it (the "2010 reading"; used only for numbers not in the 2020 list: 99.86% of those are 2010 numbers, T4);
+- `zcta_shapes`: TIGER ZCTA shapes in metres (EPSG:5070);
+- `zip_case`: one case per claim and the zipcode to use:
+  OK (zipcode among the block group's ZCTAs), A (code is not a 2020 ZCTA), B (a ZCTA, but not among the block
+  group's), C (no code: missing, 99999, 00000), unknown (no usable block group). A and C get the block group's
+  ZCTA when it has exactly one, else they are dropped (`zcta` missing). B keeps its zipcode; `zip_mismatch` when the
+  reported ZCTA does not share a border with any ZCTA of the block group (gap > 0 m, exact). A number in the 2020
+  list is always read as 2020 (T5 ambiguous, user: 2020 reading only).
 '''
 import numpy as np
 import pandas as pd
@@ -83,3 +97,77 @@ def classify_far(far, z, pairs, county_zctas):
     far.loc[far['county_ok'], 'cls'] = 'coordinates wrong'
     far.loc[~far['county_ok'] & far['county_known'] & far['coords_near_county'], 'cls'] = 'zipcode wrong'
     return far
+
+
+NO_CODE = ('99999', '00000')
+
+
+def bg_zctas(blockfile):
+    ''' Census 2020 ZCTA-block relationship -> Series: 2020 block group (12 digits) -> frozenset of 2020 ZCTAs.
+    Every 2020 block group is in the index; one whose blocks lie in no ZCTA maps to an empty set. '''
+    b = pd.read_csv(blockfile, sep='|', dtype=str, usecols=['GEOID_ZCTA5_20', 'GEOID_TABBLOCK_20'], encoding='utf-8-sig')
+    b = b.dropna(subset=['GEOID_TABBLOCK_20'])
+    b['bg'] = b['GEOID_TABBLOCK_20'].str[:12]
+    z = b.dropna(subset=['GEOID_ZCTA5_20']).groupby('bg')['GEOID_ZCTA5_20'].agg(frozenset)
+    return z.reindex(sorted(set(b['bg']))).map(lambda s: s if isinstance(s, frozenset) else frozenset())
+
+
+def bg10_zctas(relfile, zctas20):
+    ''' Census 2020-2010 block-group relationship + `bg_zctas` output -> Series: 2010 block group -> frozenset of
+    the 2020 ZCTAs of the 2020 block groups that share land (AREALAND_PART > 0) with it. '''
+    r = pd.read_csv(relfile, sep='|', dtype=str, usecols=['GEOID_BLKGRP_20', 'GEOID_BLKGRP_10', 'AREALAND_PART'], encoding='utf-8-sig')
+    r = r[pd.to_numeric(r['AREALAND_PART']) > 0].dropna(subset=['GEOID_BLKGRP_10', 'GEOID_BLKGRP_20'])
+    r = r.assign(z=r['GEOID_BLKGRP_20'].map(zctas20)).dropna(subset=['z'])
+    return r.groupby('GEOID_BLKGRP_10')['z'].agg(lambda s: frozenset().union(*s))
+
+
+def zcta_shapes(shapefile):
+    ''' TIGER ZCTA shapefile (2020 ZCTAs) -> GeoDataFrame indexed by zip5, in metres (EPSG:5070) '''
+    import geopandas as gpd
+    z = gpd.read_file(shapefile, columns=['ZCTA5CE20'], engine='pyogrio')
+    return z.rename(columns={'ZCTA5CE20': 'zip5'}).set_index('zip5').to_crs(5070)
+
+
+def zcta_gap_m(zip5, zctas, shapes):
+    ''' smallest distance in metres between the shape of `zip5` and the shapes of `zctas` (0 = they touch or
+    overlap); NaN when a shape is missing '''
+    others = [s for s in zctas if s in shapes.index]
+    if zip5 not in shapes.index or not others:
+        return np.nan
+    return float(shapes.loc[others].distance(shapes.geometry[zip5]).min())
+
+
+def zip_case(cl, zctas20, zctas10, shapes):
+    ''' claims with `zip5` (5-character string or missing) and `bg` (12-digit block group or missing) ->
+    DataFrame on the same index:
+    - `bg_vintage`: '2020' (number in the 2020 list), '2010' (only in the 2010 list), '' (missing or in neither);
+    - `case`: 'OK', 'A', 'B', 'C', 'unknown' (see the module docstring);
+    - `zcta`: the zipcode to use (reported, or assigned for A / C); missing = drop the claim (no location);
+    - `zip_assigned`: A / C given the only ZCTA of the block group;
+    - `gap_m` (B only) and `zip_mismatch` (B whose ZCTAs do not touch; a missing shape counts as not touching).
+    `shapes` (from `zcta_shapes`) also defines the valid ZCTAs. '''
+    zip5 = cl['zip5'].astype('string')
+    bg = cl['bg'].astype('string')
+    in20 = bg.isin(zctas20.index).fillna(False).to_numpy(bool)
+    in10 = (~in20) & bg.isin(zctas10.index).fillna(False).to_numpy(bool)
+    out = pd.DataFrame(index=cl.index)
+    out['bg_vintage'] = np.where(in20, '2020', np.where(in10, '2010', ''))
+    reading = [zctas20[g] if a else zctas10[g] if b else frozenset() for g, a, b in zip(bg, in20, in10)]
+    no_code = (zip5.isna() | zip5.isin(NO_CODE)).fillna(True).to_numpy(bool)
+    valid = zip5.isin(shapes.index).fillna(False).to_numpy(bool) & ~no_code
+    inside = np.array([v and (z in r) for z, r, v in zip(zip5, reading, valid)], dtype=bool)
+    usable = np.array([len(r) > 0 for r in reading], dtype=bool)
+    out['case'] = np.select([no_code, ~valid, ~usable, inside], ['C', 'A', 'unknown', 'OK'], 'B')
+    # A and C: the block group's only ZCTA, else drop
+    single = np.array([next(iter(r)) if len(r) == 1 else None for r in reading], dtype=object)
+    ac = np.isin(out['case'].to_numpy(), ['A', 'C'])
+    out['zcta'] = pd.Series(np.where(ac, single, zip5.to_numpy(dtype=object)), index=cl.index, dtype='string')
+    out['zip_assigned'] = ac & pd.notna(single)
+    # B: border rule
+    isb = (out['case'] == 'B').to_numpy()
+    out['gap_m'] = np.nan
+    pairs = {(z, r) for z, r, b in zip(zip5, reading, isb) if b}
+    gaps = {p: zcta_gap_m(p[0], p[1], shapes) for p in pairs}
+    out.loc[isb, 'gap_m'] = [gaps[(z, r)] for z, r, b in zip(zip5, reading, isb) if b]
+    out['zip_mismatch'] = isb & ~(out['gap_m'] == 0).to_numpy()
+    return out

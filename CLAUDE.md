@@ -49,7 +49,11 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `src/floody/location.py` (2026-11-24, moved from workspace notebook 08, results reproduced exactly): consistency
   of a claim's zipcode with its coordinates and county — `zcta_points` (2020 ZCTA points, threshold 3 r + 8 km),
   `zcta_county` (ZCTA–county pairs), `far_claims`, `classify_far` (coordinates wrong / zipcode wrong / undecided); `STATE_FIPS` (state abbreviation →
-  2-digit FIPS = first two digits of NFIP community numbers and county codes; 2026-11-25).
+  2-digit FIPS = first two digits of NFIP community numbers and county codes; 2026-11-25). **Location fix (2026-12-02, decided with the user, workspace notebooks 30/33):**
+  `bg_zctas`, `bg10_zctas` (2010 reading), `zcta_shapes`, `zcta_gap_m`, `zip_case` → per claim `case` (OK / A not a ZCTA / B ZCTA not the
+  block group's / C no code / unknown), `zcta` to use (missing = drop), `zip_assigned`, `zip_mismatch` (B whose ZCTAs do not touch, 0 m),
+  `bg_vintage`. Paid 2004–2025 claims: OK 1,173,515, B 20,101 (3,172 flagged), A/C assigned 1,653, dropped 1,848, unknown 11,174
+  (`notebooks/out/33_zip_case.parquet`). Test `tests/test_location.py`. `far_claims`/`classify_far` not used for the fix.
 - `src/floody/crs.py` (2026-11-25): CRS class history per community from the Flood Insurance Manual lists
   (`raw-crs/crs_lists_all.csv`) + Status Book, rules of Plan item 8 — `read_lists`, `read_status_book`,
   `full_list_dates`, `crs_history` (change points + entry date per community), `class_at` (class and flag
@@ -221,7 +225,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   §8 (ssp245, ssp585, 2026-11-30)), `raw-prism/` (planned).
   - **Hahn's pipeline** = workspace `noah/` (`changhoonhahn/noah`, read-only): `bin/make_catalog.py::fema_catalog`
     (raw claims → `fema.trimed.csv`: CRS missing → 11; `abs()` of building/contents payments — negative =
-    uncashed re-issued checks per FEMA; total paid = building + contents, ICC excluded; keep state present,
+    uncashed re-issued checks per FEMA; total paid = building + contents, ICC excluded (Hahn: ICC is the cost of reducing
+    future losses, not a loss); no inflation adjustment (Hahn: conservative); window from 2004 (Hahn: ACS unreliable before); keep state present,
     paid > 0, coverage > 0 → outcome = loss per *paid* claim; removes 22.7% of claims as unpaid) → `nb/0`
     (drop missing/odd zipcodes; zipcode × year × month rows; `crs_treat` = mean over claims of class ≤ 9;
     lat/lon = mean of claim coordinates; payouts and `policyCount` summed) → `nb/1` (FSF "Climate Risk
