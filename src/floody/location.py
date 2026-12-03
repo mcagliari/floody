@@ -28,6 +28,11 @@ reported zipcode; `far_claims` / `classify_far` above are not used for it (kept 
   ZCTA when it has exactly one, else they are dropped (`zcta` missing). B keeps its zipcode; `zip_mismatch` when the
   reported ZCTA does not share a border with any ZCTA of the block group (gap > 0 m, exact). A number in the 2020
   list is always read as 2020 (T5 ambiguous, user: 2020 reading only).
+
+Rated community against the ZCTA (workspace notebook 30 §4, 2026-12-02/03; T8: the mismatches are errors, not outdated
+numbers; T9a: the flood event cannot say reliably which of the two fields is wrong):
+- `community_shapes`: FEMA NFIP Community Layer (No Overlaps Whole 2024v1) -> one polygon per community number, metres;
+- `community_reach`: per claim, does its community's polygon overlap its ZCTA (shared area > 0; touching = no)?
 '''
 import numpy as np
 import pandas as pd
@@ -171,3 +176,29 @@ def zip_case(cl, zctas20, zctas10, shapes):
     out.loc[isb, 'gap_m'] = [gaps[(z, r)] for z, r, b in zip(zip5, reading, isb) if b]
     out['zip_mismatch'] = isb & ~(out['gap_m'] == 0).to_numpy()
     return out
+
+
+def community_shapes(parquet):
+    ''' FEMA NFIP Community Layer (`raw-fema/NfipCommunityLayerNoOverlapsWhole_2024v1.parquet`, notebook 30 §4a) ->
+    GeoDataFrame indexed by the 6-digit community number, one (multi)polygon per number (the layer repeats some numbers:
+    dissolved), in metres (EPSG:5070). Polygons without a number are left out. '''
+    import geopandas as gpd
+    c = gpd.read_parquet(parquet, columns=['cis_cid', 'geometry'])
+    c = c.dropna(subset=['cis_cid']).to_crs(5070).dissolve('cis_cid')
+    c.index.name = 'community'
+    return c[['geometry']]
+
+
+def community_reach(zcta, community, zshapes, cshapes):
+    ''' per claim (two aligned Series: ZCTA, 6-digit community number) -> boolean Series on the same index:
+    True = the community's polygon shares area with the ZCTA's, False = no shared area (touching only included),
+    missing = the community is not in `cshapes` or the ZCTA not in `zshapes`. Shapes from `zcta_shapes` and
+    `community_shapes` (same CRS). '''
+    import shapely
+    claims = pd.DataFrame({'zcta': zcta.astype('string'), 'community': community.astype('string')})
+    pairs = claims.dropna().drop_duplicates()
+    pairs = pairs[pairs['zcta'].isin(zshapes.index) & pairs['community'].isin(cshapes.index)]
+    area = shapely.area(shapely.intersection(zshapes.geometry.reindex(pairs['zcta']).to_numpy(),
+                                             cshapes.geometry.reindex(pairs['community']).to_numpy()))
+    reach = pd.Series(area > 0, index=pd.MultiIndex.from_frame(pairs), dtype='boolean')
+    return pd.Series(reach.reindex(pd.MultiIndex.from_frame(claims)).to_numpy(), index=claims.index, dtype='boolean')

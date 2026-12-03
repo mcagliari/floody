@@ -55,3 +55,19 @@ def test_zip_case():
     assert list(r['zip_mismatch']) == [False, False, True] + [False] * 7 + [True]
     assert r['gap_m'].iloc[1] == 0 and r['gap_m'].iloc[2] == 2000 and r['gap_m'].iloc[10] == 1000
     assert np.isnan(r['gap_m'].iloc[0])
+
+
+def test_community_reach():
+    from shapely.geometry import box
+    from floody.location import community_reach
+    zs = _shapes()
+    gpd = pytest.importorskip('geopandas')
+    # 010001 covers the left half of 00001 and touches nothing else; 010002 covers 00002 and half of the gap to 00003
+    cs = gpd.GeoDataFrame({'community': ['010001', '010002']},
+                          geometry=[box(0, 0, 500, 1000), box(1000, 0, 2500, 1000)], crs=5070).set_index('community')
+    zcta = pd.Series(['00001', '00002', '00003', '00001', '00001', '99999', None], index=[10, 11, 12, 13, 14, 15, 16])
+    comm = pd.Series(['010001', '010001', '010002', '010002', '019999', '010001', '010001'], index=zcta.index)
+    r = community_reach(zcta, comm, zs, cs)
+    assert list(r.index) == list(zcta.index)
+    # overlap; no shared area; 500 m apart; touching along x = 1000 only; community not in the layer; ZCTA not a shape; no ZCTA
+    assert list(r.astype(object).where(r.notna(), None)) == [True, False, False, False, None, None, None]

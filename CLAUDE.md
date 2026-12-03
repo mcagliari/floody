@@ -52,7 +52,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   2-digit FIPS = first two digits of NFIP community numbers and county codes; 2026-11-25). **Location fix (2026-12-02, decided with the user, workspace notebooks 30/33):**
   `bg_zctas`, `bg10_zctas` (2010 reading), `zcta_shapes`, `zcta_gap_m`, `zip_case` → per claim `case` (OK / A not a ZCTA / B ZCTA not the
   block group's / C no code / unknown), `zcta` to use (missing = drop), `zip_assigned`, `zip_mismatch` (B whose ZCTAs do not touch, 0 m),
-  `bg_vintage`. Paid 2004–2025 claims: OK 1,173,515, B 20,101 (3,172 flagged), A/C assigned 1,653, dropped 1,848, unknown 11,174
+  `bg_vintage`. `community_shapes` (FEMA community layer, dissolved by number, metres) and `community_reach` (per claim: community polygon
+  shares area with the ZCTA; touching = no; missing when not in the layer), 2026-12-03. Paid 2004–2025 claims: OK 1,173,515, B 20,101 (3,172 flagged), A/C assigned 1,653, dropped 1,848, unknown 11,174
   (`notebooks/out/33_zip_case.parquet`). Test `tests/test_location.py`. `far_claims`/`classify_far` not used for the fix.
 - `src/floody/crs.py` (2026-11-25): CRS class history per community from the Flood Insurance Manual lists
   (`raw-crs/crs_lists_all.csv`) + Status Book, rules of Plan item 8 — `read_lists`, `read_status_book`,
@@ -62,7 +63,10 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `src/floody/build.py` (2026-12-02): build of the training file from raw v3 (scheme: workspace `docs/drafts/build_scheme.md`).
   `read_v3`, `read_inputs` (all from `FLOODY_DATA`), `claims` → (claim table, step counts, drop reasons): window 2004-01-01 …
   2025-12-31, Hahn's selection without zipcode cut, dated CRS class (history built inside, rule-8 fixes) + 8d drops, `zip_case`
-  + drop without ZCTA; flags `negative_payment`, `fully_recovered`, `multi_unit`, `zip_mismatch`, `crs_flag`. Run: workspace
+  + drop without ZCTA; flags `negative_payment`, `fully_recovered`, `multi_unit`, `zip_mismatch`, `crs_flag`, and (step 6, 2026-12-03)
+  `community_mismatch` / `community_unmapped` (`location.community_reach` on FEMA's community layer). **Location mismatches are
+  flagged, not cut** (user 2026-12-03): `rows` leaves out the claims with a flag in `build.EXCLUDE` (`zip_mismatch`, `community_mismatch`),
+  so the rows can be rebuilt with another choice. Run: workspace
   notebook 34 (1,206,309 claims; vs Hahn on the same window: both 1,206,197, Hahn only 1,751, ours only 112). `rows` (to write;
   decided 2026-12-02: one row per ZCTA × year × month × **arm**, i.e. mixed rows split, each row carrying its community list and class
   min / max / claim-weighted mean; files (i) and (iii) for multi-unit; may be revised after the user's talk with Hahn),
@@ -182,7 +186,12 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
     (`noah/nb/3`), forecast = wettest month of a year: different quantities. Check (notebook 31, pre-registered, source and
     gate changed once after a failed gate, before any result): **AMBIGUOUS** — loss-month rain / wettest month of that year: median
     0.908 (0.878–0.941), loss month is the wettest in 43.9% (41.5–46.2%) of 74,288 rows. Limit: it compares with
-    the wettest month of the *same* year, not with the forecast input (30-yr mean), so it does not say whether that input is too wet or too dry. `fema.compiled` rain = raw `MEAN`
+    the wettest month of the *same* year, not with the forecast input (30-yr mean), so it does not say whether that input is too wet or too dry. Forecast inputs tested directly (notebook 31 §4, 2026-12-03,
+    pre-registered, Hahn's rows, raw `MEAN` 1991–2020): share of training rows with loss-month rain below the zipcode's L (mean of the
+    other 11 months) 9.3% (8.1–10.6%) → LOW; below W (mean of the wettest month) 57.0% (53.7–60.6%) → TYPICAL. **W = a typical flood
+    month → "average"**; L is too dry; "worst" must be higher than W (open). Typical loss month = 2.3 × L, 0.92 × W (medians). "Worst" candidates (§5, pre-registered, same rule):
+    below p80 of the 30 yearly wettest months 72.7% (69.2–76.3%), below p90 82.9% (79.5–86.0%): both AMBIGUOUS (SEVERE needs lower end ≥ 80%);
+    **"worst" = p90, the user's choice (2026-12-03), not a pass of the rule.** So: "average" = W, "worst" = p90 of the yearly wettest months. `fema.compiled` rain = raw `MEAN`
     (zipcode mean of 1/24° cells) exactly; `floody.prism.precip.hdf5` (used by `get_X` and the maps) is a different file, 90.5% of rows within 10%.
   - Holes in the city maps: zipcodes not in `CityZipcodes` (hard-coded by Hahn). All 611 listed zipcodes have PRISM, FSF, ACS,
     income > 0. 23 zipcodes lie in enclosed holes: 16 lack FSF and/or ACS or have income 0, none lacks PRISM, 7 have everything and
@@ -295,7 +304,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
     community ≈ 0.4 of the national SD (median). Treated arm rows with > 1 class: 7.76% of rows, 57.42% of treated claims (matters for
     scenario C). **T8: ERRORS** — the 7,591 claims whose community does not reach their ZCTA are not outdated numbers (M1 24% within
     1 km); mismatches are mostly a few claims among correct ones of the same community / ZCTA (§4i). The 5,636 claims whose community is not
-    in the layer are a gap of the layer (98.2% in the Status Book). Event as referee: draft T9a/T9b, workspace `docs/drafts/event_referee_test.md`.
+    in the layer are a gap of the layer (98.2% in the Status Book). Event as referee (workspace `docs/drafts/event_referee_test.md`, notebook 30 §5): T9a fake ZCTA USABLE, fake community AMBIGUOUS (correct 49.92% vs 50% bar); wrong calls 0.02–0.03%; T9b not pursued: both mismatches
+    flagged and excluded from the rows (user 2026-12-03).
     Case OK does not prove the location (geolocation may be geocoded from the zipcode; Ship Bottom claim, Sandy, ZCTA in TX).
   - Notebook results: 08 (claim-level zipcode/location classes, *mixed*), 10 (v3 vs snapshot rows,
     *ambiguous*; missing rows = 0.12% of claims), 11 (snapshot↔v3 claim match, *ambiguous*: 89.10% unique 1:1,

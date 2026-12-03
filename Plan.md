@@ -7,10 +7,9 @@ Facts behind these steps: `CLAUDE.md` § Data ("Raw data and rebuild"). **Traini
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-12-02):** **first, next session: agree the criterion of the event referee T9a/T9b** (workspace
-`docs/drafts/event_referee_test.md`; thresholds listed in its §2–4; not run), then run T9a; then the build with its walk-through (item 7: `rows` → check vs Hahn → `add_covariates` →
+**Order from here (2026-12-03):** **first: rerun notebook 34 with the new community flags** (check 7,591 / 5,636 against notebook 30); then the build with its walk-through (item 7: `rows` → check vs Hahn → `add_covariates` →
 `write_compiled`, then `data.py`); 6 (ACS vintage) and 5 (PRISM) → 4 (covariate joins);
-3 is now the location fix (`zip_case`, done) plus T9; 8d is implemented in `build.claims`; 8e when useful; 2 for comparison only; 1 done except b (on hold).
+3 is now the location fix (`zip_case`, done; mismatches flagged and excluded, 2026-12-03); 8d is implemented in `build.claims`; 8e when useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2: extraction, checks and city maps done (2026-11-30); only b is open.** 550 outputs (ssp370, ssp245, ssp585)
        in `raw-loca2/cities/`. Results and facts: `CLAUDE.md` § Data ("LOCA2 values and maps"); the forecast covariate
        (statistic, "worst", baseline) is still open → "Modelling question" below.
@@ -154,11 +153,14 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        user's talk with Hahn. Facts behind it (notebooks 34 §5, 30 §4; T8 verbatim in notebook 30 §4g, verdict ERRORS): `CLAUDE.md` § Data,
        "Communities vs ZCTAs".
        **Next, in order:** (1) check `FEMA.prepare` and the split code (`CausalFlow` `split.py`, `--split-by`) for one-row-per-ZCTA-month
-       assumptions; (2) write `build.rows` (+ test), run in notebook 34; (3) check against Hahn (`mode='hahn'`, criterion first).
-       **Location, open (gated on the user):** event referee, test draft T9a/T9b for location in general, workspace
-       `docs/drafts/event_referee_test.md` (user likes the idea; thresholds R, 5 claims, 95% cover to agree before any run). Waiting on it:
-       flag or drop the 7,591 claims whose community does not reach their ZCTA (T8: errors), and the 3,172 `zip_mismatch` claims.
-       **At the end of the walk-through (user, 2026-12-01): a scheme of the code structure and the steps** (modules, functions, notebooks, files in and out).
+       assumptions; (2) write `build.rows` (+ test; leaves out claims with any flag in `build.EXCLUDE`, a parameter), run in notebook 34; (3) check against Hahn (`mode='hahn'`, criterion first).
+       **Location, decided 2026-12-03 (user):** flag both mismatches and leave them out of the rows by default, so the rows can be rebuilt
+       with another choice: `zip_mismatch` (3,171 claims of the build) and `community_mismatch` (7,591; the community's polygon shares no area
+       with the ZCTA). Which field is wrong is not known. `community_unmapped` (5,636, number not in FEMA's layer) is flagged, not excluded.
+       Code: `location.community_shapes`, `location.community_reach`, `build.claims` step 6, `build.EXCLUDE` (tests pass). T9b not pursued
+       (only the ambiguous side of the referee would change an outcome, about 450 claims); event referee draft kept in
+       `docs/drafts/event_referee_test.md`. T9a (criterion verbatim in notebook 30 §5 and the draft §0):
+       **T9a result (2026-12-03, notebook 30 §5, `notebooks/out/30_t9a_trials.csv`):** fake ZCTA **USABLE** (correct 55.16%, wrong 0.02%, too close 1.71%, can't tell 43.11%); fake community **AMBIGUOUS** (correct 49.92% < 50%, wrong 0.03%; 29 claims without a fake). Not re-cut. Correct share grows with distance (50–100 km ≈ 11%, 200–500 km ≈ 67–69%, > 500 km 76–84%); "can't tell" is mostly both ≥ 5 (big storms). Use of the referee for the fake-community side: user to decide.
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
 8. [ ] **CRS history and dated class per v3 claim.** Done 2026-11-25 (criteria, verbatim, and verdicts in workspace
@@ -302,43 +304,54 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
         disagree on the sign everywhere except (nearly) New York; this "worst" is much milder than Hahn's (a wetter model,
         not a wetter month; PRISM exceeds it in 23–40% of years). Reassessed 2026-12-01 (§2.1). The map settings are not
         the covariate decision. Next: the training covariate is the rain of the month of loss, the forecast uses a wettest
-        month → check (notebook 31, 2026-12-01) AMBIGUOUS: look at it with the user (it compares with the same year, not with the forecast input). Baseline
+        month → check (notebook 31, 2026-12-01) AMBIGUOUS (it compares with the same year, not with the forecast input); §4 tested the inputs directly (below). Baseline
         and training rain come from two different PRISM files (item 5 to remove the mismatch).
       - **Question, agreed 2026-12-01 (user):** "if a flood with claims happens in this zipcode around 2052, how large is the loss per
         claimed policy, and how much does CRS save?" (the model gives the payout per claimed policy given a paid claim; no claim frequency, so
         no number of floods and no total savings per year). The rain input must represent a month in which a flood happens; "average" =
         typical, "worst" = severe flood month.
-      - **Open, user's idea 2026-12-01 (not decided):** "average" = mean of the other 11 months (L), "worst" = 30-year mean of the wettest
-        month (W); climate models as uncertainty (median, p10–p90) instead of as "worst"; each statistic with its own LOCA2 ratio.
-      - **NEXT SESSION: decide on this check, then run it** (new section of notebook 31, user to close it). Proposed 2026-12-01, **thresholds not
-        yet agreed, not run, no L or W number computed**; verbatim from the session message (by script, containment asserted):
-
-        > **Hypothesis:** the mean of the other 11 months (L) is a typical flood month, and the mean wettest month (W) is a severe one.
+      - **"average" = W (decided by the agreed rule, workspace notebook 31 §4, 2026-12-03):** user's L/W idea checked on Hahn's training
+        rows: L (mean of the other 11 months) LOW, 9.3% (8.1–10.6%) of rows below it; W (1991–2020 mean of the wettest month) TYPICAL,
+        57.0% (53.7–60.6%). So W is the "average" (a typical flood month), L is dropped. Still open from the user's idea: climate models as
+        uncertainty (median, p10–p90) instead of as "worst"; each statistic with its own LOCA2 ratio.
+      - **Define "worst"**: higher than W, a severe flood month (target: the SEVERE band of §4, lower end ≥ 80% of rows below it);
+        candidate: a high percentile of the 30 yearly wettest months. Needs its own check, proposed first. Then repeat §4 (same rule,
+        confirmation only) on the new build once it has rain.
+      - **"worst" check, result (notebook 31 §5, 2026-12-03): p80 AMBIGUOUS 0.727 (0.692–0.763), p90 AMBIGUOUS 0.829 (0.795–0.860) →
+        no choice by the rule.** Cities (boxes, descriptive): p90 SEVERE in New Orleans, Miami, LA; AMBIGUOUS elsewhere; no flag.
+        **Decided 2026-12-03 by the user's choice, not by the rule: "worst" = p90** of the 30 yearly wettest months (user: "go with p90 as
+        worst, record it as my choice"); the rule gave AMBIGUOUS (lower end 0.795 < 0.80). Options set aside: p95 check, p80–p90 range.
+        **NEXT: the 2052 change for W and p90** (W's LOCA2 ratio applied to both, or each statistic with its own ratio; p90 ratio from
+        30 years per model is noisy), with the user's idea of climate models as uncertainty (median, p10–p90). Criterion as agreed:
+      - **"worst" check: AGREED 2026-12-03 (user: "agreed, go with A"), run as notebook 31 §5**, before any p80/p90 number existed.
+        Per-city option **A** chosen: the national rule decides; cities described with the same labels on the rows inside each LOCA2 city box
+        (zipcode = PRISM zipcode point inside the box), flag a city whose p90 interval lies entirely below 80%. Proposal verbatim from the
+        session message (by script, containment asserted):
+        > ## Proposed check: "worst" = p80 or p90 of the wettest months (not run)
         >
-        > **Measurement:** L and W per zipcode from the training rain (`MEAN`), averaged over 1991–2020. For the 74,288 rows, I compute the share whose loss-month rain is **below** the zipcode's L, and the same for W. That share is the candidate's position among flood months. The 95% interval is a bootstrap over the 17 years. Cost: minutes on your laptop.
+        > **Hypothesis:** a high percentile of a zipcode's 30 yearly wettest months (p80 or p90, 1991–2020) is a severe flood month. That means at least 80% of flood rows had less rain in the month of loss.
         >
-        > **Decision rule** (thresholds are my judgment; the whole interval must lie inside the band):
+        > **Measurement:** a new §5 of notebook 31, with the same data and bootstrap as §4.
+        > - For each zipcode, p80 and p90 are computed from its 30 yearly wettest months (raw `MEAN`). I use numpy's default percentile, which interpolates linearly: p90 falls between the 3rd- and 4th-wettest year, p80 between the 6th and 7th.
+        > - For the 74,288 rows, I compute the share whose loss-month rain is below p80, and the same for p90.
+        > - The 95% interval comes from 10,000 resamples of the 17 years (seed 0), with the percentiles held fixed. It takes seconds.
         >
-        > | Share of flood months below the candidate | Label |
-        > |---|---|
-        > | under 35% | LOW |
-        > | 35–65% | TYPICAL |
-        > | 80% or more | SEVERE |
-        > | 65–80%, or an interval crossing a limit | AMBIGUOUS |
+        > **Decision rule:** the bands are the same as in §4, and the whole interval must lie inside one. This test is about SEVERE, which needs the lower end at 80% or more.
         >
-        > **What each outcome licenses:**
-        >
-        > | L | W | Meaning |
+        > | p80 | p90 | "worst" |
         > |---|---|---|
-        > | TYPICAL | SEVERE | hypothesis confirmed: use your definition |
-        > | LOW | TYPICAL | refuted: W becomes the "average", and "worst" needs something higher, such as a high percentile of the wettest months |
-        > | LOW | SEVERE | refuted for L: W is the "worst", and "average" needs a loss-month statistic |
-        > | any other | any other | no change, we look at it together |
+        > | SEVERE | (any) | **p80**: the lowest percentile that does the job, and the less noisy one |
+        > | not SEVERE | SEVERE | **p90** |
+        > | not SEVERE | not SEVERE | no choice; we look at it together (refuted outright if both upper ends are below 80%) |
         >
-        > **Legitimate effects that could move the result:**
-        > - storm-surge and snowmelt floods, which come with little rain (push both shares up)
-        > - a few very large events, which create many rows (the year bootstrap covers this only partly)
-        > - the verdict is national, while we forecast seven cities; I would print each city as description only, and LA has just 54 rows
+        > **Legitimate effects:**
+        > - Storm-surge floods come with little rain. They raise every share, which makes SEVERE easier to reach (a bias in favour of passing).
+        > - A percentile from 30 values is noisy for each zipcode, especially p90.
+        > - p90 ≥ p80 by construction, so the two results are not independent.
+        >
+        > - **A (my recommendation): the national rule decides, and cities are described with the same labels on the box rows.** A city whose p90 interval lies entirely below 80% gets flagged for discussion. Reasons:
+        >   - The percentile is already local, because it is taken over each zipcode's own rain.
+        >   - 7 cities × 2 candidates on a few hundred rows would turn noise into city differences.
       - **Decided 2026-11-23: use LOCA2** (supersedes NEX-GDDP-CMIP6, 2026-11-20): PresRat keeps each model's
         change ratio, up to 10 runs per model (refs [5]–[7]). Ratio applied to PRISM, not absolute values.
       - Rebuild note: if any input comes as a flux (kg m⁻² s⁻¹), convert with the real

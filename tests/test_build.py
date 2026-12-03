@@ -19,7 +19,9 @@ def _inputs():
     sb = pd.DataFrame({'community': ['010001', '010002'], 'cls': [8.0, 9.0],
                        'entry_date': pd.to_datetime(['2005-10-01', '2009-01-01']),
                        'effective_date': pd.to_datetime(['2008-10-01', '2009-06-01'])})
-    return dict(lists=lists, status_book=sb, zctas20=zctas20, zctas10=zctas10, shapes=shapes)
+    # community layer: 010001 = the square of 00001; 010002 is not in the layer
+    communities = gpd.GeoDataFrame({'community': ['010001']}, geometry=[box(0, 0, 1000, 1000)], crs=5070).set_index('community')
+    return dict(lists=lists, status_book=sb, zctas20=zctas20, zctas10=zctas10, shapes=shapes, communities=communities)
 
 
 def _v3():
@@ -58,6 +60,8 @@ def test_claims():
     assert out['zcta'].tolist() == ['00001', '00003', '00002', '00001']
     assert out['case'].tolist() == ['OK', 'B', 'OK', 'OK']
     assert out['zip_mismatch'].tolist() == [False, True, False, False]
+    assert out['community_mismatch'].tolist() == [False, True, False, False]   # 00003 lies 2 km from 010001
+    assert out['community_unmapped'].tolist() == [False, False, True, False]   # 010002 not in the layer
     assert out['cls'].tolist() == [8, 8, 9, 8]
     assert out['treated'].all()
     assert (out['crs_hahn'] == 11).all()                       # Hahn: missing class -> 11

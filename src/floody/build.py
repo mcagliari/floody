@@ -3,7 +3,9 @@
 Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. Stages (one function each):
 
 1. `claims`: raw v3 claims -> one row per kept claim, with its CRS class, its ZCTA and the flags (steps 1-5 below);
-2. `rows` (to write): claims -> ZCTA x year x month;
+2. `rows` (to write): claims -> ZCTA x year x month x arm (decided 2026-12-02), leaving out the claims that carry any
+   of the flags in `EXCLUDE` (user, 2026-12-03: location flags are excluded, not cut, so rows can be rebuilt with
+   another choice);
 3. `add_covariates` (to write): + FSF, ACS, PRISM;
 4. `write_compiled` (to write): the file read by `floody.data.FEMA`.
 
@@ -15,7 +17,10 @@ Steps of `claims`, in order (each returns its count in the step table):
    community number; drop the claims whose number is not in their state (state prefix, missing number included)
    or is neither in the Status Book nor in the CRS lists (floody Plan 8d); `crs_flag` 'gap' / 'unknown' kept;
 4. location: `location.zip_case` (block group vs zipcode); drop the claims left without a ZCTA;
-5. multi-unit claims (`policyCount` > 1): flagged only; `rows` chooses how to count them.
+5. multi-unit claims (`policyCount` > 1): flagged only; `rows` chooses how to count them;
+6. rated community against the ZCTA (`location.community_reach`, FEMA community layer 2024): flags only,
+   `community_mismatch` (the community's polygon shares no area with the ZCTA; T8: errors) and `community_unmapped`
+   (the number is not in the layer, which is a gap of the layer, not of the claim).
 '''
 import os
 import numpy as np
@@ -24,6 +29,8 @@ import pandas as pd
 from floody import crs, location, nfip
 
 WINDOW = ('2004-01-01', '2025-12-31')
+# flags whose claims `rows` leaves out by default (user, 2026-12-03): the two location mismatches
+EXCLUDE = ('zip_mismatch', 'community_mismatch')
 # v3 columns read by `claims` (Hahn's selection columns under their v3 names, plus ours)
 V3_COLUMNS = [{v: k for k, v in nfip.V3_TO_V1.items()}.get(c, c) for c in nfip.COLUMNS] + [
     'id', 'nfipRatedCommunityNumber', 'censusGeoid', 'netBuildingPaymentAmount', 'netContentsPaymentAmount',
@@ -47,10 +54,12 @@ def read_inputs(path=None):
             'status_book': crs.read_status_book(os.path.join(d, 'raw-fema', 'NfipCommunityStatusBook.csv')),
             'zctas20': zctas20,
             'zctas10': location.bg10_zctas(os.path.join(cen, 'tab20_blkgrp20_blkgrp10_natl.txt'), zctas20),
-            'shapes': location.zcta_shapes(os.path.join(d, 'tl_2022_us_zcta520', 'tl_2022_us_zcta520.shp'))}
+            'shapes': location.zcta_shapes(os.path.join(d, 'tl_2022_us_zcta520', 'tl_2022_us_zcta520.shp')),
+            'communities': location.community_shapes(
+                os.path.join(d, 'raw-fema', 'NfipCommunityLayerNoOverlapsWhole_2024v1.parquet'))}
 
 
-def claims(v3, lists, status_book, zctas20, zctas10, shapes, window=WINDOW,
+def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window=WINDOW,
            set_class=crs.RULE8_SET_CLASS, follow=crs.RULE8_FOLLOW):
     ''' raw v3 claims -> (table, steps, dropped).
 
@@ -59,7 +68,8 @@ def claims(v3, lists, status_book, zctas20, zctas10, shapes, window=WINDOW,
     - flags: negative_payment, fully_recovered, multi_unit (policyCount > 1);
     - CRS: community (rated number, 6 digits), cls (class on the date of loss; NaN = unknown), crs_flag
       ('' | 'gap' | 'unknown'), treated (cls <= 9), crs_hahn (the claim's own class field, missing -> 11, as Hahn);
-    - location: zip_reported (5 digits), zcta (the one to use), case, zip_assigned, zip_mismatch, bg_vintage.
+    - location: zip_reported (5 digits), zcta (the one to use), case, zip_assigned, zip_mismatch, bg_vintage,
+      community_mismatch, community_unmapped (`communities` from `location.community_shapes`).
     `steps`: claims left after each step and claims removed by it.
     `dropped`: reason of each claim removed in steps 3-4 (index of `v3`): 'community not in the claim state',
     'community in no list', 'no ZCTA'.
@@ -124,6 +134,11 @@ def claims(v3, lists, status_book, zctas20, zctas10, shapes, window=WINDOW,
     dropped.append(pd.Series('no ZCTA', index=out.index[out['zcta'].isna()]))
     out = out[out['zcta'].notna()]
     steps.append(('4. a ZCTA to use (zip_case)', len(out)))
+
+    # 6. rated community against the ZCTA: flags only
+    reach = location.community_reach(out['zcta'], out['community'], shapes, communities)
+    out['community_unmapped'] = ~out['community'].isin(communities.index).fillna(False).astype(bool)
+    out['community_mismatch'] = (~reach).fillna(False).astype(bool)
 
     steps = pd.DataFrame(steps, columns=['after step', 'claims'])
     steps['removed'] = (-steps['claims'].diff()).fillna(0).astype(int)
