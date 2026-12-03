@@ -323,69 +323,20 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
         claimed policy, and how much does CRS save?" (the model gives the payout per claimed policy given a paid claim; no claim frequency, so
         no number of floods and no total savings per year). The rain input must represent a month in which a flood happens; "average" =
         typical, "worst" = severe flood month.
-      - **"average" = W (decided by the agreed rule, workspace notebook 31 §4, 2026-12-03):** user's L/W idea checked on Hahn's training
-        rows: L (mean of the other 11 months) LOW, 9.3% (8.1–10.6%) of rows below it; W (1991–2020 mean of the wettest month) TYPICAL,
-        57.0% (53.7–60.6%). So W is the "average" (a typical flood month), L is dropped. Still open from the user's idea: climate models as
-        uncertainty (median, p10–p90) instead of as "worst"; each statistic with its own LOCA2 ratio.
-      - **"average" = p50 (decided by the agreed rule, notebook 31 §6, 2026-12-03): 52.8% (49.5–56.4%) of rows below p50 → TYPICAL**;
-        replaces W. So "average" = p50, "worst" = p90 of the 30 yearly wettest months (1991–2020).
-      - **"average" check, p50 vs W: AGREED 2026-12-03 (user: "agreed"), run as notebook 31 §6**, before any p50 number existed. Proposal
-        verbatim from the session message (by script, containment asserted):
-        > **Hypothesis:** p50 of a zipcode's 30 yearly wettest months (1991–2020, raw `MEAN`) is a typical flood month.
-        >
-        > **Measurement:** a new §6 of notebook 31, identical to §5 except for the percentile.
-        > - I compute the share of the 74,288 rows whose loss-month rain is below p50.
-        > - The interval is the same year bootstrap (10,000 resamples, seed 0).
-        > - Cities are described as in §5 (option A: rows inside the LOCA2 boxes, labels only, no verdict per city). It takes seconds.
-        >
-        > **Decision rule:** §4's bands, with the whole interval inside one.
-        >
-        > | p50 label | "average" |
-        > |---|---|
-        > | TYPICAL (35–65%) | **p50**, for consistency with p90 |
-        > | anything else | **W** stays |
-        >
-        > **What could move the result:**
-        > - Yearly maxima are usually skewed to the right, so p50 is usually below W. I expect the share below p50 to be lower than W's 57%, but I haven't checked. If it drops below 35%, the result is LOW and W stays.
-        > - Storm-surge rows push the share up, as before.
-      - **Define "worst"**: higher than W, a severe flood month (target: the SEVERE band of §4, lower end ≥ 80% of rows below it);
-        candidate: a high percentile of the 30 yearly wettest months. Needs its own check, proposed first. Then repeat §4 (same rule,
-        confirmation only) on the new build once it has rain.
-      - **"worst" check, result (notebook 31 §5, 2026-12-03): p80 AMBIGUOUS 0.727 (0.692–0.763), p90 AMBIGUOUS 0.829 (0.795–0.860) →
-        no choice by the rule.** Cities (boxes, descriptive): p90 SEVERE in New Orleans, Miami, LA; AMBIGUOUS elsewhere; no flag.
-        **Decided 2026-12-03 by the user's choice, not by the rule: "worst" = p90** of the 30 yearly wettest months (user: "go with p90 as
-        worst, record it as my choice"); the rule gave AMBIGUOUS (lower end 0.795 < 0.80). Options set aside: p95 check, p80–p90 range.
-        **NEXT: the 2052 change for p50 and p90** (one LOCA2 ratio for both, or each statistic with its own ratio; p90 ratio from
-        30 years per model is noisy), with the user's idea of climate models as uncertainty (median, p10–p90). Criterion as agreed:
-      - **"worst" check: AGREED 2026-12-03 (user: "agreed, go with A"), run as notebook 31 §5**, before any p80/p90 number existed.
-        Per-city option **A** chosen: the national rule decides; cities described with the same labels on the rows inside each LOCA2 city box
-        (zipcode = PRISM zipcode point inside the box), flag a city whose p90 interval lies entirely below 80%. Proposal verbatim from the
-        session message (by script, containment asserted):
-        > ## Proposed check: "worst" = p80 or p90 of the wettest months (not run)
-        >
-        > **Hypothesis:** a high percentile of a zipcode's 30 yearly wettest months (p80 or p90, 1991–2020) is a severe flood month. That means at least 80% of flood rows had less rain in the month of loss.
-        >
-        > **Measurement:** a new §5 of notebook 31, with the same data and bootstrap as §4.
-        > - For each zipcode, p80 and p90 are computed from its 30 yearly wettest months (raw `MEAN`). I use numpy's default percentile, which interpolates linearly: p90 falls between the 3rd- and 4th-wettest year, p80 between the 6th and 7th.
-        > - For the 74,288 rows, I compute the share whose loss-month rain is below p80, and the same for p90.
-        > - The 95% interval comes from 10,000 resamples of the 17 years (seed 0), with the percentiles held fixed. It takes seconds.
-        >
-        > **Decision rule:** the bands are the same as in §4, and the whole interval must lie inside one. This test is about SEVERE, which needs the lower end at 80% or more.
-        >
-        > | p80 | p90 | "worst" |
-        > |---|---|---|
-        > | SEVERE | (any) | **p80**: the lowest percentile that does the job, and the less noisy one |
-        > | not SEVERE | SEVERE | **p90** |
-        > | not SEVERE | not SEVERE | no choice; we look at it together (refuted outright if both upper ends are below 80%) |
-        >
-        > **Legitimate effects:**
-        > - Storm-surge floods come with little rain. They raise every share, which makes SEVERE easier to reach (a bias in favour of passing).
-        > - A percentile from 30 values is noisy for each zipcode, especially p90.
-        > - p90 ≥ p80 by construction, so the two results are not independent.
-        >
-        > - **A (my recommendation): the national rule decides, and cities are described with the same labels on the box rows.** A city whose p90 interval lies entirely below 80% gets flagged for discussion. Reasons:
-        >   - The percentile is already local, because it is taken over each zipcode's own rain.
-        >   - 7 cities × 2 candidates on a few hundred rows would turn noise into city differences.
+      - **Decided 2026-12-03 (workspace notebook 31 §4–§6, criteria verbatim there; Hahn's training rows, raw `MEAN`): "average" = p50,
+        "worst" = p90 of each zipcode's 30 yearly wettest months, 1991–2020.** p50 by the agreed rule (52.8% (49.5–56.4%) of flood rows
+        below it → TYPICAL; replaced W, also TYPICAL, 57.0%); p90 by the **user's choice**, not by the rule (82.9% (79.5–86.0%) → AMBIGUOUS,
+        p80 also AMBIGUOUS; p95 and a p80–p90 range set aside). User's L (mean of the other 11 months) dropped: LOW, 9.3%. Gulf-coast
+        boxes (New Orleans, Miami): both percentiles wetter than most local flood months (descriptive).
+      - **NEXT: the 2052 change for p50 and p90** — (1) one ratio per model for both (mean of the yearly wettest months, as the notebook 24
+        maps; stable, assumes the distribution stretches by one factor) or (2) each percentile with its own ratio (tail may change
+        differently; p90 of 30 values is noisy). Proposed 2026-12-03, **not agreed, not run**: decide by measuring noise — per
+        statistic, spread of the ratio between runs of the same model (chance only) vs between models; if small for p90, use (2), otherwise
+        (1). Threshold to fix with the user before the run; on the 7 city boxes we have. Together with the user's idea of climate models
+        as uncertainty (median, p10–p90 of 21 models). LOCA2 baseline window = 1991–2020, to match the PRISM percentiles.
+      - Later: repeat notebook 31 §4–§6 (same rules, confirmation only) on the new build once it has rain (item 5).
+      - Open (offered 2026-12-01, not done): move into notebook 24 the map-holes analysis and the LOCA2 cell-centre counts per zipcode
+        (facts in floody/CLAUDE.md; so far only from throwaway scripts, not reproducible from a notebook).
       - **Decided 2026-11-23: use LOCA2** (supersedes NEX-GDDP-CMIP6, 2026-11-20): PresRat keeps each model's
         change ratio, up to 10 runs per model (refs [5]–[7]). Ratio applied to PRISM, not absolute values.
       - Rebuild note: if any input comes as a flux (kg m⁻² s⁻¹), convert with the real
