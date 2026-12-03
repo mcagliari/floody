@@ -7,7 +7,7 @@ Facts behind these steps: `CLAUDE.md` § Data ("Raw data and rebuild"). **Traini
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-12-03):** **first: rerun notebook 34 with the new community flags** (check 7,591 / 5,636 against notebook 30); then the build with its walk-through (item 7: `rows` → check vs Hahn → `add_covariates` →
+**Order from here (2026-12-03):** status at a glance: workspace `docs/drafts/build_scheme.md` §0. The build with its walk-through (item 7: `rows` → check vs Hahn → `add_covariates` →
 `write_compiled`, then `data.py`); 6 (ACS vintage) and 5 (PRISM) → 4 (covariate joins);
 3 is now the location fix (`zip_case`, done; mismatches flagged and excluded, 2026-12-03); 8d is implemented in `build.claims`; 8e when useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2: extraction, checks and city maps done (2026-11-30); only b is open.** 550 outputs (ssp370, ssp245, ssp585)
@@ -116,6 +116,16 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        2026-12-02), WYO Edit Specifications (`jan_2015_consolidated_edit_spec.pdf`, same nfipservices path), 856 contents-only 15,800 payments.
        **If net total (building + contents) > 0 were a cut** (asked by the user 2026-12-01; notebook 32 §8, 2026-12-02, cut = net > $0.01): 1,207,948 kept → 1,196,457
        claims (−11,491: 11,411 with net = 0, 79 with net < 0, of which 77 of the 107 negative payments, 1 at the $0.01 edge; 10,563 of the lost in 2005), rows 107,594 → 107,507, treated share of the claims 58.18% → 57.87% (lost ones 89.9% treated).
+       **Hahn's alternative (2026-12-03, via the user): drop the claims with a closed-without-payment (CWOP) code**; he also asked whether removing
+       the net = 0 claims without a code is safe. Workspace notebook 34 §6–6c (descriptive, build's 1,206,309 claims; rows = ZCTA × year × month × arm
+       after `EXCLUDE`, file (i) 108,587). Rule read as **B = a code on a paid coverage**: −15,097 claims (rows 108,305) vs net = 0: −11,411 (rows 108,509);
+       both 11,297. Net = 0 without a code on a paid coverage: 114 (each coverage net 0 → safe to remove). B with total net ≠ 0: 3,800 (67% treated vs 58%,
+       more frequent 2019–2024): 2,844 with a coded coverage that kept its payment, 956 with the coded coverage recovered and the other paid.
+       A (any code) −298,345, not an option (codes on unpaid coverages = ordinary claims). In all net = 0 claims building and contents net are each 0;
+       unpaid coverages always net 0; coded paid coverages net = 0 in 53% building / 85% contents. A rule keeping the 956 needs the per-coverage net.
+       **User's reply to Hahn (2026-12-03, sent by the user):** lean to net > 0 (trust the money); stricter alternative = code rule keeping the 956;
+       raised total net as the loss proxy. **Wait for Hahn.** If net > 0: cut in `build.claims` step 2 (net > 0, so net < 0 goes too: count them on
+       the build, 79 on Hahn's selection), test, update the build scheme. Open with it: outcome = net instead of paid (76.15 vs 76.28 bn on Hahn's selection).
        Claims with total paid > 0 and net contents = 0: 670,317 kept, of which 658,800 had no contents payment at all and 11,517 had one (1,185 with a building payment as well); all claims with total paid = 0 and net contents = 0: 311,147.
        Also seen: 856 contents-only payments of exactly 15,800 with contents coverage 0 (probably Group Flood Insurance; not looked at).
        **Window:** 2004–2025, kept. Reason of the 2004 cut (Hahn, 2026-12-02, via the user): "ACS data collection before 2004 was only partially
@@ -152,8 +162,11 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        split; Hahn: treated if ≥ 1 claim with class ≤ 9), each row with its community list and class min / max / mean; may be revised after the
        user's talk with Hahn. Facts behind it (notebooks 34 §5, 30 §4; T8 verbatim in notebook 30 §4g, verdict ERRORS): `CLAUDE.md` § Data,
        "Communities vs ZCTAs".
-       **Next, in order:** (1) check `FEMA.prepare` and the split code (`CausalFlow` `split.py`, `--split-by`) for one-row-per-ZCTA-month
-       assumptions; (2) write `build.rows` (+ test; leaves out claims with any flag in `build.EXCLUDE`, a parameter), run in notebook 34; (3) check against Hahn (`mode='hahn'`, criterion first).
+       **Next, in order:** (1) write `build.rows` (+ test; leaves out claims with any flag in `build.EXCLUDE`, a parameter), run in notebook 34; (2) check against Hahn (`mode='hahn'`, criterion first).
+       Split by arm is safe for training (read 2026-12-03: `FEMA.prepare`, `FEMA.groups`, `split.py`, `train_causalflow.py`): no code assumes
+       one row per ZCTA × month; `zipcode` and `event` splits keep both arm rows of a ZCTA × month on the same side; under `random` they can be
+       split, but each arm trains its own flow on its own rows, so nothing leaks within an arm. For `write_compiled`: `ZIPCODE` must cast to int
+       (`groups`, `run_floody`), `CRS_TREAT` bool, outcome > 0 (claim table: `policyCount` ≥ 1, paid > 0 in all 1,206,309).
        **Location, decided 2026-12-03 (user):** flag both mismatches and leave them out of the rows by default, so the rows can be rebuilt
        with another choice: `zip_mismatch` (3,171 claims of the build) and `community_mismatch` (7,591; the community's polygon shares no area
        with the ZCTA). Which field is wrong is not known. `community_unmapped` (5,636, number not in FEMA's layer) is flagged, not excluded.
@@ -314,6 +327,27 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
         rows: L (mean of the other 11 months) LOW, 9.3% (8.1–10.6%) of rows below it; W (1991–2020 mean of the wettest month) TYPICAL,
         57.0% (53.7–60.6%). So W is the "average" (a typical flood month), L is dropped. Still open from the user's idea: climate models as
         uncertainty (median, p10–p90) instead of as "worst"; each statistic with its own LOCA2 ratio.
+      - **"average" = p50 (decided by the agreed rule, notebook 31 §6, 2026-12-03): 52.8% (49.5–56.4%) of rows below p50 → TYPICAL**;
+        replaces W. So "average" = p50, "worst" = p90 of the 30 yearly wettest months (1991–2020).
+      - **"average" check, p50 vs W: AGREED 2026-12-03 (user: "agreed"), run as notebook 31 §6**, before any p50 number existed. Proposal
+        verbatim from the session message (by script, containment asserted):
+        > **Hypothesis:** p50 of a zipcode's 30 yearly wettest months (1991–2020, raw `MEAN`) is a typical flood month.
+        >
+        > **Measurement:** a new §6 of notebook 31, identical to §5 except for the percentile.
+        > - I compute the share of the 74,288 rows whose loss-month rain is below p50.
+        > - The interval is the same year bootstrap (10,000 resamples, seed 0).
+        > - Cities are described as in §5 (option A: rows inside the LOCA2 boxes, labels only, no verdict per city). It takes seconds.
+        >
+        > **Decision rule:** §4's bands, with the whole interval inside one.
+        >
+        > | p50 label | "average" |
+        > |---|---|
+        > | TYPICAL (35–65%) | **p50**, for consistency with p90 |
+        > | anything else | **W** stays |
+        >
+        > **What could move the result:**
+        > - Yearly maxima are usually skewed to the right, so p50 is usually below W. I expect the share below p50 to be lower than W's 57%, but I haven't checked. If it drops below 35%, the result is LOW and W stays.
+        > - Storm-surge rows push the share up, as before.
       - **Define "worst"**: higher than W, a severe flood month (target: the SEVERE band of §4, lower end ≥ 80% of rows below it);
         candidate: a high percentile of the 30 yearly wettest months. Needs its own check, proposed first. Then repeat §4 (same rule,
         confirmation only) on the new build once it has rain.
@@ -321,7 +355,7 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
         no choice by the rule.** Cities (boxes, descriptive): p90 SEVERE in New Orleans, Miami, LA; AMBIGUOUS elsewhere; no flag.
         **Decided 2026-12-03 by the user's choice, not by the rule: "worst" = p90** of the 30 yearly wettest months (user: "go with p90 as
         worst, record it as my choice"); the rule gave AMBIGUOUS (lower end 0.795 < 0.80). Options set aside: p95 check, p80–p90 range.
-        **NEXT: the 2052 change for W and p90** (W's LOCA2 ratio applied to both, or each statistic with its own ratio; p90 ratio from
+        **NEXT: the 2052 change for p50 and p90** (one LOCA2 ratio for both, or each statistic with its own ratio; p90 ratio from
         30 years per model is noisy), with the user's idea of climate models as uncertainty (median, p10–p90). Criterion as agreed:
       - **"worst" check: AGREED 2026-12-03 (user: "agreed, go with A"), run as notebook 31 §5**, before any p80/p90 number existed.
         Per-city option **A** chosen: the national rule decides; cities described with the same labels on the rows inside each LOCA2 city box

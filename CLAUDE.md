@@ -44,7 +44,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `src/floody/nfip.py` (2026-11-24, moved from workspace notebooks 10/11/08, counts reproduced): Hahn's selection on raw
   NFIP claims of either version (`V3_TO_V1` renames) — `hahn_selection` (one flag per step: state, paid > 0, coverage
   > 0, notebook-0 zipcode filter; `kept`), `selection_table` (claims left after each step), `zip_filter`. `zip_number`
-  (2026-11-30: v3's ZIP+4 → first five digits; snapshot counts unchanged; test `tests/test_nfip.py`). `negative_payment` (2026-12-01) = a payment stored with a minus sign, 107 claims, kept as absolute value (user). `fully_recovered` (2026-12-01, v3 only): paid > 0 but net = 0 (11,411 kept claims, mostly 2005 Katrina payments of $2,500 with recovery = payment; flag only). Subject to
+  (2026-11-30: v3's ZIP+4 → first five digits; snapshot counts unchanged; test `tests/test_nfip.py`). `negative_payment` (2026-12-01) = a payment stored with a minus sign, 107 claims, kept as absolute value (user). `fully_recovered` (2026-12-01, v3 only): paid > 0 but net = 0 (11,411 kept claims, mostly 2005 Katrina payments of $2,500 with recovery = payment; flag only; building and contents net are each 0 in all of them, workspace notebook 34 §6c). Closed-without-payment codes (`nonPaymentReason*`) do not mark recovered money: on paid coverages net = 0 in 53% building / 85% contents (§6c); a code on an unpaid coverage is the ordinary case (283k claims). Subject to
   change after the step-by-step review with the user (Plan, Next steps 7).
 - `src/floody/location.py` (2026-11-24, moved from workspace notebook 08, results reproduced exactly): consistency
   of a claim's zipcode with its coordinates and county — `zcta_points` (2020 ZCTA points, threshold 3 r + 8 km),
@@ -191,7 +191,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
     other 11 months) 9.3% (8.1–10.6%) → LOW; below W (mean of the wettest month) 57.0% (53.7–60.6%) → TYPICAL. **W = a typical flood
     month → "average"**; L is too dry; "worst" must be higher than W (open). Typical loss month = 2.3 × L, 0.92 × W (medians). "Worst" candidates (§5, pre-registered, same rule):
     below p80 of the 30 yearly wettest months 72.7% (69.2–76.3%), below p90 82.9% (79.5–86.0%): both AMBIGUOUS (SEVERE needs lower end ≥ 80%);
-    **"worst" = p90, the user's choice (2026-12-03), not a pass of the rule.** So: "average" = W, "worst" = p90 of the yearly wettest months. `fema.compiled` rain = raw `MEAN`
+    **"worst" = p90, the user's choice (2026-12-03), not a pass of the rule.** "Average" then checked as p50 (§6, pre-registered): 52.8% (49.5–56.4%) below → TYPICAL → **"average" = p50, "worst" = p90** of
+    the 30 yearly wettest months (1991–2020), replacing W. `fema.compiled` rain = raw `MEAN`
     (zipcode mean of 1/24° cells) exactly; `floody.prism.precip.hdf5` (used by `get_X` and the maps) is a different file, 90.5% of rows within 10%.
   - Holes in the city maps: zipcodes not in `CityZipcodes` (hard-coded by Hahn). All 611 listed zipcodes have PRISM, FSF, ACS,
     income > 0. 23 zipcodes lie in enclosed holes: 16 lack FSF and/or ACS or have income 0, none lacks PRISM, 7 have everything and
