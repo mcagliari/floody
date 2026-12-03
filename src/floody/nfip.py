@@ -76,8 +76,10 @@ def hahn_selection(df):
 
 def fully_recovered(df):
     ''' v3 only: something was paid but the net amount (payment minus recoveries, building + contents) is zero, i.e. a
-    recovery equal to the payment (FEMA documents the recovery columns as salvage; for the 2005 Katrina payments of $2,500,
-    reason 20 'no demonstrable damage' and no recorded damage, a returned advance is our inference);
+    recovery equal to the payment. Net = paid minus the coverage's own payment recovery (salvage and subrogation not
+    subtracted; workspace notebook 32 §7). The TRRP Plan defines that recovery as "for reasons other than salvage or subrogation"
+    (OpenFEMA's field list says salvage; workspace docs/references.md #17). For the 2005 Katrina payments of $2,500 (reason 20
+    'no demonstrable damage'), a recovered advance is our inference (claims manual 2019: an advance above the covered loss is repaid);
     11,411 of the 2004-2025 claims kept by `hahn_selection`. Boolean Series on df.index. '''
     paid = sum(_num(df[c]).abs().fillna(0) for c in ['amountPaidOnBuildingClaim', 'amountPaidOnContentsClaim'])
     net = sum(_num(df[c]).fillna(0) for c in ['netBuildingPaymentAmount', 'netContentsPaymentAmount'])

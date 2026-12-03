@@ -84,7 +84,7 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        on placeholder damages; FEMA documents re-issued checks → user: be cautious. **Decided 2026-12-01 (user): keep them (absolute value), with the flag** `negative_payment` in `nfip.hahn_selection` (done, test).
        **$2,500 payments (notebooks 30, 32):** 9,672 Louisiana Katrina claims paid exactly 2,500, contents only = the contents advances of FEMA bulletin W-05042
        ("in the $3,000 range"). Not followed up: 96% last paid in 2005-09; 96.9% have contents reason 20 ("no demonstrable damage"); 99.2% show a
-       recovery → net = 0 (net = paid − recovery in 100.000% of claims; FEMA documents the recovery columns as *salvage*, so "returned advance" is our inference; no loss is supported by reason 20 and by damage recorded in 0.4% only). Same for all years: **11,411 kept claims have paid > 0 but net = 0**
+       recovery → net = 0 (net = paid − recovery in 100.000% of claims; OpenFEMA describes the contents recovery as *salvage*, but the TRRP Plan (2006, 2015; `docs/references.md` #17) defines it as recovered "for reasons other than salvage or subrogation", and the recovery transaction serves "if an overpayment was made to the insured and money was recovered"; the claims manual 2019 (#16) says an advance above the covered loss must be repaid; "returned advance" for these claims is still our inference (no source names $2,500 or Katrina); no loss is supported by reason 20 and by damage recorded in 0.4% only). Same for all years: **11,411 kept claims have paid > 0 but net = 0**
        (10,562 in 2005; 0.02–0.2% per year otherwise). User (2026-12-01): flag and keep; flag = `nfip.fully_recovered` (done, test; broader than 2,500). Open:
        whether to drop them, and whether the outcome should be net (total paid 76.28 vs net 76.15 billion) — user to decide; the user is discussing it with Hahn (2026-12-02).
        **Recovery checks** (agreed with the user 2026-12-02 before the run, verbatim; notebook 32 §5; Hahn asked for the source of the "returned" reading and pointed to the 2019 claims manual):
@@ -106,8 +106,17 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
          - **Refutes** if ≥ 50% of the recovery dates come before the last payment.
          - Anything else is **ambiguous**.
        - **Limitation:** salvage money also comes in after payment, so a "consistent" result can't tell overpayment from salvage. It can only rule out timelines that make no sense. The median gap is reported as description only.
-       **If net total (building + contents) > 0 were a cut** (checked 2026-12-01, asked by the user, not in a notebook yet: add the cell to notebook 32 when the user has closed it): 1,207,948 kept → 1,196,458
-       claims (−11,490: 11,411 with net = 0, 79 with net < 0, of which 77 of the 107 negative payments; 10,563 of the lost in 2005), rows 107,594 → 107,507, treated share of the claims 58.18% → 57.87% (lost ones 89.9% treated).
+       **Results (notebook 32 §5, 2026-12-02):** check 1 AMBIGUOUS (salvage > 0 in 0% of the 9,580, but only in 0.33% of the 6,443 baseline claims);
+       check 2 CONSISTENT (recovery date filled 99.25%, on or after last payment 99.46%, median gap 30 days). §6: the 877 net-zero claims outside
+       Katrina carry a closed-without-payment code on the paid coverage in 90.8% (baseline net > 0: 0.32%), mostly 99/97/98 (claim or assignment
+       in error), mostly building, round amounts (5,000, 10,000). §7: net = paid − that coverage's payment recovery in 100% of kept claims;
+       salvage and subrogation are not subtracted. **Reply to Hahn drafted with the user (2026-12-02; the user sends it):** sources, "recovered advance" stated as
+       an interpretation, proposal = add net building + contents > 0 to the selection (−11,491 claims, §8). **Then wait for Hahn.** If agreed:
+       cut in `build.claims` step 2 (reuse `nfip.fully_recovered` logic, net > 0 so net < 0 goes too), test, update the build scheme
+       (workspace `docs/drafts/build_scheme.md` row 2 and line 85). Open leads if he wants more: bulletins W-05040/W-05041 (not retrievable
+       2026-12-02), WYO Edit Specifications (`jan_2015_consolidated_edit_spec.pdf`, same nfipservices path), 856 contents-only 15,800 payments.
+       **If net total (building + contents) > 0 were a cut** (asked by the user 2026-12-01; notebook 32 §8, 2026-12-02, cut = net > $0.01): 1,207,948 kept → 1,196,457
+       claims (−11,491: 11,411 with net = 0, 79 with net < 0, of which 77 of the 107 negative payments, 1 at the $0.01 edge; 10,563 of the lost in 2005), rows 107,594 → 107,507, treated share of the claims 58.18% → 57.87% (lost ones 89.9% treated).
        Claims with total paid > 0 and net contents = 0: 670,317 kept, of which 658,800 had no contents payment at all and 11,517 had one (1,185 with a building payment as well); all claims with total paid = 0 and net contents = 0: 311,147.
        Also seen: 856 contents-only payments of exactly 15,800 with contents coverage 0 (probably Group Flood Insurance; not looked at).
        **Window:** 2004–2025, kept. Reason of the 2004 cut (Hahn, 2026-12-02, via the user): "ACS data collection before 2004 was only partially
