@@ -3,10 +3,12 @@
 Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. Stages (one function each):
 
 1. `claims`: raw v3 claims -> one row per kept claim, with its CRS class, its ZCTA and the flags (steps 1-5 below);
-2. `rows` (to write): claims -> ZCTA x year x month x arm (decided 2026-12-02), leaving out the claims that carry any
-   of the flags in `EXCLUDE` (user, 2026-12-03: location flags are excluded, not cut, so rows can be rebuilt with
-   another choice);
-3. `add_covariates` (to write): + FSF, ACS, PRISM;
+2. `rows`: claims -> ZCTA x year x month x arm (default `by='treated'`, user 2026-12-02, kept after the talk with Hahn
+   2026-12-04 to reduce noise in the data; `by='cls'`: x CRS class),
+   leaving out the claims that carry any of the flags in `EXCLUDE` (user, 2026-12-03: location flags are excluded, not
+   cut, so rows can be rebuilt with another choice); multi-unit claims counted per unit (file i) or left out (file iii);
+3. covariates: `add_fsf` (First Street, `raw-fsf/Flood Risk Data.csv`, the only FSF file of the build, user 2026-12-04),
+   then ACS, PRISM (to write), chained by `add_covariates` (to write);
 4. `write_compiled` (to write): the file read by `floody.data.FEMA`.
 
 Steps of `claims`, in order (each returns its count in the step table):
@@ -31,6 +33,23 @@ from floody import crs, location, nfip
 WINDOW = ('2004-01-01', '2025-12-31')
 # flags whose claims `rows` leaves out by default (user, 2026-12-03): the two location mismatches
 EXCLUDE = ('zip_mismatch', 'community_mismatch')
+# First Street `Flood Risk Data.csv`: its names cut to 10 characters -> FSF v1.2's names with this file's years, 2022 ("currently")
+# and 2052 ("in 30 years"; confirmed by Hahn 2026-12-04; v1.2 itself is 2020 / 2050). The cut rule gives every cut name in the file's
+# order from v1.2's order plus `count_fs_fema_difference`; meanings confirmed by values, workspace notebook 34 §9c
+FSF_NAMES = dict(zip(
+    ['count_prop', 'count_fema', 'pct_fema_s', 'count_fs_r', 'pct_fs_ris', 'count_fs_1', 'pct_fs_r_1', 'count_fs_2', 'pct_fs_r_2',
+     'count_fs_3', 'pct_fs_r_3', 'count_fs_4', 'pct_fs_r_4', 'count_fs_5', 'pct_fs_r_5', 'count_fs_f', 'pct_fs_fem', 'avg_risk_s',
+     'avg_risk_1', 'avg_risk_f', 'avg_risk_2', 'avg_risk_3', 'avg_risk_4', 'count_floo'] + [f'count_fl_{k}' for k in range(1, 10)],
+    ['count_property', 'count_fema_sfha', 'pct_fema_sfha'] + [
+        f'{w}_fs_risk_{y}_{rp}' for rp in (5, 100, 500) for y in (2022, 2052) for w in ('count', 'pct')] + [
+        'count_fs_fema_difference_2022', 'pct_fs_fema_difference_2022', 'avg_risk_score_all', 'avg_risk_score_2_10',
+        'avg_risk_fsf_2022_100', 'avg_risk_fsf_2022_500', 'avg_risk_score_sfha', 'avg_risk_score_no_sfha'] + [
+        f'count_floodfactor{k}' for k in range(1, 11)]))
+# rows that `add_fsf` leaves out by default (user, 2026-12-04): ZCTA not in the FSF file; zipcode with no counted properties
+# (the file then gives 0 everywhere: probably no data, read as "no risk" otherwise)
+FSF_EXCLUDE = ('fsf_missing', 'fsf_no_properties')
+# flags carried into the rows as the share of the row's claims that have them
+SHARES = ('gap', 'fully_recovered', 'negative_payment', 'community_unmapped', 'multi_unit')
 # v3 columns read by `claims` (Hahn's selection columns under their v3 names, plus ours)
 V3_COLUMNS = [{v: k for k, v in nfip.V3_TO_V1.items()}.get(c, c) for c in nfip.COLUMNS] + [
     'id', 'nfipRatedCommunityNumber', 'censusGeoid', 'netBuildingPaymentAmount', 'netContentsPaymentAmount',
@@ -57,6 +76,46 @@ def read_inputs(path=None):
             'shapes': location.zcta_shapes(os.path.join(d, 'tl_2022_us_zcta520', 'tl_2022_us_zcta520.shp')),
             'communities': location.community_shapes(
                 os.path.join(d, 'raw-fema', 'NfipCommunityLayerNoOverlapsWhole_2024v1.parquet'))}
+
+
+def read_points(path=None):
+    ''' ZCTA internal points (2020 ZCTAs, TIGER 2022 shapefile in FLOODY_DATA): DataFrame indexed by zip5 with zlat, zlon '''
+    from floody.data import data_dir
+    d = path or data_dir()
+    return location.zcta_points(os.path.join(d, 'tl_2022_us_zcta520', 'tl_2022_us_zcta520.shp'))[['zlat', 'zlon']]
+
+
+def read_fsf(path=None):
+    ''' First Street per zipcode, `raw-fsf/Flood Risk Data.csv` in FLOODY_DATA (or the file `path`) -> DataFrame indexed by
+    zip5 (5 digits; the file stores the zipcode as an int) with FSF v1.2's column names and this file's years 2022 / 2052 (`FSF_NAMES`).
+    '''
+    from floody.data import data_dir
+    path = path or os.path.join(data_dir(), 'raw-fsf', 'Flood Risk Data.csv')
+    d = pd.read_csv(path)
+    out = d[list(FSF_NAMES)].rename(columns=FSF_NAMES)
+    out.index = pd.Index(d['ZIP_CODE'].map(lambda z: '%05d' % z), name='zip5')
+    if not out.index.is_unique:
+        raise ValueError('zipcodes repeated in the FSF file')
+    return out
+
+
+def add_fsf(rows, fsf, exclude=FSF_EXCLUDE):
+    ''' rows (from `rows`) + First Street flood risk of the row's ZCTA, joined on the exact code (`fsf` from `read_fsf`):
+    - `flood_risk100`: % of properties in First Street's 100-yr flood, 2022 (`pct_fs_risk_2022_100` = Hahn's `risk100.2022`);
+    - flags `fsf_missing` (ZCTA not in the file; `flood_risk100` NaN) and `fsf_no_properties` (`count_property` = 0: the file
+      then gives 0 everywhere, probably no data).
+    Rows with a flag in `exclude` are left out (default `FSF_EXCLUDE`, both flags, user 2026-12-04); `exclude=()` keeps every row.
+    '''
+    r = rows.copy()
+    hit = r['zcta'].isin(fsf.index)
+    props = fsf['count_property'].reindex(r['zcta']).to_numpy()
+    r['flood_risk100'] = fsf['pct_fs_risk_2022_100'].reindex(r['zcta']).to_numpy()
+    r['fsf_missing'] = ~hit.to_numpy()
+    r['fsf_no_properties'] = props == 0
+    out = np.zeros(len(r), dtype=bool)
+    for flag in exclude:
+        out |= r[flag].to_numpy()
+    return r[~out]
 
 
 def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window=WINDOW,
@@ -143,3 +202,64 @@ def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window
     steps = pd.DataFrame(steps, columns=['after step', 'claims'])
     steps['removed'] = (-steps['claims'].diff()).fillna(0).astype(int)
     return out, steps, pd.concat(dropped)
+
+
+def rows(claims, points, by='treated', units='each', exclude=EXCLUDE):
+    ''' claim table (from `claims`) -> (rows, steps).
+
+    One row per ZCTA x year x month x arm (`by='treated'`, default, user 2026-12-04 after the talk with Hahn: to reduce noise in the
+    data) or x CRS class (`by='cls'`).
+    A class row lies inside one arm (treated = class <= 9), so class rows add up to the arm rows.
+    - `units`: 'each' = file (i), Hahn: outcome = summed paid / summed `policyCount` (each unit of a multi-unit claim
+      counts); 'drop' = file (iii): multi-unit claims left out.
+    - `exclude`: claims with any of these flags are left out (default `EXCLUDE`, the two location mismatches).
+    - `points`: ZCTA internal points (`read_points`): the row coordinates.
+
+    `rows` columns: zcta, year, month, treated, [cls], claims, policies (summed `policyCount`), paid (summed),
+    outcome (paid / policies), communities (rated numbers in the row, sorted, ';'-joined), cls_min, cls_max, cls_mean
+    (mean over the row's claims), the share of the row's claims with each flag of `SHARES` (`gap` = `crs_flag` 'gap'),
+    lat, lon. `steps`: claims left after each cut and claims removed by it.
+    Raises ValueError on a claim without a class (Hahn would count it as control), a claim without a `policyCount` >= 1
+    (a missing one is skipped by the sum, here and in Hahn's nb0: the outcome counts the claim's payment but not its units, and a row
+    where no claim has one gets paid / 0 here, NaN in Hahn's; workspace notebook 34 §8c) or a ZCTA without a point.
+    '''
+    if by not in ('cls', 'treated'):
+        raise ValueError("by must be 'cls' or 'treated'")
+    if units not in ('each', 'drop'):
+        raise ValueError("units must be 'each' or 'drop'")
+
+    c = claims
+    steps = [('claims', len(c))]
+    out = pd.Series(False, index=c.index)
+    for flag in exclude:
+        out |= c[flag].astype(bool)
+        steps.append((f'left out: {flag}', int((~out).sum())))
+    if units == 'drop':
+        out |= c['multi_unit'].astype(bool)
+        steps.append(('left out: multi-unit (file iii)', int((~out).sum())))
+    c = c[~out]
+
+    if c['cls'].isna().any():
+        raise ValueError(f"{int(c['cls'].isna().sum())} claims without a CRS class")
+    no_units = ~(c['policyCount'] >= 1)
+    if no_units.any():
+        raise ValueError(f"{int(no_units.sum())} claims without a policyCount >= 1")
+    c = c.assign(gap=c['crs_flag'].eq('gap'))
+
+    keys = ['zcta', 'year', 'month', 'treated'] + (['cls'] if by == 'cls' else [])
+    r = c.groupby(keys).agg(
+        claims=('id', 'size'), policies=('policyCount', 'sum'), paid=('paid', 'sum'),
+        communities=('community', lambda s: ';'.join(sorted(s.unique()))),
+        cls_min=('cls', 'min'), cls_max=('cls', 'max'), cls_mean=('cls', 'mean'),
+        **{f: (f, 'mean') for f in SHARES}).reset_index()
+    r['outcome'] = r['paid'] / r['policies']
+
+    missing = ~r['zcta'].isin(points.index)
+    if missing.any():
+        raise ValueError(f"{int(missing.sum())} rows with a ZCTA without a point")
+    r['lat'] = points.loc[r['zcta'], 'zlat'].to_numpy()
+    r['lon'] = points.loc[r['zcta'], 'zlon'].to_numpy()
+
+    steps = pd.DataFrame(steps, columns=['after step', 'claims'])
+    steps['removed'] = (-steps['claims'].diff()).fillna(0).astype(int)
+    return r, steps

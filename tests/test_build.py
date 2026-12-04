@@ -70,3 +70,117 @@ def test_claims():
     assert out['negative_payment'].tolist() == [False, False, False, True]
     assert out['paid'].tolist() == [1000, 1000, 1000, 100]
     assert dropped.to_dict() == {3: 'community not in the claim state', 4: 'community in no list', 5: 'no ZCTA'}
+
+
+def _claims():
+    rows = [  # zcta, community, cls, paid, policyCount, crs_flag, zip_mismatch
+        ('00001', '010001', 8, 1000., 1, '', False),      # treated, class 8
+        ('00001', '010003', 7, 3000., 1, '', False),      # treated, class 7: same ZCTA-month, other class
+        ('00001', '010004', 8, 2000., 2, '', False),      # treated, class 8, multi-unit
+        ('00001', '010002', 10, 500., 1, 'gap', False),   # control
+        ('00001', '010005', 10, 1500., 1, '', False),     # control, second community
+        ('00002', '010001', 8, 9000., 1, '', True),       # location mismatch: left out
+    ]
+    c = pd.DataFrame(rows, columns=['zcta', 'community', 'cls', 'paid', 'policyCount', 'crs_flag', 'zip_mismatch'])
+    c['id'] = range(len(c))
+    c['year'] = 2010
+    c['month'] = 1
+    c['treated'] = c['cls'] <= 9
+    c['multi_unit'] = c['policyCount'] > 1
+    for f in ['community_mismatch', 'fully_recovered', 'negative_payment', 'community_unmapped']:
+        c[f] = False
+    return c
+
+
+def _points():
+    return pd.DataFrame({'zlat': [30.0, 31.0], 'zlon': [-88.0, -89.0]}, index=pd.Index(['00001', '00002'], name='zip5'))
+
+
+def test_rows_by_class():
+    from floody.build import rows
+    r, steps = rows(_claims(), _points(), by='cls')
+    assert steps['claims'].tolist() == [6, 5, 5]
+    assert steps['removed'].tolist() == [0, 1, 0]
+    assert r['cls'].tolist() == [10, 7, 8]                     # sorted by arm, then class
+    r = r.set_index('cls').sort_index()
+    assert r['treated'].tolist() == [True, True, False]
+    assert r['claims'].tolist() == [1, 2, 2]
+    assert r['policies'].tolist() == [1, 3, 2]
+    assert r['paid'].tolist() == [3000, 3000, 2000]
+    assert r['outcome'].tolist() == [3000, 1000, 1000]
+    assert r['communities'].tolist() == ['010003', '010001;010004', '010002;010005']
+    assert r['gap'].tolist() == [0, 0, 0.5]
+    assert r['multi_unit'].tolist() == [0, 0.5, 0]
+    assert (r['zcta'] == '00001').all() and (r['lat'] == 30.0).all() and (r['lon'] == -88.0).all()
+
+
+def test_rows_by_arm_and_units():
+    from floody.build import rows
+    r, _ = rows(_claims(), _points(), by='treated')
+    t = r.set_index('treated').loc[True]
+    assert (t['claims'], t['policies'], t['paid'], t['outcome']) == (3, 4, 6000, 1500)
+    assert (t['cls_min'], t['cls_max']) == (7, 8) and np.isclose(t['cls_mean'], 23 / 3)
+    assert t['communities'] == '010001;010003;010004'
+    r, steps = rows(_claims(), _points(), by='treated', units='drop')
+    assert steps['claims'].tolist() == [6, 5, 5, 4]
+    t = r.set_index('treated').loc[True]
+    assert (t['claims'], t['paid'], t['outcome']) == (2, 4000, 2000)
+    r, _ = rows(_claims(), _points(), exclude=())
+    assert set(r['zcta']) == {'00001', '00002'}
+
+
+def test_rows_guards():
+    from floody.build import rows
+    c = _claims()
+    c.loc[0, 'cls'] = np.nan
+    with pytest.raises(ValueError, match='without a CRS class'):
+        rows(c, _points())
+    with pytest.raises(ValueError, match='without a point'):
+        rows(_claims(), _points().iloc[:1], exclude=())
+    for value in [np.nan, 0]:
+        c = _claims()
+        c.loc[0, 'policyCount'] = value
+        with pytest.raises(ValueError, match='without a policyCount >= 1'):
+            rows(c, _points())
+    c = _claims()
+    c.loc[5, 'policyCount'] = np.nan                           # on a claim left out by the exclusions: no error
+    rows(c, _points())
+
+
+def test_read_fsf(tmp_path):
+    from floody.build import FSF_NAMES, read_fsf
+    header = ['ZIP_CODE', 'PO_NAME', 'STATE'] + list(FSF_NAMES) + ['Shape *']
+    values = {c: 0 for c in FSF_NAMES}
+    values.update({'count_prop': 200, 'count_fs_2': 30, 'pct_fs_r_2': 15.0, 'pct_fs_r_3': 17.5})
+    lines = [','.join(header),
+             ','.join(['601', 'Adjuntas', 'PR'] + [str(values[c]) for c in FSF_NAMES] + ['Polygon']),
+             ','.join(['77001', 'Houston', 'TX'] + ['0'] * len(FSF_NAMES) + ['Polygon'])]
+    f = tmp_path / 'fsf.csv'
+    f.write_text('\n'.join(lines) + '\n')
+    fsf = read_fsf(str(f))
+    assert fsf.index.tolist() == ['00601', '77001']                 # leading zeros restored
+    assert fsf.loc['00601', 'count_property'] == 200
+    assert fsf.loc['00601', 'count_fs_risk_2022_100'] == 30
+    assert fsf.loc['00601', 'pct_fs_risk_2022_100'] == 15.0          # pct_fs_r_2 = 100-yr %, 2022
+    assert fsf.loc['00601', 'pct_fs_risk_2052_100'] == 17.5          # pct_fs_r_3 = 100-yr %, 2052
+    assert len(FSF_NAMES) == 33 and len(set(FSF_NAMES.values())) == 33
+
+
+def test_add_fsf():
+    from floody.build import add_fsf
+    fsf = pd.DataFrame({'count_property': [200, 0], 'pct_fs_risk_2022_100': [15.0, 0.0]},
+                       index=pd.Index(['00001', '00002'], name='zip5'))
+    rows = pd.DataFrame({'zcta': ['00001', '00001', '00002', '00003'], 'claims': [1, 2, 3, 4]})
+    assert add_fsf(rows, fsf)['claims'].tolist() == [1, 2]          # default: both flags left out
+    r = add_fsf(rows, fsf, exclude=())
+    assert len(r) == 4 and r['claims'].tolist() == [1, 2, 3, 4]       # no row removed, order kept
+    assert r['flood_risk100'].tolist()[:3] == [15.0, 15.0, 0.0] and np.isnan(r['flood_risk100'].iloc[3])
+    assert r['fsf_missing'].tolist() == [False, False, False, True]
+    assert r['fsf_no_properties'].tolist() == [False, False, True, False]
+    assert 'flood_risk100' not in rows.columns                       # input not changed
+
+
+def test_rows_default_by_arm():
+    from floody.build import rows
+    r, _ = rows(_claims(), _points())
+    assert 'cls' not in r.columns and sorted(r['treated'].tolist()) == [False, True]
