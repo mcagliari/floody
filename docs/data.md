@@ -67,6 +67,14 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   **identical** to it on all 14,729 training zipcodes (none missing), despite the upstream
   CSV labelling them `2018.*`. `get_X` uses the same values for every forecast year
   (census held fixed to 2052 — modelling choice, not a bug).
+  **ACS from the Census API (2026-12-04, workspace notebook 34 §10):** release 2020 (= Hahn's export, 33,120 ZCTAs) with the
+  variables of `floody.acs.VARIABLES` reproduces `floody.acs_census.hdf5` exactly on all 30,563 ZCTAs in both. Hahn's file has
+  2,150 more: no median income in the ACS (API −666666666), stored as income **0** (his `census.ipynb` income mask did not drop
+  them); his nb4 drops income-0 rows, so none is in the training rows. The other 407 ZCTAs of the export (no population 25+) are
+  dropped by both. Missing incomes per release: 2,556 (2016–20), 923 (2007–11).
+  **Decisions (user, 2026-12-04, Plan item 6):** census per loss year from the 5-year release whose centre year is nearest
+  (2004–2008 → 2007–11, 2023–2025 → 2020–24); income nominal, as published (consistent with the nominal losses). Releases in
+  `raw-acs/` (README + SHA256SUMS). Hahn asked (via the user) why he used only 2008–12, 2012–16, 2016–20 and then 2016–20 for all.
   `floody.prism.precip.hdf5`: `ZIPCODE` + one point per zipcode (33,791, all FEMA zipcodes;
   ≈ ZCTA points, median 0.004° from the internal points, 6,654 > 0.01°) — **labels swapped
   in the file (from the raw PRISM CSV): `lat` holds longitudes, `long` latitudes**. Fixed on

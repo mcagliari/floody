@@ -97,6 +97,12 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `centre_cells` (Hahn's rule, cells whose centre is inside, weight 1; used only for the check, notebook 35 §3), `edges_from_centres`, `band_km2`.
   Not interpolation. **Order (user, 2026-12-04): average cells into one monthly series per ZCTA first, then the yearly wettest
   month and its statistics.** Test `tests/test_grid.py`.
+- `src/floody/acs.py` (2026-12-04): ACS 5-year by ZCTA from the Census Data API (key from env `CENSUS_API_KEY`, never written).
+  `release_url`, `fetch`, `release` (saves `raw-acs/acs5_<year>.csv` as returned; existing file read back, not re-requested),
+  `numeric` (negative codes → NaN, index = 5-digit ZCTA), `covariates` (Hahn's five census covariates from `VARIABLES`; fractions NaN
+  where the denominator is 0; `dropna`), `agreement` (share per covariate vs a reference). Mapping checked: reproduces Hahn's
+  `floody.acs_census.hdf5` exactly on release 2020 (workspace notebook 34 §10). B15003 (education) starts with release 2012;
+  2011 needs B15002, not mapped yet. Test `tests/test_acs.py`.
 - `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`).

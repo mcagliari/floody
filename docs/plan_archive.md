@@ -348,3 +348,13 @@ Item text at the end of the session:
        d. LOCA2 R(SSP) per ZCTA with `grid.cell_weights` on the city cells (`grid.edges_from_centres` of the 1/16° centres; city
           boxes = ZCTA polygons + 0.25°, so they cover), runs averaged only after the wettest-month step (notebook 24), then the
           forecast inputs (rule (a) under Restructuring).
+
+## Item 6 (ACS) a–b, done 2026-12-04 (moved verbatim, with the result)
+       a. API key (user signs up; stored as a conda env var, not in the repos).
+       b. Check the variable mapping: API 2016–20 vs `floody.acs_census.hdf5` (criterion first).
+Result: key set by the user (`CENSUS_API_KEY` in env `cflow`). Criterion agreed 2026-12-04, verbatim in workspace notebook 34 §10;
+**PASS**: all five covariates agree on all 30,563 ZCTAs in both (income, population equal; fractions within 1e-6). Hahn's file has
+2,150 more ZCTAs, all without median income in the ACS and stored with income 0 (his nb4 drops income-0 rows; none in his 74,288
+training rows). Code `floody.acs` (`release`, `numeric`, `covariates`, `agreement`), test `tests/test_acs.py`; release 2020 →
+`raw-acs/acs5_2020.csv`. Found on the way: `in=state:*` returns all ZCTAs of a pre-2020 release in one request (2019: 33,120; a
+ZCTA crossing a state line appears under one state only, e.g. 42223 under KY).

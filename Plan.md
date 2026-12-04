@@ -44,13 +44,16 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        `raw-census/tab20_zcta510_zcta520_natl.txt`. **Income nominal, as published** (user, 2026-12-04: consistent with the
        nominal FEMA losses; nominal income then partly carries the price level, i.e. the year). Hahn: asked (user) why only three
        releases (2008–12, 2012–16, 2016–20) and why nb4 then uses 2016–20 for all; adapt if there is a reason. Next, in order:
-       a. API key (user signs up; stored as a conda env var, not in the repos).
-       b. Check the variable mapping: API 2016–20 vs `floody.acs_census.hdf5` (criterion first).
-       c. Download the 14 releases → `raw-acs/` (README + SHA256SUMS); 2010→2020 ZCTA conversion (rule agreed
-          first); then `build.add_acs`.
+       Done 2026-12-04 (record: `docs/plan_archive.md` § Item 6): API key, variable mapping **PASS** (workspace notebook 34 §10),
+       `floody.acs`, release 2020 in `raw-acs/`. One request per release (`in=state:*` works before 2020).
+       a. Mapping of the 2011 release (2007–11): education from B15002 (by sex; B15003 starts 2012); labels first, then a check
+          (criterion first; e.g. 2012 release computed both ways).
+       b. Download the other 13 releases → `raw-acs/` (README line + SHA256SUMS in the same step), notebook 34 §10.
+       c. 2010→2020 ZCTA conversion of the releases up to 2020 (rule agreed first; `raw-census/tab20_zcta510_zcta520_natl.txt`);
+          then `build.add_acs` (release per loss year; missing income → row dropped, as Hahn's income-0 rows).
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next: ACS (item 6), in a new conversation**; then PRISM (item 5), `add_covariates`, `write_compiled` (`ZIPCODE`
+       a. **Next: ACS (item 6, in progress: 2011 mapping → downloads → ZCTA conversion → `add_acs`)**; then PRISM (item 5), `add_covariates`, `write_compiled` (`ZIPCODE`
           castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
        b. **Waiting for Hahn (user):** net = 0 claims (user leans to a net > 0 cut in `build.claims` step 2, with net < 0 going too;
           Hahn's alternative: closed-without-payment code rule; open with it: outcome = net instead of paid); multi-unit files (i)/(iii). Details: `docs/plan_archive.md` § Item 7.
