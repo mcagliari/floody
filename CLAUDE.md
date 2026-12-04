@@ -12,7 +12,9 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   test_fraction, seed)` (2026-11-20, skeleton of the single data-prep function): Y/X with
   log10 applied, split once on the full table (`causalflow.split.train_val_test`, groups
   from `FEMA.groups`: `random` | `zipcode` | `event` = year·100 + month) then by arm →
-  `{'train'|'val'|'test': {'treated'|'control': (Y, X, row_index)}}`. Old
+  `{'train'|'val'|'test': {'treated'|'control': (Y, X, row_index)}}`; no one-row-per-ZIPCODE-month assumption (checked
+  2026-12-03 for the split by arm: `zipcode`/`event` groups keep both arm rows together; needs `ZIPCODE` castable to int,
+  `CRS_TREAT` bool, outcome > 0). Old
   `prepare_train_test` kept until its notebook callers move.
 - `src/floody/loca2.py` (2026-11-23): general reader for LOCA2 monthly files over HTTP byte ranges
   (classic netCDF): `parse_header`, `RangeReader` (multi-range requests, refuses non-206 / oversized
@@ -108,7 +110,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   Cano's "treated = score ≠ 11" on 2,083 rows (all with score in [10, 11)).
   **`crs_treat` rule (notebook 04 §4, pre-registered, supported):** mean over the row's
   claims of "CRS class ≤ 9" (a real discount; class 10 = in CRS, no discount); 4,052 rows
-  (5.5%) are fractional = mixed rows. So floody `CRS_TREAT` = "≥ 1 claim with a discount",
+  (5.5%) are fractional = mixed rows, holding 462,972 of the 844,194 claims behind the file's rows (54.84%; workspace notebook 34 §5c,
+  snapshot claims, 2026-12-04). So floody `CRS_TREAT` = "≥ 1 claim with a discount",
   Cano = "≥ 1 claim in a CRS community" (class 10 included).
   Upstream CSVs (notebook 04 §1–2): v2 = v1 + 4 white-fraction columns, otherwise
   identical; **v2 is the source of `fema.compiled`** (all 15 columns 100%, same order). `latitude`/`longitude` have NaNs; if coordinates are needed later and no other
@@ -126,7 +129,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   policy, i.e. loss severity *given* a claim, not per policy in force. `primaryResidence`
   (0.667) and the CRS column look averaged over the claims → non-integer CRS values
   (7.5% of rows) = claims from communities of different class mixed in one row
-  (inference). The aggregation code is not in the repos.
+  (inference). The aggregation code is `noah/nb/0` (cell 5 flag class ≤ 9; cells 15–22 group and `aggregate(np.mean)`), replayed
+  in workspace notebook 07; mixed rows of the final file counted in workspace notebook 34 §5c (2026-12-04).
   Far rows (notebook 02 §9, 2026-11-19): 248 rows (0.33%) lie > 100 km from their zipcode
   (PRISM zipcode points; median row distance 4.9 km). Types seen: leading-zero zipcode
   loss (NE properties under TX/OK/NE zipcodes, e.g. 77581 ↔ 07758; post-hoc 13/18),
@@ -300,7 +304,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
     cleaner* — wrong zipcodes 0.83 vs 1.05 per 1,000 claims (2004–2019, ratio 0.79); rare in both. v3 zipcode overlaps the
     claim's block group for 97.7% of claims with a 2020-vintage block group (23% of 2004–2019 block groups are not 2020).
   - **Communities vs ZCTAs** (workspace notebooks 30 §4, 34 §5, 2026-12-02, descriptive except T8): mixed rows (both arms in one ZCTA ×
-    month) 4.17% of rows but 38.65% of claims, all with ≥ 2 communities; counting only claims whose community polygon reaches their ZCTA,
+    month) 4.17% of rows (4,428) but 38.65% of claims (466,203), all with ≥ 2 communities (distinct rated numbers among the claims);
+    with `build.EXCLUDE` 3,872 rows, 272,455 claims (22.77%), 96.9% with ≥ 2 communities sharing area with the ZCTA (notebook 34 §5d); counting only claims whose community polygon reaches their ZCTA,
     22.52% (smaller arm median 1 claim). Communities are mostly larger than ZCTAs (71% of claims; median 6 ZCTAs); ACS spread inside a
     community ≈ 0.4 of the national SD (median). Treated arm rows with > 1 class: 7.76% of rows, 57.42% of treated claims (matters for
     scenario C). **T8: ERRORS** — the 7,591 claims whose community does not reach their ZCTA are not outdated numbers (M1 24% within
