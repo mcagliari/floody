@@ -43,15 +43,10 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        not among the 33,791 2020 ZCTAs, notebook 29), ACS 2017–21 is the first on 2020 ZCTAs; claims, PRISM (downloaded; ZCTA means planned) and the block file use 2020 ones.
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next:** FSF done in code (`build.read_fsf`, `add_fsf`; workspace notebook 34 §9e; **decided 2026-12-04 (user): the CSV
-          `raw-fsf/Flood Risk Data.csv` for everything**, row filter, covariate and forecast). Hahn (2026-12-04): the CSV's years are 2022 / 2052 →
-          forecast year stays 2052 (LOCA2 window 2038–2067 as decided). Flags `fsf_missing` (997 rows of (i)) and `fsf_no_properties`
-          (579) left out by default (user 2026-12-04). **Next: ACS (item 6), in a new conversation.** Then ACS (item 6), PRISM (item 5), `add_covariates`, (check against Hahn passed 2026-12-04, workspace notebook 34 §8;
-          snapshot §8c: FAIL from 3 claims of 1985–2003 without `policyCount`; `rows` now raises on such claims),
-          `write_compiled` (`ZIPCODE` castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`).
+       a. **Next: ACS (item 6), in a new conversation**; then PRISM (item 5), `add_covariates`, `write_compiled` (`ZIPCODE`
+          castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
        b. **Waiting for Hahn (user):** net = 0 claims (user leans to a net > 0 cut in `build.claims` step 2, with net < 0 going too;
-          Hahn's alternative: closed-without-payment code rule; open with it: outcome = net instead of paid); multi-unit files (i)/(iii).
-          (Rows: per arm, user 2026-12-04 after the talk with Hahn.) Details: `docs/plan_archive.md` § Item 7.
+          Hahn's alternative: closed-without-payment code rule; open with it: outcome = net instead of paid); multi-unit files (i)/(iii). Details: `docs/plan_archive.md` § Item 7.
        c. **Deferred second analysis** (planned, not started): outcome = recorded building damage, with the code-01 claims, without
           2019. Before it: (a) a placeholder rule (damage = 1 dollar) instead of "damage > 0", criterion agreed again; (b) what
           replacement-cost claims mean for a damage outcome; (c) unpaid claims and deductibles differ by arm.

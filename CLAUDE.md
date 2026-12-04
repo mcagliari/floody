@@ -112,7 +112,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 ## Data
 Facts, checks and decisions about every input (local copy, Hahn's files and pipeline `noah/`, raw sources, NFIP v3 vs
 snapshot, dated CRS class, LOCA2 values and maps, communities vs ZCTAs): **`docs/data.md`** (moved there 2026-12-04; read the
-part that touches the task). Headlines: training source = NFIP v3 (`raw-fema/NfipClaimsV3.parquet`); CRS class dated from the
+part that touches the task). Headlines: training source = NFIP v3 (`raw-fema/NfipClaimsV3.parquet`); First Street = `raw-fsf/Flood Risk Data.csv`
+(= Hahn's `floody.fsf.floodrisk_forecast.hdf5`, years 2022 / 2052; FSF v1.2, a different vintage, not used; user 2026-12-04); CRS class dated from the
 CRS lists + Status Book (`floody.crs`); zipcodes checked against the census block group (`floody.location`); raw sources in
 `$FLOODY_DATA/raw-<source>/` with `README.md` + `SHA256SUMS`; completed plan items (walk-through record, criteria, decisions): `docs/plan_archive.md`.
 - Processed files (`floody.fema.compiled.hdf5`, `floody.prism.precip.hdf5`,

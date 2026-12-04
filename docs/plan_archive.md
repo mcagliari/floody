@@ -303,3 +303,12 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
         present it (and whether runs should be pooled per model) is undecided.
       - **NEXT: compute the forecast inputs** for the 611 city zipcodes: PRISM p50, p90 (1991–2020, PRISM file per item 5) × LOCA2 mean
         ratio with baseline 1991–2020, per SSP; median and p10–p90 over the 21 models. New section of notebook 24.
+
+## Item 7a as of 2026-12-04 (moved verbatim at the end of the session)
+
+       a. **Next:** FSF done in code (`build.read_fsf`, `add_fsf`; workspace notebook 34 §9e; **decided 2026-12-04 (user): the CSV
+          `raw-fsf/Flood Risk Data.csv` for everything**, row filter, covariate and forecast). Hahn (2026-12-04): the CSV's years are 2022 / 2052 →
+          forecast year stays 2052 (LOCA2 window 2038–2067 as decided). Flags `fsf_missing` (997 rows of (i)) and `fsf_no_properties`
+          (579) left out by default (user 2026-12-04). **Next: ACS (item 6), in a new conversation.** Then ACS (item 6), PRISM (item 5), `add_covariates`, (check against Hahn passed 2026-12-04, workspace notebook 34 §8;
+          snapshot §8c: FAIL from 3 claims of 1985–2003 without `policyCount`; `rows` now raises on such claims),
+          `write_compiled` (`ZIPCODE` castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`).
