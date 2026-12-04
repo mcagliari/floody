@@ -136,6 +136,8 @@ here and in the notebooks named. Data facts: `docs/data.md`. New completed items
        may be revised after the user's talk with Hahn. **`build.rows` done 2026-12-04** (test; notebook 34 §7: (i) 111,291 rows, (iii) 110,925). Facts behind it (notebooks 34 §5, 30 §4; T8 verbatim in notebook 30 §4g, verdict ERRORS): `docs/data.md`,
        "Communities vs ZCTAs".
        **Next:** check against Hahn (`mode='hahn'`, criterion first); then `add_covariates` (FSF first).
+       **Snapshot (user's request):** `build.rows` on the snapshot against Hahn's own nb0 output (notebook 34 §8c–8d, criterion verbatim there): **FAIL**, cause located: 3 claims of ZCTA 23178 (1985-11, 1998-02, 2003-09) without `policyCount`. Both sums skip it (first run: only 1998-02 differed, the row where the claim is alone: NaN in Hahn's, 0 here); with the guard they are left out (1998-02 missing, 1985-11 and 2003-09 differ in share and paid). All other rows agree; 2004–2020 (shown after the result, not a verdict): 87,816 rows, no difference. A missing value in the claim data, not the grouping; v3 claims all have `policyCount` ≥ 1; guard added (`rows` raises on them, test).
+       **Check against Hahn done 2026-12-04** (planned `mode='hahn'` dropped: `claims` needs v3-only fields): workspace notebook 34 §8 (2026-12-04, criterion verbatim there): `build.rows` on Hahn's inputs (reported zipcode, the claim's own class field, no exclusions) reproduces his zipcode × month grouping of the 1,206,197 claims both keep exactly (106,880 rows, 0 keys on one side only, claims / policies / treated claims equal, paid identical) → **PASS**.
        Split by arm is safe for training (read 2026-12-03: `FEMA.prepare`, `FEMA.groups`, `split.py`, `train_causalflow.py`): no code assumes
        one row per ZCTA × month; `zipcode` and `event` splits keep both arm rows of a ZCTA × month on the same side; under `random` they can be
        split, but each arm trains its own flow on its own rows, so nothing leaks across arms; with rows per class, treated rows of one
@@ -288,3 +290,11 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
       - **Decided 2026-11-23: use LOCA2** (supersedes NEX-GDDP-CMIP6, 2026-11-20): PresRat keeps each model's
         change ratio, up to 10 runs per model (refs [5]–[7]). Ratio applied to PRISM, not absolute values.
 
+
+## Forecast precipitation covariate: band over models (resolved 2026-12-04, user: one ratio per SSP = ratio of the multi-model means)
+
+      - **Open, to discuss with the user:** q of the mean is also 0.94–1.80 → the spread across the 21 models is mostly 30-year chance, not
+        model disagreement (inference). So the user's "models as uncertainty (median, p10–p90)" band is a natural-variability band; how to
+        present it (and whether runs should be pooled per model) is undecided.
+      - **NEXT: compute the forecast inputs** for the 611 city zipcodes: PRISM p50, p90 (1991–2020, PRISM file per item 5) × LOCA2 mean
+        ratio with baseline 1991–2020, per SSP; median and p10–p90 over the 21 models. New section of notebook 24.

@@ -75,9 +75,15 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   2026-12-02 choice; class rows add up to arm rows), claims with a flag in `exclude` (default `EXCLUDE`) left out, `units='each'`
   (file i, Hahn: paid / summed `policyCount`) or `'drop'` (file iii, no multi-unit claims); columns: claims, policies, paid,
   outcome, communities (';'-joined), cls_min/max/mean, shares of the `SHARES` flags (incl. `multi_unit`), lat/lon = ZCTA internal point (`read_points`);
-  raises on a claim without class or a ZCTA without point. Run in workspace notebook 34 §7: (i) 111,291 rows, (iii) 110,925
+  raises on a claim without class, a claim without `policyCount` ≥ 1 (2026-12-04) or a ZCTA without point. Checked against Hahn (workspace notebook 34 §8, 2026-12-04): on his inputs it
+  reproduces his zipcode × month grouping exactly (v3; on the snapshot, §8c: FAIL from 3 claims of 1985–2003 without `policyCount`,
+  which both sums skip; guard added since: `rows` raises on them). Run in workspace notebook 34 §7: (i) 111,291 rows, (iii) 110,925
   (per arm 108,587 / 108,248; the class split divides 2,555 treated arm rows holding 268,447 of 698,359 treated claims; control
   rows never hold > 1 class). May be revised after the user's talk with Hahn. `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
+- `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
+  `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
+  `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the
+  `.info.txt` fields via `read_info`). Run: workspace notebook 35 §1 (1990–2025 → `raw-prism/`). Test `tests/test_prism.py`.
 - `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`).

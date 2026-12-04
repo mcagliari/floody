@@ -20,16 +20,29 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        PRISM, ACS 2016–20). Reproduction of nb1–4 (→ 74,288 rows) cannot be replayed in full (ACS 2008–12 /
        2012–16 exports missing) → fallback check: the 74,288 rows appear in our notebook-07 output with the
        same claim columns (criterion to agree).
-5. [ ] **PRISM**: monthly 4 km 1981–2025, current release → `raw-prism/`; zipcode values recomputed on 2020
+5. [ ] **PRISM** (workspace notebook 35): monthly 4 km **1990–2025** (user, 2026-12-04: covers Hahn's 1990–2020, the baseline
+       1991–2020 and training 2004–2025), dataset AN (`an81` to 2020, `an91` from 2021: the interpolation's climatology changes inside
+       the training window; the temporally consistent LT is not published at 4 km) → `raw-prism/` (§1, `floody.prism`; **downloaded
+       2026-12-04**: 432 zips, 1.20 GB, README + SHA256SUMS + `prism_months.csv`; 2025 all final); zipcode values recomputed on 2020
        ZCTAs for all years; check against Hahn's 1990–2020 `MEAN` first (criterion first). Training and forecast baseline
        both from the new zipcode means (today: two different files, notebook 31). **Same step (user, 2026-12-01):** LOCA2 ratio
        from the overlap-area-weighted mean of its cells over the ZCTA instead of the nearest cell (city files hold all cells).
+       **Handover (2026-12-04, for a new session):** the zips are untouched (only read: `.info.txt`, sha256). Next, in order:
+       a. **One general function** for cell-area weights over ZCTA polygons (2020 ZCTAs, `tl_2022_us_zcta520`), used by both grids:
+          PRISM 4 km (2.5′, 1,405 × 621) and LOCA2 1/16°. Not interpolation: a ZCTA smaller than a cell gets its 1–2 cells.
+       b. **To agree first — order of operations:** proposed = average the cells into one monthly series per ZCTA, then each year's
+          wettest month, then the 30-yr mean (LOCA2) or p50 / p90 (PRISM); the other order (wettest month per cell, then average) is
+          wetter, as cells peak in different months (inference). Proposed order = how the training covariate is built (ZCTA mean of a month).
+       c. PRISM zipcode means, all months 1990–2025 (notebook 35 §2), then the check against Hahn's 1990–2020 `MEAN` (criterion first).
+       d. LOCA2 R(SSP) per ZCTA with the same weights (notebook 24), then the forecast inputs (rule (a) under Restructuring).
 6. [ ] **ACS vintage** (user's call): one fixed vintage (2016–20, all columns in hand, = what Hahn used) vs
        per period / newer (Census API by ZCTA). Note: the ACS 2016–20 file uses the **2010** ZCTAs (Census ACS training transcript 2023, ref. to add; our file: 33,120 codes, 197
-       not among the 33,791 2020 ZCTAs, notebook 29), ACS 2017–21 is the first on 2020 ZCTAs; claims, PRISM (planned) and the block file use 2020 ones.
+       not among the 33,791 2020 ZCTAs, notebook 29), ACS 2017–21 is the first on 2020 ZCTAs; claims, PRISM (downloaded; ZCTA means planned) and the block file use 2020 ones.
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next:** rerun notebook 34 (§7 saves the rows; `multi_unit` share added to `build.SHARES` 2026-12-04); check against Hahn (`mode='hahn'`, criterion first); then `add_covariates` (FSF first; ACS and PRISM: items 6, 5),
+       a. **Next:** `add_covariates` (FSF first; ACS and PRISM: items 6, 5). FSF: Hahn's two files differ (workspace notebook 34 §9);
+          decide which file (user / Hahn question 1), then zeros and gaps, code, run, check against Hahn (check against Hahn passed 2026-12-04, workspace notebook 34 §8;
+          snapshot §8c: FAIL from 3 claims of 1985–2003 without `policyCount`; `rows` now raises on such claims),
           `write_compiled` (`ZIPCODE` castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`).
        b. **Waiting for Hahn (user):** net = 0 claims (user leans to a net > 0 cut in `build.claims` step 2, with net < 0 going too;
           Hahn's alternative: closed-without-payment code rule; open with it: outcome = net instead of paid); multi-unit files (i)/(iii);
@@ -47,9 +60,9 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
 
 ## Open questions for Hahn
 Check his repo first; ask only what it does not answer.
-1. FSF `Flood Risk Data.csv`: source URL and release; are "current / in 30 years" 2020/2050
-   or 2022/2052; why `avg_risk.2022` ≠ Cano's `avg_risk_score_all` (89.6% of zipcodes);
-   do zeros in the 1–10 score mean missing.
+1. FSF `Flood Risk Data.csv` (now in `raw-fsf/`, from his cloud folder; = his hdf5, workspace notebook 34 §9): where it comes from
+   (provider page, release, terms of use, a field list for the cut column names); are "current / in 30 years" 2020/2050 or 2022/2052;
+   it differs from FSF v1.2, which nb1 joined (15.7–20.3% agreement): which one he meant to use, and why two; do zeros mean missing.
 2. From reading `noah`: why `abs()` of negative payments (FEMA: uncashed, re-issued checks); was
    CRS missing → 11 (= control) intended; was the census vintage in nb4 meant to be per period (code
    uses 2016–20 for all years); the raw NFIP file's download date; how the PRISM zipcode CSV and the
@@ -126,11 +139,14 @@ Check his repo first; ask only what it does not answer.
         2052, and the CRS saving; LOCA2 ratio applied to PRISM; "average" = p50, "worst" = p90 of each zipcode's 30 yearly wettest
         months 1991–2020 (PRISM) × each model's ratio of the mean of the yearly wettest months (2038–2067 / 1991–2020), workspace
         notebooks 31 §4–§6 and 24 §3, §3.1 (the mean's ratio is also the less noisy one).
-      - **Open, to discuss with the user:** q of the mean is also 0.94–1.80 → the spread across the 21 models is mostly 30-year chance, not
-        model disagreement (inference). So the user's "models as uncertainty (median, p10–p90)" band is a natural-variability band; how to
-        present it (and whether runs should be pooled per model) is undecided.
-      - **NEXT: compute the forecast inputs** for the 611 city zipcodes: PRISM p50, p90 (1991–2020, PRISM file per item 5) × LOCA2 mean
-        ratio with baseline 1991–2020, per SSP; median and p10–p90 over the 21 models. New section of notebook 24.
+      - **Decided (user, 2026-12-04): one "average" and one "worst" per zipcode and SSP, no band over models.** Ratio R(SSP) = mean over the
+        21 models of the 2038–2067 mean of the yearly wettest months ÷ mean over the 21 models of the 1991–2020 mean (each model weighs equally,
+        its runs averaged first); average = PRISM p50 × R, worst = PRISM p90 × R. Why: the 21-model spread is mostly 30-year chance (q of the
+        mean 0.94–1.80, inference), and the ratio of the multi-model means averages it out (median of the 21 ratios rejected).
+        Denominator = LOCA2's own history, not PRISM: LOCA2 1990–2014 / PRISM = 0.89–0.97 (notebook 22), a dry bias that a LOCA2 / PRISM
+        ratio would turn into a fake drying.
+      - **NEXT: compute the forecast inputs** for the 611 city zipcodes: PRISM p50, p90 (1991–2020, PRISM file per item 5) × R(SSP),
+        LOCA2 cells area-weighted over the ZCTA (item 5). New section of notebook 24.
       - Later: repeat notebook 31 §4–§6 (same rules, confirmation only) on the new build once it has rain (item 5).
       - Open (offered 2026-12-01, not done): move into notebook 24 the map-holes analysis and the LOCA2 cell-centre counts per zipcode
         (facts in `docs/data.md`; so far only from throwaway scripts, not reproducible from a notebook).
