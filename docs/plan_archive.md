@@ -136,6 +136,11 @@ here and in the notebooks named. Data facts: `docs/data.md`. New completed items
        may be revised after the user's talk with Hahn. **`build.rows` done 2026-12-04** (test; notebook 34 §7: (i) 111,291 rows, (iii) 110,925). Facts behind it (notebooks 34 §5, 30 §4; T8 verbatim in notebook 30 §4g, verdict ERRORS): `docs/data.md`,
        "Communities vs ZCTAs".
        **Next:** check against Hahn (`mode='hahn'`, criterion first); then `add_covariates` (FSF first).
+       **Decided 2026-12-04 (user, after the talk with Hahn):** rows per **arm**, to reduce noise in the data (default `by='treated'`;
+       per class stays as option);
+       FSF: `raw-fsf/Flood Risk Data.csv` (= Hahn's hdf5) for row filter, covariate and forecast, its years 2022 / 2052 (Hahn) → forecast
+       year stays 2052. `build.read_fsf` / `add_fsf` written (flags `fsf_missing`, `fsf_no_properties`; both left out by default,
+       `FSF_EXCLUDE`, user 2026-12-04; notebook 34 §9e: (i) 107,011 of 108,587 rows kept).
        **Snapshot (user's request):** `build.rows` on the snapshot against Hahn's own nb0 output (notebook 34 §8c–8d, criterion verbatim there): **FAIL**, cause located: 3 claims of ZCTA 23178 (1985-11, 1998-02, 2003-09) without `policyCount`. Both sums skip it (first run: only 1998-02 differed, the row where the claim is alone: NaN in Hahn's, 0 here); with the guard they are left out (1998-02 missing, 1985-11 and 2003-09 differ in share and paid). All other rows agree; 2004–2020 (shown after the result, not a verdict): 87,816 rows, no difference. A missing value in the claim data, not the grouping; v3 claims all have `policyCount` ≥ 1; guard added (`rows` raises on them, test).
        **Check against Hahn done 2026-12-04** (planned `mode='hahn'` dropped: `claims` needs v3-only fields): workspace notebook 34 §8 (2026-12-04, criterion verbatim there): `build.rows` on Hahn's inputs (reported zipcode, the claim's own class field, no exclusions) reproduces his zipcode × month grouping of the 1,206,197 claims both keep exactly (106,880 rows, 0 keys on one side only, claims / policies / treated claims equal, paid identical) → **PASS**.
        Split by arm is safe for training (read 2026-12-03: `FEMA.prepare`, `FEMA.groups`, `split.py`, `train_causalflow.py`): no code assumes

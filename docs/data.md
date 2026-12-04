@@ -155,18 +155,24 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   `risk{5,100,500}` = percent (0–100) of properties flooded in the 5/100/500-yr flood.
   Labels are consistent: nesting 5 ≤ 100 ≤ 500 holds in every zipcode (H1 supported), and
   the `.2052` columns are the larger ones in ~95% of changed zipcodes (H1b consistent;
-  median change +0.2–0.3 points). Actual FSF years possibly 2020/2050 (guess, unchecked).
+  median change +0.2–0.3 points). FSF years of this file: **2022 / 2052** (Hahn, 2026-12-04; v1.2 is 2020 / 2050).
   `avg_risk.2022` (scale 1–10, but min 0 in the file) ≠ Cano's `avg_risk_score_all`: equal
   within 1e-6 in only 10.4% of training zipcodes (H2 verdict "different release"); median
   difference +0.02 (IQR −0.01…+0.08) but extremes −10…+8.4. Cause not established.
   **Raw input found (2026-12-04, workspace notebook 34 §9):** `raw-fsf/Flood Risk Data.csv` (from Hahn's cloud folder) is the
   hdf5's source: same 31,977 zipcodes, same order, 7 columns identical under Hahn's mapping (F0). It is **not** FSF v1.2 (nb1's
-  `raw-fema/Zip_level_risk_FEMA_FSF_v1.2.csv`, columns labelled 2020 / 2050): per-column agreement 15.7–20.3%, differences up to
+  `raw-fsf/Zip_level_risk_FEMA_FSF_v1.2.csv`, moved from `raw-fema/` 2026-12-04; columns labelled 2020 / 2050): per-column agreement 15.7–20.3%, differences up to
   100 points, 30,477 common zipcodes (1,500 / 1,685 on one side only) (F1, verdict "different releases"; a misread cut column
   name would also give this, not separated). Hahn's nb1 join and his training column therefore use two FSF files.
+  **Self-consistency (34 §9c):** in both files % = 100 × count / `count_property`, the ten Flood Factor counts sum to
+  `count_property`, `avg_risk_score_all` = their weighted mean, `pct_fs_fema_difference_2020` = FS 100-yr % − FEMA zone % (100%
+  of zipcodes): column meanings and Hahn's reading of the cut names confirmed by values. The files count different properties
+  (equal `count_property` in 19.4% of common zipcodes) → different vintage. CSV: 1,068 zipcodes with `count_property` = 0, no NaN;
+  v1.2: no zero, 5,507 NaN cells. **Coverage (34 §9d):** Hahn's v1.2 filter dropped 1,604 of his 87,816 nb0 rows 2004–2020 that had
+  a CSV value; our rows (i): 108,443 in both files, 1,850 only CSV, 822 only v1.2, 176 neither.
 - **Raw data and rebuild (2026-11-23).** One folder per source in `$FLOODY_DATA`, each with `README.md`
-  (source, URL, date) and `SHA256SUMS`: `raw-fema/` (claims, FSF v1.2, Hahn's PRISM zipcode CSV, ZCTA–county
-  file, OpenFEMA field list, FEMA NFIP Community Layer 2024v1 = community boundaries, 2026-12-02), `raw-census/` (2020 ZCTA–block file), `raw-loca2/` (CA bundle; `pilot/` city
+  (source, URL, date) and `SHA256SUMS`: `raw-fema/` (claims, Hahn's PRISM zipcode CSV, ZCTA–county
+  file, OpenFEMA field list, FEMA NFIP Community Layer 2024v1 = community boundaries, 2026-12-02), `raw-census/` (2020 ZCTA–block file), `raw-fsf/` (First Street: Hahn's `Flood Risk Data.csv` and FSF v1.2, 2026-12-04), `raw-loca2/` (CA bundle; `pilot/` city
   boxes; `city_boxes.json`; file lists `filelist_ssp{370,245,585}.csv`, notebook 14; `cities/`: city boxes of
   all 550 files of the three lists in one flat folder + job log, checked PASS, notebook 14 §6 (ssp370, 2026-11-26) and
   §8 (ssp245, ssp585, 2026-11-30)), `raw-prism/` (monthly 4 km precipitation zips 1990–2025 as downloaded, 432 files, 1.20 GB, 2026-12-04, workspace notebook 35 §1: dataset AN, `an81` M3 to 2020, `an91` M3 from 2021 — the interpolation's climatology changes in 2021, inside the training window; temporally consistent LT not published at 4 km; 2025 final).

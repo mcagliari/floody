@@ -14,8 +14,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   from `FEMA.groups`: `random` | `zipcode` | `event` = year·100 + month) then by arm →
   `{'train'|'val'|'test': {'treated'|'control': (Y, X, row_index)}}`; no one-row-per-ZIPCODE-month assumption (checked
   2026-12-03 for the split by arm: `zipcode`/`event` groups keep both arm rows together; needs `ZIPCODE` castable to int,
-  `CRS_TREAT` bool, outcome > 0). With rows per CRS class (2026-12-04) up to 4 treated rows of one ZIPCODE-month share X
-  in the treated flow; `random` can put them on both sides of the split (`zipcode`/`event` cannot). Old
+  `CRS_TREAT` bool, outcome > 0). Rows are per arm (default, 2026-12-04): at most one row per ZIPCODE-month and arm. Old
   `prepare_train_test` kept until its notebook callers move.
 - `src/floody/loca2.py` (2026-11-23): general reader for LOCA2 monthly files over HTTP byte ranges
   (classic netCDF): `parse_header`, `RangeReader` (multi-range requests, refuses non-206 / oversized
@@ -71,19 +70,32 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   flagged, not cut** (user 2026-12-03): `rows` leaves out the claims with a flag in `build.EXCLUDE` (`zip_mismatch`, `community_mismatch`),
   so the rows can be rebuilt with another choice. Run: workspace
   notebook 34 (1,206,309 claims; vs Hahn on the same window: both 1,206,197, Hahn only 1,751, ours only 112). `rows` (2026-12-04) → (rows, step
-  counts): one row per ZCTA × year × month × **CRS class** (user 2026-12-04, default `by='cls'`; `by='treated'` = × arm, the
-  2026-12-02 choice; class rows add up to arm rows), claims with a flag in `exclude` (default `EXCLUDE`) left out, `units='each'`
+  counts): one row per ZCTA × year × month × **arm** (default `by='treated'`, user 2026-12-02, kept after the talk with Hahn
+  2026-12-04 to reduce noise in the data; `by='cls'` = × CRS class, class rows add up to arm rows), claims with a flag in `exclude` (default `EXCLUDE`) left out, `units='each'`
   (file i, Hahn: paid / summed `policyCount`) or `'drop'` (file iii, no multi-unit claims); columns: claims, policies, paid,
   outcome, communities (';'-joined), cls_min/max/mean, shares of the `SHARES` flags (incl. `multi_unit`), lat/lon = ZCTA internal point (`read_points`);
   raises on a claim without class, a claim without `policyCount` ≥ 1 (2026-12-04) or a ZCTA without point. Checked against Hahn (workspace notebook 34 §8, 2026-12-04): on his inputs it
   reproduces his zipcode × month grouping exactly (v3; on the snapshot, §8c: FAIL from 3 claims of 1985–2003 without `policyCount`,
-  which both sums skip; guard added since: `rows` raises on them). Run in workspace notebook 34 §7: (i) 111,291 rows, (iii) 110,925
-  (per arm 108,587 / 108,248; the class split divides 2,555 treated arm rows holding 268,447 of 698,359 treated claims; control
-  rows never hold > 1 class). May be revised after the user's talk with Hahn. `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
+  which both sums skip; guard added since: `rows` raises on them). Run in workspace notebook 34 §7: per arm (i) 108,587 rows,
+  (iii) 108,248, saved as `notebooks/out/34_rows_{i,iii}.parquet` (per class 111,291 / 110,925; the class split would divide 2,555
+  treated arm rows holding 268,447 of 698,359 treated claims; control rows never hold > 1 class). **FSF (2026-12-04):** `read_fsf` (`raw-fsf/Flood Risk Data.csv`, the only FSF
+  file of the build, user; cut names → v1.2 names via `FSF_NAMES`, confirmed by values in workspace notebook 34 §9c; index zip5),
+  file's years 2022 / 2052 in the names, confirmed by Hahn 2026-12-04; `add_fsf(rows, fsf)` → + `flood_risk100`
+  (= `pct_fs_risk_2022_100` = Hahn's `risk100.2022`), flags `fsf_missing`,
+  `fsf_no_properties`; rows with a flag in `exclude` left out (default `FSF_EXCLUDE` = both, user 2026-12-04; `exclude=()` keeps all):
+  notebook 34 §9e, (i) 107,011 of 108,587 rows kept, (iii) 106,673 of 108,248. `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the
-  `.info.txt` fields via `read_info`). Run: workspace notebook 35 §1 (1990–2025 → `raw-prism/`). Test `tests/test_prism.py`.
+  `.info.txt` fields via `read_info`). Run: workspace notebook 35 §1 (1990–2025 → `raw-prism/`). `read_grid` (2026-12-04: a zip's
+  `.tif` via Pillow → values with NaN for nodata, cell edges from the GeoTIFF tags; raises unless EPSG:4269, pixel-is-area),
+  `zone_months` (zone means of many months, same grid enforced). Run: notebook 35 §2 → `raw-prism/prism_zcta_months.parquet`.
+  Test `tests/test_prism.py`.
+- `src/floody/grid.py` (2026-12-04): general, polygons over a regular lon/lat grid (PRISM 1/24°, LOCA2 1/16°). `cell_weights` (zone
+  × cell overlap area in km², GRS80 cell areas, invalid polygons made valid, rows either direction), `zone_mean` (area-weighted
+  mean, weights renormalised over cells with a value per time step; also `frac` = valid share), `edges_from_centres`, `band_km2`.
+  Not interpolation. **Order (user, 2026-12-04): average cells into one monthly series per ZCTA first, then the yearly wettest
+  month and its statistics.** Test `tests/test_grid.py`.
 - `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`).

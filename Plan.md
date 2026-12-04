@@ -27,26 +27,31 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        ZCTAs for all years; check against Hahn's 1990–2020 `MEAN` first (criterion first). Training and forecast baseline
        both from the new zipcode means (today: two different files, notebook 31). **Same step (user, 2026-12-01):** LOCA2 ratio
        from the overlap-area-weighted mean of its cells over the ZCTA instead of the nearest cell (city files hold all cells).
-       **Handover (2026-12-04, for a new session):** the zips are untouched (only read: `.info.txt`, sha256). Next, in order:
-       a. **One general function** for cell-area weights over ZCTA polygons (2020 ZCTAs, `tl_2022_us_zcta520`), used by both grids:
-          PRISM 4 km (2.5′, 1,405 × 621) and LOCA2 1/16°. Not interpolation: a ZCTA smaller than a cell gets its 1–2 cells.
-       b. **To agree first — order of operations:** proposed = average the cells into one monthly series per ZCTA, then each year's
-          wettest month, then the 30-yr mean (LOCA2) or p50 / p90 (PRISM); the other order (wettest month per cell, then average) is
-          wetter, as cells peak in different months (inference). Proposed order = how the training covariate is built (ZCTA mean of a month).
-       c. PRISM zipcode means, all months 1990–2025 (notebook 35 §2), then the check against Hahn's 1990–2020 `MEAN` (criterion first).
-       d. LOCA2 R(SSP) per ZCTA with the same weights (notebook 24), then the forecast inputs (rule (a) under Restructuring).
+       **Done 2026-12-04:** `floody.grid` (cell-area weights, zone means) + `prism.read_grid`; **order decided (user): cells averaged
+       into one monthly series per ZCTA first, then yearly wettest month, then p50 / p90 (PRISM) or 30-yr mean (LOCA2)**; ZCTA means
+       1990–2025 in `raw-prism/prism_zcta_months.parquet` (notebook 35 §2: 33,300 ZCTAs; 491 outside the grid = AK, HI, PR/VI, Pacific).
+       Next, in order:
+       c. Check against Hahn's 1990–2020 `MEAN` (notebook 35 §3, criterion agreed 2026-12-04, verbatim there): **Part 1 FAIL**
+          (Hahn's centre-cell method on our files, 9,544 zipcodes with his cell count: 74.37% of rows within 0.001 mm; 75% every
+          year except 2002, 42%). Next: user's code review, then locate the cause (zipcode-level vs month-level; criterion first).
+          Part 2 (descriptive): area-weighted vs his `MEAN`, median |rel. diff.| 0–2% by cells per ZCTA, p90 2.5–16%.
+       d. LOCA2 R(SSP) per ZCTA with `grid.cell_weights` on the city cells (`grid.edges_from_centres` of the 1/16° centres; city
+          boxes = ZCTA polygons + 0.25°, so they cover), runs averaged only after the wettest-month step (notebook 24), then the
+          forecast inputs (rule (a) under Restructuring).
 6. [ ] **ACS vintage** (user's call): one fixed vintage (2016–20, all columns in hand, = what Hahn used) vs
        per period / newer (Census API by ZCTA). Note: the ACS 2016–20 file uses the **2010** ZCTAs (Census ACS training transcript 2023, ref. to add; our file: 33,120 codes, 197
        not among the 33,791 2020 ZCTAs, notebook 29), ACS 2017–21 is the first on 2020 ZCTAs; claims, PRISM (downloaded; ZCTA means planned) and the block file use 2020 ones.
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next:** `add_covariates` (FSF first; ACS and PRISM: items 6, 5). FSF: Hahn's two files differ (workspace notebook 34 §9);
-          decide which file (user / Hahn question 1), then zeros and gaps, code, run, check against Hahn (check against Hahn passed 2026-12-04, workspace notebook 34 §8;
+       a. **Next:** FSF done in code (`build.read_fsf`, `add_fsf`; workspace notebook 34 §9e; **decided 2026-12-04 (user): the CSV
+          `raw-fsf/Flood Risk Data.csv` for everything**, row filter, covariate and forecast). Hahn (2026-12-04): the CSV's years are 2022 / 2052 →
+          forecast year stays 2052 (LOCA2 window 2038–2067 as decided). Flags `fsf_missing` (997 rows of (i)) and `fsf_no_properties`
+          (579) left out by default (user 2026-12-04). **Next: ACS (item 6), in a new conversation.** Then ACS (item 6), PRISM (item 5), `add_covariates`, (check against Hahn passed 2026-12-04, workspace notebook 34 §8;
           snapshot §8c: FAIL from 3 claims of 1985–2003 without `policyCount`; `rows` now raises on such claims),
           `write_compiled` (`ZIPCODE` castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`).
        b. **Waiting for Hahn (user):** net = 0 claims (user leans to a net > 0 cut in `build.claims` step 2, with net < 0 going too;
-          Hahn's alternative: closed-without-payment code rule; open with it: outcome = net instead of paid); multi-unit files (i)/(iii);
-          rows per CRS class (may be reverted). Details: `docs/plan_archive.md` § Item 7.
+          Hahn's alternative: closed-without-payment code rule; open with it: outcome = net instead of paid); multi-unit files (i)/(iii).
+          (Rows: per arm, user 2026-12-04 after the talk with Hahn.) Details: `docs/plan_archive.md` § Item 7.
        c. **Deferred second analysis** (planned, not started): outcome = recorded building damage, with the code-01 claims, without
           2019. Before it: (a) a placeholder rule (damage = 1 dollar) instead of "damage > 0", criterion agreed again; (b) what
           replacement-cost claims mean for a damage outcome; (c) unpaid claims and deductibles differ by arm.
@@ -60,9 +65,10 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
 
 ## Open questions for Hahn
 Check his repo first; ask only what it does not answer.
-1. FSF `Flood Risk Data.csv` (now in `raw-fsf/`, from his cloud folder; = his hdf5, workspace notebook 34 §9): where it comes from
-   (provider page, release, terms of use, a field list for the cut column names); are "current / in 30 years" 2020/2050 or 2022/2052;
-   it differs from FSF v1.2, which nb1 joined (15.7–20.3% agreement): which one he meant to use, and why two; do zeros mean missing.
+1. FSF `Flood Risk Data.csv` (now in `raw-fsf/`, from his cloud folder; = his hdf5, workspace notebook 34 §9; **years 2022 / 2052,
+   answered 2026-12-04**): where it comes from (provider page, release, terms of use);
+   it differs from FSF v1.2, which nb1 joined (different property data, workspace notebook 34 §9c): which one he meant to use, and why two;
+   do the 1,068 zipcodes with `count_property` = 0 (all values 0) mean missing (38 of his final rows, 12 zipcodes, sit on them).
 2. From reading `noah`: why `abs()` of negative payments (FEMA: uncashed, re-issued checks); was
    CRS missing → 11 (= control) intended; was the census vintage in nb4 meant to be per period (code
    uses 2016–20 for all years); the raw NFIP file's download date; how the PRISM zipcode CSV and the
@@ -126,7 +132,7 @@ Check his repo first; ask only what it does not answer.
 - [ ] `flood_loss` / `flood_saving`: stop reloading flows on every call; take model
       paths as arguments.
 - [ ] **Treatment definition** (decision for the user): built today = binary `treated` (class ≤ 9 on the date of loss, dated
-      history), rows per class; alternatives: class as continuous treatment (scenario C), Cano's "in CRS" (class 10 included; entry
+      history), rows per arm (2026-12-04); alternatives: class as continuous treatment (scenario C), Cano's "in CRS" (class 10 included; entry
       dates known). History of the question: `docs/plan_archive.md`.
 - [ ] **Flood-risk covariate**: Cano `avg_risk_score_all` vs floody `flood_risk100`
       (static FSF 2022 per zipcode) — choose and document. `risk100` labels checked
