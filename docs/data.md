@@ -175,7 +175,14 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   file, OpenFEMA field list, FEMA NFIP Community Layer 2024v1 = community boundaries, 2026-12-02), `raw-census/` (2020 ZCTA–block file), `raw-fsf/` (First Street: Hahn's `Flood Risk Data.csv` and FSF v1.2, 2026-12-04), `raw-loca2/` (CA bundle; `pilot/` city
   boxes; `city_boxes.json`; file lists `filelist_ssp{370,245,585}.csv`, notebook 14; `cities/`: city boxes of
   all 550 files of the three lists in one flat folder + job log, checked PASS, notebook 14 §6 (ssp370, 2026-11-26) and
-  §8 (ssp245, ssp585, 2026-11-30)), `raw-prism/` (monthly 4 km precipitation zips 1990–2025 as downloaded, 432 files, 1.20 GB, 2026-12-04, workspace notebook 35 §1: dataset AN, `an81` M3 to 2020, `an91` M3 from 2021 — the interpolation's climatology changes in 2021, inside the training window; temporally consistent LT not published at 4 km; 2025 final).
+  §8 (ssp245, ssp585, 2026-11-30)), `raw-prism/` (monthly 4 km precipitation zips 1990–2025 as downloaded, 432 files, 1.20 GB, 2026-12-04, workspace notebook 35 §1: dataset AN, `an81` M3 to 2020, `an91` M3 from 2021 — the interpolation's climatology changes in 2021, inside the training window; temporally consistent LT not published at 4 km; 2025 final). **ZCTA means** (2026-12-04, notebook 35 §2): `raw-prism/prism_zcta_months.parquet`, area-weighted (`floody.grid`,
+  GRS80 cell areas; summed weights = ZCTA area in EPSG:5070 within 0.036%), 33,300 ZCTAs × 432 months; 491 ZCTAs outside the grid
+  (AK, HI, PR/VI, Pacific); 81 coastal ZCTAs partly over nodata cells (`frac` ≥ 0.61, never 0). **Hahn's 1990–2020 file**
+  (`raw-fema/rainfall_PRISM.zipcode_year_month.csv`, 27,428 zipcodes × 372 months): raster zonal statistics, plain mean of the cells
+  whose centre is inside (`AREA` = whole cells, `SUM / MEAN` = count), boundaries unknown (27,265 of his codes are 2020 ZCTAs, 9,544 with
+  our cell count). His rule on our files (§3, criteria verbatim there): Part 1 FAIL, 74.37% of rows within 0.001 mm; per zipcode 811
+  agree ≥ 99%, 5,975 in all months but Apr–Sep 2002, 394 also not Dec 2012, 2,294 ≤ 10%, 70 in 10–50% (§3e, §3f AMBIGUOUS). Part 2
+  (descriptive): our area-weighted vs his `MEAN`, median |rel. diff.| 0–2% by cells per ZCTA, p90 2.5–5.8% (16% above 50 cells).
   - **Hahn's pipeline** = workspace `noah/` (`changhoonhahn/noah`, read-only): `bin/make_catalog.py::fema_catalog`
     (raw claims → `fema.trimed.csv`: CRS missing → 11; `abs()` of building/contents payments — negative =
     uncashed re-issued checks per FEMA; total paid = building + contents, ICC excluded (Hahn: ICC is the cost of reducing

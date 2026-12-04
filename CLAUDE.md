@@ -93,7 +93,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   Test `tests/test_prism.py`.
 - `src/floody/grid.py` (2026-12-04): general, polygons over a regular lon/lat grid (PRISM 1/24°, LOCA2 1/16°). `cell_weights` (zone
   × cell overlap area in km², GRS80 cell areas, invalid polygons made valid, rows either direction), `zone_mean` (area-weighted
-  mean, weights renormalised over cells with a value per time step; also `frac` = valid share), `edges_from_centres`, `band_km2`.
+  mean, weights renormalised over cells with a value per time step; also `frac` = valid share; `col` = weight column),
+  `centre_cells` (Hahn's rule, cells whose centre is inside, weight 1; used only for the check, notebook 35 §3), `edges_from_centres`, `band_km2`.
   Not interpolation. **Order (user, 2026-12-04): average cells into one monthly series per ZCTA first, then the yearly wettest
   month and its statistics.** Test `tests/test_grid.py`.
 - `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna

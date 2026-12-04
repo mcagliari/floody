@@ -51,6 +51,63 @@ def read_info(path):
     return info
 
 
+def _geokeys(tag):
+    ''' GeoTIFF GeoKeyDirectory (tag 34735) -> {key: value} for the keys stored inline (location 0) '''
+    t = tuple(tag)
+    n = t[3]
+    return {t[4 + 4 * k]: t[4 + 4 * k + 3] for k in range(n) if t[4 + 4 * k + 1] == 0}
+
+
+def read_grid(path):
+    ''' The `.tif` of a monthly zip -> (values, lon_edges, lat_edges): values float32 (nrow, ncol) in mm, NaN where the
+    file has its nodata value; cell edges from the GeoTIFF tags (rows north to south). Read with Pillow (no GDAL binding
+    needed). Raises unless the file is geographic NAD83 (EPSG:4269), pixel-is-area, one float band, not rotated.
+    '''
+    import io
+    import numpy as np
+    from PIL import Image
+    with zipfile.ZipFile(path) as z:
+        name = [n for n in z.namelist() if n.endswith('.tif')]
+        if len(name) != 1:
+            raise ValueError('%s: expected one .tif' % path)
+        im = Image.open(io.BytesIO(z.read(name[0])))
+        tags = im.tag_v2
+        if im.mode != 'F':
+            raise ValueError('%s: mode %s, expected F (float32)' % (path, im.mode))
+        keys = _geokeys(tags[34735])
+        if keys.get(1024) != 2 or keys.get(2048) != 4269 or keys.get(1025) != 1:
+            raise ValueError('%s: expected geographic EPSG:4269, pixel is area; keys %s' % (path, keys))
+        sx, sy, _ = tags[33550]
+        tie = tags[33922]
+        if len(tie) != 6 or tie[0] != 0 or tie[1] != 0:
+            raise ValueError('%s: unexpected tie point %s' % (path, tie))
+        nodata = float(tags[42113])
+        a = np.array(im, dtype=np.float32)
+    a[a == nodata] = np.nan
+    nrow, ncol = a.shape
+    lon_edges = tie[3] + sx * np.arange(ncol + 1)
+    lat_edges = tie[4] - sy * np.arange(nrow + 1)
+    return a, lon_edges, lat_edges
+
+
+def zone_months(paths, weights, zones=None, col='km2'):
+    ''' Zone means (`grid.zone_mean`) of the monthly grids in `paths`, one file at a time. All grids must have the same
+    edges. `col`: weight column. Returns (mean, frac): arrays (nzone, nfile), see `grid.zone_mean`. '''
+    import numpy as np
+    from floody.grid import zone_mean
+    means, fracs, ref = [], [], None
+    for p in paths:
+        v, lo, la = read_grid(p)
+        if ref is None:
+            ref = (lo, la)
+        elif not (np.array_equal(lo, ref[0]) and np.array_equal(la, ref[1])):
+            raise ValueError('%s: grid differs from the first file' % p)
+        m, f = zone_mean(weights, v, zones, col)
+        means.append(m)
+        fracs.append(f)
+    return np.stack(means, axis=1), np.stack(fracs, axis=1)
+
+
 def _check_zip(path):
     ''' raises unless the zip opens, its CRCs are right and it holds one .tif '''
     with zipfile.ZipFile(path) as z:

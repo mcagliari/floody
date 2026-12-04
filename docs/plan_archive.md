@@ -312,3 +312,39 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
           (579) left out by default (user 2026-12-04). **Next: ACS (item 6), in a new conversation.** Then ACS (item 6), PRISM (item 5), `add_covariates`, (check against Hahn passed 2026-12-04, workspace notebook 34 §8;
           snapshot §8c: FAIL from 3 claims of 1985–2003 without `policyCount`; `rows` now raises on such claims),
           `write_compiled` (`ZIPCODE` castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`).
+
+## Item 5 (PRISM) as of 2026-12-04 (moved verbatim at the end of the session)
+Handover steps a–b (done 2026-12-04: a = `floody.grid`; b = proposed order, chosen by the user):
+
+       **Handover (2026-12-04, for a new session):** the zips are untouched (only read: `.info.txt`, sha256). Next, in order:
+       a. **One general function** for cell-area weights over ZCTA polygons (2020 ZCTAs, `tl_2022_us_zcta520`), used by both grids:
+          PRISM 4 km (2.5′, 1,405 × 621) and LOCA2 1/16°. Not interpolation: a ZCTA smaller than a cell gets its 1–2 cells.
+       b. **To agree first — order of operations:** proposed = average the cells into one monthly series per ZCTA, then each year's
+          wettest month, then the 30-yr mean (LOCA2) or p50 / p90 (PRISM); the other order (wettest month per cell, then average) is
+          wetter, as cells peak in different months (inference). Proposed order = how the training covariate is built (ZCTA mean of a month).
+
+Item text at the end of the session:
+
+5. [ ] **PRISM** (workspace notebook 35): monthly 4 km **1990–2025** (user, 2026-12-04: covers Hahn's 1990–2020, the baseline
+       1991–2020 and training 2004–2025), dataset AN (`an81` to 2020, `an91` from 2021: the interpolation's climatology changes inside
+       the training window; the temporally consistent LT is not published at 4 km) → `raw-prism/` (§1, `floody.prism`; **downloaded
+       2026-12-04**: 432 zips, 1.20 GB, README + SHA256SUMS + `prism_months.csv`; 2025 all final); zipcode values recomputed on 2020
+       ZCTAs for all years; check against Hahn's 1990–2020 `MEAN` first (criterion first). Training and forecast baseline
+       both from the new zipcode means (today: two different files, notebook 31). **Same step (user, 2026-12-01):** LOCA2 ratio
+       from the overlap-area-weighted mean of its cells over the ZCTA instead of the nearest cell (city files hold all cells).
+       **Done 2026-12-04:** `floody.grid` (cell-area weights, zone means) + `prism.read_grid`; **order decided (user): cells averaged
+       into one monthly series per ZCTA first, then yearly wettest month, then p50 / p90 (PRISM) or 30-yr mean (LOCA2)**; ZCTA means
+       1990–2025 in `raw-prism/prism_zcta_months.parquet` (notebook 35 §2: 33,300 ZCTAs; 491 outside the grid = AK, HI, PR/VI, Pacific).
+       Next, in order:
+       c. Check against Hahn's 1990–2020 `MEAN` (notebook 35 §3, criterion agreed 2026-12-04, verbatim there): **Part 1 FAIL**
+          (Hahn's centre-cell method on our files, 9,544 zipcodes with his cell count: 74.37% of rows within 0.001 mm; 75% every
+          year except 2002, 42%). Cause (§3e, criterion agreed, verbatim there): per zipcode, 811 agree ≥ 99% of months, 2,294
+          ≤ 10%, 6,369 at 90–99%, 70 between; 2002 Apr–Sep agree ~8–9% (other months ~75%). H1 **AMBIGUOUS** (user: the agreed
+          wording stands over the code's encoding, which printed REFUTED). §3f (criterion agreed, verbatim there): without Apr–Sep
+          2002, 5,975 of the 6,369 at 90–99% agree in all 366 months = 93.81% → **AMBIGUOUS** (bar 95%); the other 394 each miss
+          exactly one month, all December 2012 (descriptive). Open: whether Apr–Sep 2002 and Dec 2012 were recomputed by PRISM
+          (release notes / `.info.txt` creation dates of those months); the 2,294 never-agreeing zipcodes (boundaries?), untested.
+          Part 2 (descriptive): area-weighted vs his `MEAN`, median |rel. diff.| 0–2% by cells per ZCTA, p90 2.5–16%.
+       d. LOCA2 R(SSP) per ZCTA with `grid.cell_weights` on the city cells (`grid.edges_from_centres` of the 1/16° centres; city
+          boxes = ZCTA polygons + 0.25°, so they cover), runs averaged only after the wettest-month step (notebook 24), then the
+          forecast inputs (rule (a) under Restructuring).

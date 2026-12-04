@@ -55,3 +55,34 @@ def test_download_months(tmp_path, monkeypatch):
     assert out['fetched'].tolist() == [False]
     assert out['dataset_type'].tolist() == ['an91/r2112']
     assert len(out['sha256'].iloc[0]) == 64
+
+
+def _geotiff(path, a, lon0=-125.0, lat0=50.0, step=0.25, epsg=4269, nodata=-9999.):
+    ''' a minimal GeoTIFF as PRISM writes it (float32, geographic, pixel is area), inside a zip '''
+    import io
+    import numpy as np
+    from PIL import Image, TiffImagePlugin
+    ifd = TiffImagePlugin.ImageFileDirectory_v2()
+    for tag, typ, val in [(33550, 12, (step, step, 0.)), (33922, 12, (0., 0., 0., lon0, lat0, 0.)),
+                          (34735, 3, (1, 1, 0, 3, 1024, 0, 1, 2, 1025, 0, 1, 1, 2048, 0, 1, epsg)),
+                          (42113, 2, '%g' % nodata)]:
+        ifd[tag] = val
+        ifd.tagtype[tag] = typ
+    buf = io.BytesIO()
+    Image.fromarray(np.asarray(a, np.float32), mode='F').save(buf, format='TIFF', tiffinfo=ifd)
+    with zipfile.ZipFile(path, 'w') as z:
+        z.writestr(os.path.basename(path).replace('.zip', '.tif'), buf.getvalue())
+
+
+def test_read_grid(tmp_path):
+    import numpy as np
+    a = np.array([[1., 2., -9999.], [4., 5., 6.]])
+    p = str(tmp_path / 'g.zip')
+    _geotiff(p, a)
+    v, lon, lat = prism.read_grid(p)
+    assert v.shape == (2, 3) and np.isnan(v[0, 2]) and v[1, 2] == 6.
+    assert lon.tolist() == [-125., -124.75, -124.5, -124.25]
+    assert lat.tolist() == [50., 49.75, 49.5]
+    _geotiff(p, a, epsg=4326)
+    with pytest.raises(ValueError, match='EPSG:4269'):
+        prism.read_grid(p)

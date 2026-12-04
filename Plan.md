@@ -20,27 +20,34 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        PRISM, ACS 2016–20). Reproduction of nb1–4 (→ 74,288 rows) cannot be replayed in full (ACS 2008–12 /
        2012–16 exports missing) → fallback check: the 74,288 rows appear in our notebook-07 output with the
        same claim columns (criterion to agree).
-5. [ ] **PRISM** (workspace notebook 35): monthly 4 km **1990–2025** (user, 2026-12-04: covers Hahn's 1990–2020, the baseline
-       1991–2020 and training 2004–2025), dataset AN (`an81` to 2020, `an91` from 2021: the interpolation's climatology changes inside
-       the training window; the temporally consistent LT is not published at 4 km) → `raw-prism/` (§1, `floody.prism`; **downloaded
-       2026-12-04**: 432 zips, 1.20 GB, README + SHA256SUMS + `prism_months.csv`; 2025 all final); zipcode values recomputed on 2020
-       ZCTAs for all years; check against Hahn's 1990–2020 `MEAN` first (criterion first). Training and forecast baseline
-       both from the new zipcode means (today: two different files, notebook 31). **Same step (user, 2026-12-01):** LOCA2 ratio
-       from the overlap-area-weighted mean of its cells over the ZCTA instead of the nearest cell (city files hold all cells).
-       **Done 2026-12-04:** `floody.grid` (cell-area weights, zone means) + `prism.read_grid`; **order decided (user): cells averaged
-       into one monthly series per ZCTA first, then yearly wettest month, then p50 / p90 (PRISM) or 30-yr mean (LOCA2)**; ZCTA means
-       1990–2025 in `raw-prism/prism_zcta_months.parquet` (notebook 35 §2: 33,300 ZCTAs; 491 outside the grid = AK, HI, PR/VI, Pacific).
-       Next, in order:
-       c. Check against Hahn's 1990–2020 `MEAN` (notebook 35 §3, criterion agreed 2026-12-04, verbatim there): **Part 1 FAIL**
-          (Hahn's centre-cell method on our files, 9,544 zipcodes with his cell count: 74.37% of rows within 0.001 mm; 75% every
-          year except 2002, 42%). Next: user's code review, then locate the cause (zipcode-level vs month-level; criterion first).
-          Part 2 (descriptive): area-weighted vs his `MEAN`, median |rel. diff.| 0–2% by cells per ZCTA, p90 2.5–16%.
-       d. LOCA2 R(SSP) per ZCTA with `grid.cell_weights` on the city cells (`grid.edges_from_centres` of the 1/16° centres; city
+5. [ ] **PRISM** (workspace notebook 35; record of 2026-12-04: `docs/plan_archive.md` § Item 5). Monthly 4 km 1990–2025, dataset
+       AN (`an81` to 2020, `an91` from 2021) in `raw-prism/`; **ZCTA means 1990–2025 built**: `raw-prism/prism_zcta_months.parquet`
+       (`floody.grid` area weights on 2020 ZCTAs, §2; 33,300 ZCTAs). Order decided (user, 2026-12-04): cells averaged into one monthly
+       series per ZCTA first, then yearly wettest month, then p50 / p90 (PRISM) or 30-yr mean (LOCA2). Training covariate and forecast
+       baseline both from this file (today: two different files of Hahn's, notebook 31).
+       Check against Hahn's 1990–2020 file (§3, criteria verbatim there; facts: `docs/data.md`, PRISM): Part 1 FAIL (74.37%); §3e
+       AMBIGUOUS; §3f AMBIGUOUS (93.81%). Reading (inference): our reading code is right; data equal except Apr–Sep 2002 and
+       Dec 2012 (394 zipcodes); 2,294 zipcodes never agree (boundaries?). Next, in order:
+       a. **Creation dates** of 1990–2020 months (`prism_months.csv`): are Apr–Sep 2002 and Dec 2012 newer than the months that
+          agree (re-released after Hahn's download)? Criterion first. Optional: the 2,294 never-agreeing zipcodes, criterion first.
+       b. LOCA2 R(SSP) per ZCTA with `grid.cell_weights` on the city cells (`grid.edges_from_centres` of the 1/16° centres; city
           boxes = ZCTA polygons + 0.25°, so they cover), runs averaged only after the wettest-month step (notebook 24), then the
           forecast inputs (rule (a) under Restructuring).
-6. [ ] **ACS vintage** (user's call): one fixed vintage (2016–20, all columns in hand, = what Hahn used) vs
-       per period / newer (Census API by ZCTA). Note: the ACS 2016–20 file uses the **2010** ZCTAs (Census ACS training transcript 2023, ref. to add; our file: 33,120 codes, 197
-       not among the 33,791 2020 ZCTAs, notebook 29), ACS 2017–21 is the first on 2020 ZCTAs; claims, PRISM (downloaded; ZCTA means planned) and the block file use 2020 ones.
+       c. PRISM join in `build.add_covariates` (item 7) from `prism_zcta_months.parquet` (rain of the month of loss).
+       d. Offered, not asked: Part 2 (old vs new covariate) restricted to the training rows (what the model receives).
+6. [ ] **ACS vintage. Decided (user, 2026-12-04): per loss year, the ACS 5-year release whose centre year is nearest to the loss
+       year** ("C-centred + nearest": loss 2009–2022 → the release centred on it; 2004–2008 → 2007–11, i.e. census 0–7 years after
+       the loss; 2023–2025 → 2020–24, or 2021–25 once published). Each row records its release, so a sensitivity check (drop
+       2004–2008, or Census 2000 SF3 for them) stays possible, criterion first. Facts (workspace ref. [20]): Census API offers ZCTAs for
+       the 5-year releases 2011 (2007–11) … 2024 (2020–24), requested per state for 2011–2019, nationally from 2020; data requests need
+       an API key. Releases up to 2020 use the **2010** ZCTAs (ref. [13]; 2011–2019 inferred, to check) → moved onto 2020 ZCTAs with
+       `raw-census/tab20_zcta510_zcta520_natl.txt`. **Income nominal, as published** (user, 2026-12-04: consistent with the
+       nominal FEMA losses; nominal income then partly carries the price level, i.e. the year). Hahn: asked (user) why only three
+       releases (2008–12, 2012–16, 2016–20) and why nb4 then uses 2016–20 for all; adapt if there is a reason. Next, in order:
+       a. API key (user signs up; stored as a conda env var, not in the repos).
+       b. Check the variable mapping: API 2016–20 vs `floody.acs_census.hdf5` (criterion first).
+       c. Download the 14 releases → `raw-acs/` (README + SHA256SUMS); 2010→2020 ZCTA conversion (rule agreed
+          first); then `build.add_acs`.
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
        a. **Next: ACS (item 6), in a new conversation**; then PRISM (item 5), `add_covariates`, `write_compiled` (`ZIPCODE`
@@ -66,7 +73,7 @@ Check his repo first; ask only what it does not answer.
    do the 1,068 zipcodes with `count_property` = 0 (all values 0) mean missing (38 of his final rows, 12 zipcodes, sit on them).
 2. From reading `noah`: why `abs()` of negative payments (FEMA: uncashed, re-issued checks); was
    CRS missing → 11 (= control) intended; was the census vintage in nb4 meant to be per period (code
-   uses 2016–20 for all years); the raw NFIP file's download date; how the PRISM zipcode CSV and the
+   uses 2016–20 for all years; asked by the user 2026-12-04, also why only the releases 2008–12, 2012–16, 2016–20); the raw NFIP file's download date; how the PRISM zipcode CSV and the
    v2 `white_fraction` were made.
 3. `prism_zipcode_20240911.csv`: source/tool, swapped `lat`/`long`, centroids or ZCTA
    internal points.
