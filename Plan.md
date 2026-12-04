@@ -266,7 +266,8 @@ is moot: we switch to LOCA2 — decided 2026-11-23.)
       `CRS_TREAT` (differ on 2,083 rows, score in [10, 11)). Rule now known (notebook 04
       §4): `crs_treat` = fraction of the row's claims with a discount (class ≤ 9);
       `CRS_TREAT` = fraction > 0. Options: any discount (floody), any CRS membership (Cano),
-      majority, drop the 5.5% mixed rows, or the fraction as a continuous treatment
+      majority, drop the mixed rows (Hahn's file: 5.45% of rows, 54.84% of claims; ours with `build.EXCLUDE`: 3.70% / 22.77%,
+      workspace notebook 34 §5c–5d), or the fraction as a continuous treatment
       (Scenario C).
 - [ ] **Misplaced rows**: the row mask (3 r + 8 km, decided 2026-11-19) is superseded by the claim-level fix
       (Next steps 3). Notebook 08 (pre-registered, *mixed*): of 14,716 far claims, "coordinates wrong" 65.9%
