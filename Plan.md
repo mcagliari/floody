@@ -2,6 +2,15 @@
 
 Workspace-level tasks: `../Plan.md`.
 
+**Next session (written 2026-12-07; replace at each wrap-up):** Continue item 7a.1: `floody.data.FEMA` reads our training files.
+`FEMA()` hard-codes Hahn's `floody.fema.compiled.hdf5` (`_load_data`); give it the file as an argument (default Hahn's) so it reads
+`FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (built 2026-12-07, workspace notebook 34 §15; columns in `build/README.md`). Callers:
+`bin/causalflow/train_causalflow.py:87` (`D.FEMA().prepare(...)`; a CLI option for the file, recorded in the study setup?), notebooks
+(grep). `FEMA.prepare` on a written file is already tested on a toy file (`tests/test_build.py::test_write_compiled_read_by_fema`).
+Then 7a.2: double-check notebook 34 with the user, then its copy in floody (place and scope to agree). Open, not now: outcome prior
+range (9 rows > 10⁶ in 2024 dollars, "Reconcile `outcome_range`"); ACS 5-year 2021–25 recheck (7a.3). Read first: item 7a below,
+`CLAUDE.md` (`data.py`, `build.py` entries), `src/floody/data.py` (`FEMA`, `_load_data`), `$FLOODY_DATA/build/README.md`.
+
 ## Next steps (ordered, 2026-11-23)
 Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training source = NFIP v3**
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
