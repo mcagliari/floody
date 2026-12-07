@@ -172,7 +172,8 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
     beyond 30-year chance (D90 0 / 21, D50 3 / 21 cases) → **one ratio R for both**; descriptively the tail leans wider (R90 > R in
     17 / 21). Rain-only support (notebook 31 §7): forecast "average" inside the training rain; "worst" (p90 × R) in New Orleans reaches
     the national p99 of loss-month rain (586 mm) → NOT SUPPORTED by the agreed rule there only; the window max (× R_max, or × the
-    largest model ratio) is outside in Houston, New Orleans, Miami.
+    largest model ratio) is outside in Houston, New Orleans, Miami. **Decided (user, 2026-12-07): A stays** (R for p50 and p90; uniform
+    scaling stated as a limitation); New Orleans "worst" kept, flagged `rain_extrapolated` (g < 1%).
     (zipcode mean of 1/24° cells) exactly; `floody.prism.precip.hdf5` (used by `get_X` and the maps) is a different file, 90.5% of rows within 10%.
   - Holes in the city maps: zipcodes not in `CityZipcodes` (hard-coded by Hahn). All 611 listed zipcodes have PRISM, FSF, ACS,
     income > 0. 23 zipcodes lie in enclosed holes: 16 lack FSF and/or ACS or have income 0, none lacks PRISM, 7 have everything and
