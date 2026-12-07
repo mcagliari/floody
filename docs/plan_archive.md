@@ -454,3 +454,131 @@ Hahn only 13,241 (11,490 net ≤ 0), ours only 112; §8 check still PASS; `negat
 FSF + PRISM defaults keep (i) 105,797, (iii) 105,474. The claim with net exactly $0.01 (id 11252230, NY 2012, paid $14,680.07) is kept
 (notebook 32 §8 used net > $0.01). Notebook 34 §6 now builds its own table without the cut (`cl6`); §7's check against §5b recomputes
 the expected counts instead of typed-in numbers.
+
+
+## Restructuring, forecast: checks B / M / support, done 2026-12-07 (moved verbatim, with the result)
+
+      - **Checks B / M / support: AGREED 2026-12-07** (user: "1. yes 2. the max of each window, but also over the models 3. closed"),
+        to run as workspace notebook 24 §5 (B, M) and notebook 31 §7 (support), before any number existed. Proposal verbatim from the session
+        message (by script, containment asserted):
+        > All three variants scale the same PRISM baseline as now: the 30 yearly wettest months of 1991–2020, per ZCTA. They differ only in which LOCA2 ratio multiplies it.
+        >
+        > | Variant | "average" | "worst" |
+        > |---|---|---|
+        > | **A** (built today) | p50 × R | p90 × R |
+        > | **B** | p50 × R50 | p90 × R90 |
+        > | **M** (your "max of each") | — | PRISM max × R_max |
+        >
+        > - **R** is the multi-model ratio of the mean, as now. R50, R90 and R_max are built the same way from the per-run p50, p90 and maximum (below).
+        > - **M** uses the largest of the 30 yearly wettest months, roughly the 1-in-30-year month. I read "max of each" as the maximum of each 30-year window, PRISM and LOCA2 alike. If you meant the maximum over the models, as in Hahn's "max", tell me and I'll redo M.
+        >
+        > ---
+        >
+        > ## 1. Check B: R50 and R90
+        >
+        > **Hypothesis.** Across the 21 models, p90 and p50 of the yearly wettest months change differently from the mean, by more than 30-year chance can explain. If so, each scenario should get its own ratio.
+        >
+        > **How R50 and R90 are built.** Exactly like R, but with a different statistic:
+        > 1. For each LOCA2 run and ZCTA, take the p50 and p90 of its 30 yearly wettest months, separately for 1991–2020 and for 2038–2067.
+        > 2. Average the runs of each model, then average over the 21 models.
+        > 3. Divide future by baseline.
+        >
+        > For the mean, this is identical to pooling all runs. For percentiles it is not, and I chose this form so that it runs parallel to R.
+        >
+        > **Measurement.** In workspace notebook 24, new §5. It reads `out/24_zcta_annmax.parquet`, which already exists.
+        > - Per ZCTA and SSP: D90 = ln(R90 / R) and D50 = ln(R50 / R).
+        > - One case = one city × SSP, 21 cases in all. A case's value is the median D over the city's ZCTAs.
+        > - **Noise: bootstrap over years.**
+        >   - 1,000 resamples with a fixed seed.
+        >   - In each run and window, resample the 30 years with replacement, using the same years for every ZCTA of a city, as in §4f.
+        >   - Recompute R, R50 and R90 on each resample, so D keeps the covariance between them.
+        >   - Result: a 95% interval for each case's D.
+        > - **Cost:** a few minutes on the CPU; no cluster needed.
+        >
+        > **Rule.** Applied separately to D90 (decides "worst") and D50 (decides "average"):
+        >
+        > | Cases where D's 95% interval excludes 0 | Decision for that statistic |
+        > |---|---|
+        > | **≥ 11 of 21** | **B**: it takes its own ratio (R90 or R50) |
+        > | **≤ 3 of 21** | **A**: it keeps R |
+        > | 4–10 | **ambiguous**: we look together; neither is the default |
+        >
+        > **Reported but not part of the rule:**
+        > - The central D per case, as a % change.
+        > - The width of the interval.
+        > - Where B wins: how far "worst" moves.
+        >
+        > **Effects that could move the result:**
+        > - **The 21 cases are not independent.** The three SSPs share the historical years up to 2014, and the ZCTAs of a city share cells.
+        > - **The bootstrap treats years as independent.** Any ENSO-like persistence would make the intervals too narrow, which favours B.
+        > - **It measures chance within these 21 models only**, not the choice of models.
+        >
+        > **What each outcome licenses:**
+        > - **B:** "worst" (or "average") gets its own climate change, and we report its interval with the forecasts.
+        > - **A:** the shared-ratio decision of 2026-12-04 is confirmed, and this time with the test suited to multi-model averaging.
+        > - **Ambiguous:** nothing changes until we decide together.
+        >
+        > ## 2. M, maximum of each window: descriptive only, no verdict
+        >
+        > - **R_max:** per run, the largest of the 30 yearly wettest months in each window, then averaged over runs, then over models, then future ÷ baseline. M = PRISM max × R_max.
+        > - **Reported:** per city and SSP, the median ZCTA of PRISM max, R_max and M, next to A's and B's "worst".
+        > - **Noise of R_max** comes from the differences between runs of the same model (σ_w, as in §3). The bootstrap over years doesn't work for a maximum, because a resample can never go above the observed maximum. That is a known statistical result; I haven't checked a specific reference for it.
+        > - **A caution:** M rests on one month per ZCTA, so I expect it to be the noisiest of the three. That is my inference, not yet measured.
+        >
+        > ## 3. Support: are the forecast rain values inside the training data?
+        >
+        > **What can be checked now.** The real support test is the `Support` flow on all 7 covariates. It needs the final training file, and the census (ACS) step is still missing. So today I can only check **rain alone**.
+        > - If a value is outside the training rain range, the flow would surely extrapolate.
+        > - If it is inside, that does **not** prove it is inside the joint support. So this check can only rule values out.
+        >
+        > **Measurement.** In workspace notebook 31, new §7, the one that already compared training rows with the forecast inputs.
+        > - **Training rows:** file (i) after the FSF and PRISM defaults, 105,797 rows from 2004–2025. They are rebuilt from `out/34_rows_i.parquet` with `add_fsf` and `add_prism`. They are not the final file, because the ACS cut is still to come.
+        > - **For each forecast value** (ZCTA × SSP × variant: A's average and worst, B's average and worst, M):
+        >   - g = the share of all training rows with loss-month rain ≥ the value.
+        >   - n_city = how many training rows of the same city have rain ≥ the value.
+        > - **Cost:** seconds.
+        >
+        > **Rule, per variant:**
+        > - A value is **outside** if g < 1%: fewer than 1 in 100 training rows nationally had that much rain.
+        > - n_city < 10 is reported as **thin**, as description only.
+        >
+        > | Cases (city × SSP) | Verdict for the variant |
+        > |---|---|
+        > | ≤ 5% of ZCTAs outside, in **every** case | **in the 1-D support** |
+        > | > 25% of ZCTAs outside, in **at least one** case | **not supported** |
+        > | anything else | **ambiguous** (it depends on the city) |
+        >
+        > **What it licenses:**
+        > - **Not supported:** that variant would ask the flows to extrapolate in rain, so we drop it or flag it.
+        > - **In support:** only that rain is not the problem. The joint check with the `Support` flow follows after the build. I would add that to the Plan.
+        >
+        > **What we already know, without new numbers.** Notebook 31 §5 found that 82.9% of flood rows had loss-month rain below their zipcode's p90. That was on Hahn's rows, with his raw `MEAN`. Since R is at most 1.10, I expect A's "worst" to fall inside the rain range (inference). For M I have no basis to guess.
+        User's answer 2 adds **M_top** (descriptive, as M; my reading, stated before the run): PRISM max × the largest over the 21 models of
+        the model's R_max (model R_max = mean over its runs of the 2038–2067 window max ÷ the same for 1991–2020); M_top also goes through
+        the support rule. Details fixed in the code, before the run: baseline per SSP = historical 1991–2014 + that SSP's 2015–2020 of
+        the same run (as §4); percentiles linear (numpy default) of the 30 values; bootstrap B = 1,000, seed 0, year indices drawn
+        independently per SSP, run and window, shared by the ZCTAs of a city; interval = 2.5–97.5 percentiles of the case value
+        (median D over the city's ZCTAs); "excludes 0" = lower end > 0 or upper end < 0. σ_w as notebook 24 §3 (pooled within-model SD of
+        ln run ratio over the models with ≥ 2 runs, per ZCTA; case = median ZCTA), printed for mean, p50, p90, max. Support: rows =
+        `out/34_rows_i.parquet` → `add_fsf` (`FSF_EXCLUDE`) → `add_prism` (`PRISM_EXCLUDE`); g over all those rows; n_city over rows whose
+        ZCTA is in the city's list (611 city ZCTAs of `forecast_inputs_zcta.parquet`); variants A_avg, A_worst, B_avg, B_worst, M, M_top,
+        each judged by the rule whatever §5's verdict.
+Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, not re-cut):
+- **B:** D90's interval excludes 0 in 0 of 21 cases, D50's in 3 of 21 (Houston ssp370, Miami ssp370 / ssp585) → **A for both**: one ratio R,
+  the decision of 2026-12-04 confirmed with the test suited to multi-model averaging. Descriptive: central D90 > 0 in 17 of 21 (−1.8% …
+  +5.8%), D50 < 0 in 18 of 21 (−3.7% … +1.2%): the models lean towards a wider spread, no case separates from chance.
+- **M / M_top (descriptive):** R_max 0.97–1.16, single-run σ_w of the max 23–37%; R_top 1.33–2.23 (mostly the luckiest model, inference).
+  PRISM max: Houston 946 mm (Aug 2017 in 191 of 196 ZCTAs), New York 417 mm (Aug 2011 in 156 of 167).
+- **Support (rain only; 105,797 training rows, p99 586 mm, p99.9 1,078 mm):** A_avg, B_avg IN 1-D SUPPORT; A_worst NOT SUPPORTED (New
+  Orleans only, 29–35% of 17 ZCTAs outside; 0% in the other 18 cases); B_worst NOT SUPPORTED (New Orleans 29–59%, Houston 0.5%); M NOT
+  SUPPORTED (Houston 99–99.5%, New Orleans 76–88%, Miami 35–58%); M_top NOT SUPPORTED (19 of 21 cases > 25%).
+
+## Item 6 (ACS) a (`add_acs`), done 2026-12-07 (moved verbatim, with the result)
+       a. [coded 2026-12-07: `build.read_acs` / `add_acs`, tests pass; run in notebook 34 §12 to do] `build.add_acs`: release per loss year (centre year nearest; release = loss year + 2, within 2011–2024), releases
+          2011–2020 moved to 2020 ZCTAs by rule A (`acs.zcta_match` / `acs.to_2020`, §10f PASS) with `acs_match_share`, same-code
+          and the release per row; income inflation-adjusted (see above); missing income → row dropped, as Hahn's income-0 rows.
+ Result (workspace notebook 34 §12, descriptive; choices confirmed by the user 2026-12-07: release 2011 education from B15002
+ inside `read_acs`; rows with any census covariate missing left out, missing income counted apart): `build.read_acs` /
+ `add_acs` (tests in `tests/test_build.py`). File (i): 884 rows (242 treated, 6,201 claims) miss a covariate, all of them the
+ median income; release 2011 holds losses 2004–2009, 2024 holds 2022–2025; rows on releases ≤ 2020: same code 99.0%,
+ `acs_match_share` median 0.972, 470 rows ≤ 0.5. FSF + PRISM + ACS defaults keep (i) 105,253 of 108,500 rows, (iii) 104,930 of 108,161.

@@ -248,3 +248,78 @@ def test_rows_default_by_arm():
     from floody.build import rows
     r, _ = rows(_claims(), _points())
     assert 'cls' not in r.columns and sorted(r['treated'].tolist()) == [False, True]
+
+
+def test_read_acs(tmp_path):
+    from floody import acs
+    from floody.build import read_acs
+    (tmp_path / 'raw-census').mkdir()
+    (tmp_path / 'raw-acs').mkdir()
+    hdr = 'OID_ZCTA5_10|GEOID_ZCTA5_10|AREALAND_ZCTA5_10|GEOID_ZCTA5_20|AREALAND_ZCTA5_20|AREALAND_PART\n'
+    lines = ['1|00001|1000|00001|900|900',        # 2020 00001 = 2010 00001 (same code, share 1)
+             '2|00001|1000|00002|1000|100',
+             '3|00003|1000|00002|1000|900',       # 2020 00002: 90% in 2010 00003 -> other code
+             '|||00009|1000|1000']               # no 2010 ZCTA
+    (tmp_path / 'raw-census' / 'tab20_zcta510_zcta520_natl.txt').write_text('﻿' + hdr + '\n'.join(lines) + '\n')
+    # release 2011 (2010 ZCTAs, B15002 education): 00001 and 00003
+    v11 = {'B19013_001E': ['40000', '30000'], 'B01003_001E': ['1000', '500'], 'B25008_001E': ['1000', '500'],
+           'B25008_003E': ['200', '100'], 'B02001_001E': ['1000', '500'], 'B02001_002E': ['500', '250'],
+           'B15002_001E': ['600', '300']}
+    v11.update({v: ['10', '5'] for v in acs.B15002_BACHELOR_OR_MORE})
+    t11 = pd.DataFrame(v11)[acs.release_variables(2011)]
+    t11['state'] = ['01', '01']
+    t11['zip code tabulation area'] = ['00001', '00003']
+    t11.to_csv(tmp_path / 'raw-acs' / 'acs5_2011.csv', index=False)
+    # release 2021 (2020 ZCTAs, B15003): 00002 without median income
+    v21 = {'B19013_001E': ['60000', '-666666666'], 'B01003_001E': ['1100', '400'], 'B25008_001E': ['1100', '400'],
+           'B25008_003E': ['220', '40'], 'B15003_001E': ['700', '200'], 'B15003_022E': ['100', '20'],
+           'B15003_023E': ['50', '0'], 'B15003_024E': ['10', '0'], 'B15003_025E': ['5', '0'],
+           'B02001_001E': ['1100', '400'], 'B02001_002E': ['600', '100']}
+    t21 = pd.DataFrame(v21)[acs.VARIABLES]
+    t21['zip code tabulation area'] = ['00001', '00002']
+    t21.to_csv(tmp_path / 'raw-acs' / 'acs5_2021.csv', index=False)
+
+    c = read_acs(str(tmp_path), releases=(2011, 2021))
+    assert c.index.names == ['release', 'zcta']
+    assert c.loc[(2011, '00001'), 'income'] == 40000 and c.loc[(2011, '00001'), 'educated_fraction'] == pytest.approx(80 / 600)
+    assert c.loc[(2011, '00001'), 'acs_match_share'] == 1.0 and c.loc[(2011, '00001'), 'acs_same_code']
+    assert c.loc[(2011, '00002'), 'income'] == 30000                    # rule A: from 2010 00003
+    assert c.loc[(2011, '00002'), 'acs_match_share'] == 0.9 and not c.loc[(2011, '00002'), 'acs_same_code']
+    assert np.isnan(c.loc[(2011, '00009'), 'income']) and pd.isna(c.loc[(2011, '00009'), 'acs_same_code'])
+    assert c.loc[(2021, '00001'), 'educated_fraction'] == pytest.approx(165 / 700)
+    assert np.isnan(c.loc[(2021, '00002'), 'income']) and c.loc[(2021, '00002'), 'population'] == 400  # missing kept as NaN
+    assert c.loc[(2021, '00002'), 'acs_match_share'] == 1.0 and c.loc[(2021, '00002'), 'acs_same_code']
+    assert str(c['acs_same_code'].dtype) == 'boolean'
+
+
+def _census():
+    cov = {'income': [100.0, 200.0, 300.0, np.nan], 'population': [10.0, 20.0, 30.0, 40.0], 'renter_fraction': [0.1] * 4,
+           'educated_fraction': [0.2] * 4, 'white_fraction': [0.3] * 4, 'acs_match_share': [1.0, 0.9, 1.0, 1.0]}
+    idx = pd.MultiIndex.from_tuples([(2011, '00001'), (2012, '00001'), (2013, '00001'), (2013, '00002')],
+                                    names=['release', 'zcta'])
+    out = pd.DataFrame(cov, index=idx)
+    out['acs_same_code'] = pd.array([True, False, True, True], dtype='boolean')
+    return out
+
+
+def test_add_acs():
+    from floody.build import add_acs
+    cpi = pd.Series({2011: 100.0, 2012: 110.0, 2013: 120.0, 2014: 130.0}, name='cpi')
+    rows = pd.DataFrame({'zcta': ['00001', '00001', '00001', '00001', '00002', '00003'],
+                         'year': [2004, 2010, 2011, 2025, 2011, 2011], 'claims': [1, 2, 3, 4, 5, 6]})
+    assert add_acs(rows, _census(), cpi, base=2013)['claims'].tolist() == [1, 2, 3, 4]   # default: missing census left out
+    r = add_acs(rows, _census(), cpi, exclude=(), base=2013)
+    assert r['claims'].tolist() == [1, 2, 3, 4, 5, 6]                       # no row removed, order kept
+    assert r['acs_release'].tolist() == [2011, 2012, 2013, 2013, 2013, 2013]  # year + 2, clipped to 2011 ... 2013
+    assert r['acs_income_nominal'].tolist()[:4] == [100.0, 200.0, 300.0, 300.0]
+    assert r['median_household_income'].tolist()[:4] == pytest.approx([120.0, 200.0 * 120 / 110, 300.0, 300.0])
+    assert r['population'].tolist()[:5] == [10.0, 20.0, 30.0, 30.0, 40.0]  # not adjusted
+    assert r['acs_match_share'].tolist()[:2] == [1.0, 0.9]
+    assert r['acs_same_code'].tolist()[:2] == [True, False] and pd.isna(r['acs_same_code'].iloc[5])
+    assert r['acs_missing'].tolist() == [False, False, False, False, True, True]        # no income; ZCTA not in the release
+    assert r['acs_income_missing'].tolist() == [False, False, False, False, True, True]
+    assert 'acs_release' not in rows.columns                                # input not changed
+    with pytest.raises(ValueError):                                         # no CPI for the base year
+        add_acs(rows, _census(), cpi, base=2024)
+    with pytest.raises(ValueError):                                         # releases not consecutive
+        add_acs(rows, _census().drop(2012, level='release'), cpi, base=2013)

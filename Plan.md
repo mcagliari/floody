@@ -49,14 +49,12 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        `floody.acs`, release 2011 education from B15002 (**PASS**, §10d); all 14 releases 2011–2024 in `raw-acs/` (§10e); ZCTA
        conversion rule A (largest land overlap) **PASS** (§10f). Release 2025 (2021–25) not in the API on 2026-12-07: check again
        before the build.
-       a. `build.add_acs`: release per loss year (centre year nearest; release = loss year + 2, within 2011–2024), releases
-          2011–2020 moved to 2020 ZCTAs by rule A (`acs.zcta_match` / `acs.to_2020`, §10f PASS) with `acs_match_share`, same-code
-          and the release per row; income inflation-adjusted (see above); missing income → row dropped, as Hahn's income-0 rows.
+       Done 2026-12-07: a. `build.read_acs` / `add_acs` (notebook 34 §12; record: `docs/plan_archive.md` § Item 6 a (`add_acs`)).
        b. Losses in 2024 dollars (`paid`, `outcome` × I(2024) / I(row year)), nominal columns kept; then the remaining "nominal"
           mentions (docs, build scheme).
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next: ACS (item 6, in progress: ZCTA conversion → `add_acs`)**; PRISM join done (`add_prism`, 2026-12-07); then `add_covariates`, `write_compiled` (`ZIPCODE`
+       a. **Next: ACS (item 6b: losses in 2024 dollars; `add_acs` done 2026-12-07, notebook 34 §12)**; PRISM join done (`add_prism`, 2026-12-07); then `add_covariates`, `write_compiled` (`ZIPCODE`
           castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
        b. Multi-unit files (i)/(iii): still both; `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
           field list, read 2026-12-07; = `numberOfUnits` in all multi-unit claims, notebook 26 D; `docs/data.md`), so file (i) gives a loss
@@ -175,6 +173,15 @@ Check his repo first; ask only what it does not answer.
       - Open (2026-12-07, user's question): the PRISM p50 / p90 come from 30 points; bootstrap (notebook 24 §4f): 95% half-width p90 12–26%,
         2–7 × |R − 1|. Options not chosen: longer PRISM window (before 1991; R's baseline stays 1991–2020), GEV fit of the yearly maxima,
         or keep p90 and report its interval with the "worst" forecasts. Any change of the rule: criterion first.
+      - **Checks B / M / support done 2026-12-07** (criteria and result: `docs/plan_archive.md`, "Restructuring, forecast: checks B / M /
+        support"; workspace notebooks 24 §5, 31 §7): **B → A for both** (R90: 0 of 21, R50: 3 of 21 → one ratio R stays). Rain-only support
+        (g < 1% of training rows nationally = outside): "average" IN; A "worst" **NOT SUPPORTED, from New Orleans only** (29–35% of its 17
+        ZCTAs at or above the national p99, 586 mm); M and M_top NOT SUPPORTED (Houston, New Orleans, Miami).
+        **Decided (user, 2026-12-07): A stays** (one ratio R); **New Orleans "worst" kept, flagged as rain-extrapolated**. To do with the
+        prediction code (next bullet): a flag per ZCTA × SSP × scenario, `rain_extrapolated` = g < 1% (share of training rows with
+        loss-month rain ≥ the forecast value, as notebook 31 §7), carried into the city result files.
+      - **Joint support check, after the build** (promised with the rain-only check): the `Support` flow trained on the final 7-dim X; for every
+        city ZCTA × SSP × scenario, in / out of support. Criterion first. Gated on `write_compiled` + support training.
       - Later: repeat notebook 31 §4–§6 (same rules, confirmation only) on the new build once it has rain (item 5).
       - Open (offered 2026-12-01, not done): move into notebook 24 the map-holes analysis and the LOCA2 cell-centre counts per zipcode
         (facts in `docs/data.md`; so far only from throwaway scripts, not reproducible from a notebook).

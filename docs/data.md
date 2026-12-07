@@ -107,6 +107,9 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   **Decisions (user, 2026-12-04, Plan item 6):** census per loss year from the 5-year release whose centre year is nearest
   (2004–2008 → 2007–11, 2023–2025 → 2020–24); income nominal (**superseded 2026-12-07**: income and losses inflation-adjusted, above).
   Releases in `raw-acs/` (README + SHA256SUMS). Hahn's answer on his single release: see "Release per loss year confirmed" above.
+  **Join on the rows (2026-12-07, `build.add_acs`, workspace notebook 34 §12):** release = loss year + 2 clipped to 2011–2024; rows with
+  any census covariate missing left out (user 2026-12-07, Hahn's dropna): (i) 884 rows / 6,201 claims, every one of them without median
+  income (94 without any value for their ZCTA in their release). Rows on releases ≤ 2020: same code 99.0%, `acs_match_share` median 0.972.
   `floody.prism.precip.hdf5`: `ZIPCODE` + one point per zipcode (33,791, all FEMA zipcodes;
   ≈ ZCTA points, median 0.004° from the internal points, 6,654 > 0.01°) — **labels swapped
   in the file (from the raw PRISM CSV): `lat` holds longitudes, `long` latitudes**. Fixed on
@@ -162,6 +165,11 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
     1.00–1.01 Los Angeles, New York. Sampling uncertainty of the PRISM baseline (notebook 24 §4f, bootstrap over the 30 years, same years
     for a city's ZCTAs, descriptive): 95% interval half-width, median ZCTA, p50 9–28%, p90 12–26% of the estimate (Los Angeles largest),
     vs |R − 1| 3–10%.
+    Own ratios for p50 / p90 (notebook 24 §5, 2026-12-07, pre-registered): R50, R90 (multi-model, built like R) do not separate from R
+    beyond 30-year chance (D90 0 / 21, D50 3 / 21 cases) → **one ratio R for both**; descriptively the tail leans wider (R90 > R in
+    17 / 21). Rain-only support (notebook 31 §7): forecast "average" inside the training rain; "worst" (p90 × R) in New Orleans reaches
+    the national p99 of loss-month rain (586 mm) → NOT SUPPORTED by the agreed rule there only; the window max (× R_max, or × the
+    largest model ratio) is outside in Houston, New Orleans, Miami.
     (zipcode mean of 1/24° cells) exactly; `floody.prism.precip.hdf5` (used by `get_X` and the maps) is a different file, 90.5% of rows within 10%.
   - Holes in the city maps: zipcodes not in `CityZipcodes` (hard-coded by Hahn). All 611 listed zipcodes have PRISM, FSF, ACS,
     income > 0. 23 zipcodes lie in enclosed holes: 16 lack FSF and/or ACS or have income 0, none lacks PRISM, 7 have everything and

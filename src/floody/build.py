@@ -8,7 +8,8 @@ Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. S
    leaving out the claims that carry any of the flags in `EXCLUDE` (user, 2026-12-03: location flags are excluded, not
    cut, so rows can be rebuilt with another choice); multi-unit claims counted per unit (file i) or left out (file iii);
 3. covariates: `add_fsf` (First Street, `raw-fsf/Flood Risk Data.csv`, the only FSF file of the build, user 2026-12-04),
-   `add_prism` (PRISM rain of the month of loss, `raw-prism/prism_zcta_months.parquet`), then ACS (to write), chained by
+   `add_prism` (PRISM rain of the month of loss, `raw-prism/prism_zcta_months.parquet`), `add_acs` (ACS release of the loss
+   year, `read_acs`; income in 2024 dollars, `read_cpi`), chained by
    `add_covariates` (to write);
 4. `write_compiled` (to write): the file read by `floody.data.FEMA`.
 
@@ -31,7 +32,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from floody import crs, location, nfip
+from floody import acs, crs, location, nfip
 
 WINDOW = ('2004-01-01', '2025-12-31')
 # flags whose claims `rows` leaves out by default (user, 2026-12-03): the two location mismatches
@@ -53,6 +54,16 @@ FSF_NAMES = dict(zip(
 FSF_EXCLUDE = ('fsf_missing', 'fsf_no_properties')
 # rows that `add_prism` leaves out by default: no PRISM value for the ZCTA-month (Hahn also drops rows without rain, `noah/nb/3`)
 PRISM_EXCLUDE = ('prism_missing',)
+# ACS 5-year releases of the build, named by their last survey year (2011 = 2007-11 ... 2024 = 2020-24; `raw-acs/`, workspace
+# notebook 34 §10e); `add_acs` clips the release of a loss year to the first and last of those it is given
+ACS_RELEASES = tuple(range(2011, 2025))
+# base year of the inflation adjustment (user 2026-12-07): amounts in 2024 dollars, R-CPI-U-RS annual average (`read_cpi`)
+CPI_BASE = 2024
+# rows that `add_acs` leaves out by default: any census covariate missing (Hahn's `dropna`, user 2026-12-07)
+ACS_EXCLUDE = ('acs_missing',)
+# census covariates (`acs.COVARIATES`) -> their names in the compiled file read by `floody.data.FEMA`
+ACS_NAMES = {'income': 'median_household_income', 'population': 'population', 'renter_fraction': 'renter_fraction',
+             'educated_fraction': 'educated_fraction', 'white_fraction': 'white_fraction'}
 # flags carried into the rows as the share of the row's claims that have them
 SHARES = ('gap', 'fully_recovered', 'negative_payment', 'community_unmapped', 'multi_unit')
 # v3 columns read by `claims` (Hahn's selection columns under their v3 names, plus ours)
@@ -162,6 +173,76 @@ def read_cpi(path=None):
     if not out.index.is_unique:
         raise ValueError('CPI file: years repeated')
     return out
+
+
+def read_acs(path=None, releases=ACS_RELEASES):
+    ''' census covariates of each release on the 2020 ZCTAs, from `raw-acs/acs5_<release>.csv` and the 2010-2020 ZCTA relationship
+    file `raw-census/tab20_zcta510_zcta520_natl.txt` in FLOODY_DATA (or the directory `path`) -> DataFrame indexed by
+    (release, zcta) with `acs.COVARIATES` (`acs.covariates(dropna=False)`: missing values kept as NaN; income in dollars of the
+    release's last year), `acs_match_share` and `acs_same_code`.
+    Releases up to 2020 are on the 2010 ZCTAs: moved to the 2020 ZCTAs by rule A (`acs.zcta_match`, `acs.to_2020`, workspace
+    notebook 34 §10f), `acs_match_share` = `share20` (share of the 2020 ZCTA's land in its 2010 ZCTA), `acs_same_code` = same code;
+    the 2020 ZCTAs without a 2010 ZCTA get NaN. From 2021 the file's own ZCTAs, share 1 and same code True.
+    Education from B15003, or B15002 where the release has no B15003 (2011; `acs.education_table`).
+    '''
+    from floody.data import data_dir
+    d = path or data_dir()
+    match = acs.zcta_match(os.path.join(d, 'raw-census', 'tab20_zcta510_zcta520_natl.txt'))
+    parts = {}
+    for year in releases:
+        raw = pd.read_csv(os.path.join(d, 'raw-acs', 'acs5_%d.csv' % year), dtype=str, keep_default_na=False)
+        cov = acs.covariates(acs.numeric(raw, acs.release_variables(year)), dropna=False,
+                             education=acs.education_table(year))
+        if year <= 2020:
+            cov = acs.to_2020(cov, match)
+            cov['acs_match_share'] = match['share20']
+            cov['acs_same_code'] = match['same_code'].where(match['zcta10'].notna())
+        else:
+            cov['acs_match_share'] = 1.0
+            cov['acs_same_code'] = True
+        parts[year] = cov
+    out = pd.concat(parts, names=['release', 'zcta'])
+    out['acs_same_code'] = out['acs_same_code'].astype('boolean')
+    return out
+
+
+def add_acs(rows, census, cpi, exclude=ACS_EXCLUDE, base=CPI_BASE):
+    ''' rows (from `rows`) + census covariates of the row's ZCTA from the ACS release of its loss year (`census` from `read_acs`,
+    `cpi` from `read_cpi`):
+    - `acs_release`: the 5-year release whose centre year is nearest to the loss year (user 2026-12-04): release = year + 2
+      (release R covers R-4 ... R, centre R-2), clipped to the first and last release in `census` (2011 and 2024: losses
+      2004-2008 -> 2007-11, 2023-2025 -> 2020-24); the releases in `census` must be consecutive years;
+    - `median_household_income`: the release's median income in `base`-year dollars, × cpi[base] / cpi[release] (user
+      2026-12-07; the release's income is in dollars of its last year); `acs_income_nominal` = as published;
+    - `population`, `renter_fraction`, `educated_fraction`, `white_fraction` (names of `floody.data.FEMA`);
+    - `acs_match_share`, `acs_same_code` (from `read_acs`; NA where the ZCTA is not in the release);
+    - flags `acs_missing` (any of the five covariates missing, or the ZCTA not in the release; Hahn's `dropna`) and
+      `acs_income_missing` (median income missing; part of `acs_missing`, kept to count it apart).
+    Rows with a flag in `exclude` are left out (default `ACS_EXCLUDE`, user 2026-12-07); `exclude=()` keeps every row.
+    '''
+    releases = np.sort(census.index.get_level_values('release').unique().to_numpy())
+    lo, hi = int(releases[0]), int(releases[-1])
+    if releases.tolist() != list(range(lo, hi + 1)):
+        raise ValueError('ACS releases not consecutive: %s' % releases.tolist())
+    missing_cpi = sorted(set(releases.tolist() + [base]) - set(cpi.index))
+    if missing_cpi:
+        raise ValueError('no CPI for the years %s' % missing_cpi)
+    r = rows.copy()
+    r['acs_release'] = np.clip(r['year'].astype(np.int64).to_numpy() + 2, lo, hi)
+    key = pd.MultiIndex.from_arrays([r['acs_release'].to_numpy(), r['zcta'].astype(str).to_numpy()], names=['release', 'zcta'])
+    a = census.reindex(key)
+    factor = cpi[base] / cpi.reindex(r['acs_release']).to_numpy()
+    r['acs_income_nominal'] = a['income'].to_numpy()
+    for c in acs.COVARIATES:
+        r[ACS_NAMES[c]] = a[c].to_numpy() * (factor if c == 'income' else 1)
+    r['acs_match_share'] = a['acs_match_share'].to_numpy()
+    r['acs_same_code'] = a['acs_same_code'].astype('boolean').array
+    r['acs_missing'] = a[acs.COVARIATES].isna().any(axis=1).to_numpy()
+    r['acs_income_missing'] = a['income'].isna().to_numpy()
+    out = np.zeros(len(r), dtype=bool)
+    for flag in exclude:
+        out |= r[flag].to_numpy()
+    return r[~out]
 
 
 def add_prism(rows, prism, exclude=PRISM_EXCLUDE):

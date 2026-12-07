@@ -91,8 +91,14 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `PRISM_EXCLUDE`, as Hahn drops rows without rain; default agreed by the user 2026-12-07): notebook 34 §11, (i) 1,246 rows without rain, all
   outside the grid (PR, HI, AK, VI, GU, AS); FSF + PRISM defaults keep (i) 105,797 of 108,500, (iii) 105,474 of 108,161. **CPI
   (2026-12-07):** `read_cpi` (`raw-bls/r-cpi-u-rs-allitems.xlsx`, BLS R-CPI-U-RS, the `AVG` column → Series by year, 1978–2025; layout
-  found by its labels), the index of the inflation adjustment (base 2024; notebook 34 §10g). `add_acs`, `add_covariates`,
-  `write_compiled`: to write. Test `tests/test_build.py`.
+  found by its labels), the index of the inflation adjustment (base 2024 = `CPI_BASE`; notebook 34 §10g). **ACS (2026-12-07):** `read_acs`
+  (`raw-acs/acs5_<release>.csv` for `ACS_RELEASES` 2011–2024 → index release × 2020 ZCTA, `acs.COVARIATES` with NaN kept; releases ≤ 2020
+  moved by rule A, `acs_match_share` = `share20`, `acs_same_code`; 2011 education from B15002, user 2026-12-07), `add_acs(rows, census, cpi)`
+  → `acs_release` = loss year + 2 clipped to the releases given (centre year nearest), `median_household_income` in 2024 dollars
+  (× I(2024)/I(release)), `acs_income_nominal`, the four other covariates under `floody.data.FEMA` names, `acs_match_share`,
+  `acs_same_code`, flags `acs_missing` (any covariate missing; left out by default, `ACS_EXCLUDE`, Hahn's dropna, user 2026-12-07) and
+  `acs_income_missing` (counted apart). Run: notebook 34 §12 (2026-12-07): (i) 884 rows miss a covariate, all of them the income;
+  FSF + PRISM + ACS defaults keep (i) 105,253 of 108,500, (iii) 104,930 of 108,161. `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the
