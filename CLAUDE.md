@@ -104,7 +104,11 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   **`add_covariates(rows, fsf, prism, census, cpi)` (2026-12-07)** → (rows, steps): `add_fsf`, `add_prism`, `add_acs` with their default
   exclusions, then `in_base_dollars`; step table = rows / claims left after each join; raises if a row left misses a `FEMA.COVARIATES`
   value. Notebook 34 §14: (i) 108,500 → 105,253 rows (FSF −1,574, PRISM −1,129, ACS −544), (iii) 108,161 → 104,930.
-  `write_compiled`: to write. Test `tests/test_build.py`.
+  **Compiled files (2026-12-07):** `compiled(rows)` → table (`ZIPCODE` int + `COMPILED_NAMES` renames = Hahn's names first, then our
+  columns; exclusion flags dropped; no `CRS_SCORE` / `flood_risk_avg_score`; raises unless outcome > 0, covariates finite, log10 ones > 0,
+  one row per ZCTA × year × month × arm); `write_compiled(rows, path, meta)` → astropy Table HDF5 as Hahn's (`serialize_meta`, text read
+  back as text), refuses an existing file unless `overwrite`, returns (table, sha256); same table → same bytes. Run: notebook 34 §15 →
+  `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (105,253 / 104,930 rows; `build/README.md`, `SHA256SUMS`). Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the
@@ -149,6 +153,8 @@ part that touches the task). Headlines: training source = NFIP v3 (`raw-fema/Nfi
 (= Hahn's `floody.fsf.floodrisk_forecast.hdf5`, years 2022 / 2052; FSF v1.2, a different vintage, not used; user 2026-12-04); CRS class dated from the
 CRS lists + Status Book (`floody.crs`); zipcodes checked against the census block group (`floody.location`); raw sources in
 `$FLOODY_DATA/raw-<source>/` with `README.md` + `SHA256SUMS`; completed plan items (walk-through record, criteria, decisions): `docs/plan_archive.md`.
+- Our training files (2026-12-07): `build/floody.fema.v3.i.hdf5` (file i) and `.iii.hdf5` (file iii), built from v3 by `floody.build`
+  (README in `build/`); `FEMA()` still reads Hahn's file until `data.py` takes a path (Plan 7a.1).
 - Processed files (`floody.fema.compiled.hdf5`, `floody.prism.precip.hdf5`,
   `floody.cmip6.precip_forecast.hdf5`, `floody.fsf.floodrisk_forecast.hdf5`,
   `floody.acs_census.hdf5`, `tl_2022_us_zcta520/`) and trained flows are **not in the

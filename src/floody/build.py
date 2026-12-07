@@ -11,7 +11,7 @@ Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. S
    `add_prism` (PRISM rain of the month of loss, `raw-prism/prism_zcta_months.parquet`), `add_acs` (ACS release of the loss
    year, `read_acs`; income in 2024 dollars, `read_cpi`), then the losses in 2024 dollars (`in_base_dollars`, `paid`, `outcome`;
    nominal columns kept); `add_covariates` chains the four with their default exclusions and returns the step table;
-4. `write_compiled` (to write): the file read by `floody.data.FEMA`.
+4. `write_compiled`: the file read by `floody.data.FEMA` (table: `compiled`).
 
 Steps of `claims`, in order (each returns its count in the step table):
 1. window: date of loss inside `WINDOW` (2004-01-01 ... 2025-12-31; Hahn: from 2004, applied at the end);
@@ -64,6 +64,13 @@ ACS_EXCLUDE = ('acs_missing',)
 # census covariates (`acs.COVARIATES`) -> their names in the compiled file read by `floody.data.FEMA`
 ACS_NAMES = {'income': 'median_household_income', 'population': 'population', 'renter_fraction': 'renter_fraction',
              'educated_fraction': 'educated_fraction', 'white_fraction': 'white_fraction'}
+# compiled file (`write_compiled`): row columns -> names read by `floody.data.FEMA` (Hahn's `floody.fema.compiled.hdf5`); the other
+# row columns keep their names. Not written: Hahn's `CRS_SCORE` (his coding, 11 = not in CRS; ours is `cls_mean`, 10 = no discount)
+# and `flood_risk_avg_score` (not read)
+COMPILED_NAMES = {'year': 'YEAROFLOSS', 'month': 'MONTHOFLOSS', 'lon': 'longitude', 'lat': 'latitude', 'treated': 'CRS_TREAT',
+                  'outcome': 'paid_claim_per_policy', 'outcome_nominal': 'paid_claim_per_policy_nominal'}
+# exclusion flags of `add_covariates`: all False in its output, so not written
+COMPILED_DROP = FSF_EXCLUDE + PRISM_EXCLUDE + ACS_EXCLUDE + ('acs_income_missing',)
 # flags carried into the rows as the share of the row's claims that have them
 SHARES = ('gap', 'fully_recovered', 'negative_payment', 'community_unmapped', 'multi_unit')
 # v3 columns read by `claims` (Hahn's selection columns under their v3 names, plus ours)
@@ -309,6 +316,53 @@ def add_covariates(rows, fsf, prism, census, cpi):
     steps = pd.DataFrame(steps, columns=['after step', 'rows', 'claims'])
     steps['removed rows'] = (-steps['rows'].diff()).fillna(0).astype(int)
     return r, steps
+
+
+def compiled(rows):
+    ''' rows (from `add_covariates`) -> the table of the compiled file (DataFrame): `ZIPCODE` (int of the ZCTA) and the row columns
+    renamed by `COMPILED_NAMES`, first the columns `floody.data.FEMA` reads (Hahn's order), then the others; the exclusion flags
+    (`COMPILED_DROP`, all False) left out. Raises ValueError unless every row has what `FEMA.prepare` needs: an outcome > 0, all
+    `FEMA.COVARIATES` finite and those it takes the log10 of > 0, a boolean `CRS_TREAT`, one row per ZCTA x year x month x arm.
+    '''
+    from floody.data import FEMA
+    for flag in COMPILED_DROP:
+        if rows[flag].any():
+            raise ValueError(f'rows with {flag}: not the output of add_covariates')
+    t = rows.drop(columns=list(COMPILED_DROP)).rename(columns=COMPILED_NAMES)
+    t.insert(0, 'ZIPCODE', t['zcta'].astype(str).astype(np.int64))
+    t['CRS_TREAT'] = t['CRS_TREAT'].astype(bool)
+    t['acs_same_code'] = t['acs_same_code'].astype(bool)
+    y = t['paid_claim_per_policy'].to_numpy(np.float64)
+    if not (np.isfinite(y) & (y > 0)).all():
+        raise ValueError('outcome not finite and > 0 in every row')
+    x = t[FEMA.COVARIATES].to_numpy(np.float64)
+    if not np.isfinite(x).all():
+        raise ValueError('a covariate missing or infinite')
+    if not (t[FEMA.LOG10].to_numpy(np.float64) > 0).all():
+        raise ValueError(f'{FEMA.LOG10} not > 0 in every row')
+    if t.duplicated(['ZIPCODE', 'YEAROFLOSS', 'MONTHOFLOSS', 'CRS_TREAT']).any():
+        raise ValueError('rows repeated for a ZCTA x year x month x arm')
+    first = ['ZIPCODE', 'YEAROFLOSS', 'MONTHOFLOSS', 'longitude', 'latitude', 'CRS_TREAT', 'paid_claim_per_policy'] + FEMA.COVARIATES
+    return t[first + [c for c in t.columns if c not in first]].reset_index(drop=True)
+
+
+def write_compiled(rows, path, meta=None, overwrite=False):
+    ''' rows (from `add_covariates`) -> compiled file at `path` (astropy Table in HDF5, dataset `__astropy_table__`, as Hahn's
+    `floody.fema.compiled.hdf5`, so `Table.read` and `floody.data.FEMA` read it unchanged; with astropy's metadata, so text columns
+    read back as text); `meta` (dict) is stored with the table. Refuses an existing file unless `overwrite`.
+    -> (table written, sha256 of the file)
+    '''
+    import hashlib
+    from astropy.table import Table
+    if os.path.exists(path) and not overwrite:
+        raise FileExistsError(path)
+    t = compiled(rows)
+    cols = {c: (t[c].to_numpy(dtype=str) if pd.api.types.is_string_dtype(t[c]) else t[c].to_numpy()) for c in t.columns}
+    tab = Table(cols, meta=dict(meta or {}))
+    tab.write(path, path='__astropy_table__', serialize_meta=True, overwrite=overwrite)
+    with open(path, 'rb') as f:
+        sha = hashlib.sha256(f.read()).hexdigest()
+    return t, sha
 
 
 def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window=WINDOW,

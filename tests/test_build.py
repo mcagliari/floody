@@ -364,3 +364,61 @@ def test_add_covariates():
     assert r['flood_risk100'].iloc[0] == 5.0 and r['mean_monthly_rainfall'].iloc[0] == 100.0
     assert steps['rows'].tolist() == [4, 3, 2, 1] and steps['claims'].tolist() == [10, 8, 5, 1]
     assert steps['removed rows'].tolist() == [0, 1, 1, 1]
+
+
+def _covariated(n=10):
+    ''' `add_covariates` output for n complete rows (ZCTAs 00001 ... , loss 2011-08, both arms) '''
+    from floody.build import add_covariates
+    z = ['%05d' % (k + 1) for k in range(n)]
+    rows = pd.DataFrame({'zcta': pd.array(z, dtype='string'), 'year': [2011] * n, 'month': [8] * n,
+                         'treated': [k % 2 == 0 for k in range(n)], 'claims': [1] * n, 'policies': [1] * n,
+                         'paid': [1000.0 + k for k in range(n)], 'communities': pd.array(['010001;010002'] * n, dtype='string'),
+                         'cls_mean': [8.0 if k % 2 == 0 else 10.0 for k in range(n)], 'lat': [30.0] * n, 'lon': [-90.0] * n,
+                         'outcome': [1000.0 + k for k in range(n)]})
+    fsf = pd.DataFrame({'count_property': [10] * n, 'pct_fs_risk_2022_100': [5.0] * n}, index=pd.Index(z, name='zip5'))
+    prism = pd.DataFrame({'ppt_mm': [100.0] * n, 'frac': [1.0] * n},
+                         index=pd.MultiIndex.from_tuples([(k, 2011, 8) for k in z], names=['zcta', 'year', 'month']))
+    census = pd.DataFrame({'income': [50000.0] * n, 'population': [100.0] * n, 'renter_fraction': [0.1] * n,
+                           'educated_fraction': [0.3] * n, 'white_fraction': [0.5] * n, 'acs_match_share': [1.0] * n},
+                          index=pd.MultiIndex.from_tuples([(2013, k) for k in z], names=['release', 'zcta']))
+    census['acs_same_code'] = pd.array([True] * n, dtype='boolean')
+    cpi = pd.Series({2011: 100.0, 2013: 110.0, 2024: 150.0})
+    return add_covariates(rows, fsf, prism, census, cpi)[0]
+
+
+def test_compiled_columns_and_guards():
+    from floody.build import COMPILED_DROP, compiled
+    from floody.data import FEMA
+    r = _covariated()
+    t = compiled(r)
+    assert t.columns[:14].tolist() == ['ZIPCODE', 'YEAROFLOSS', 'MONTHOFLOSS', 'longitude', 'latitude', 'CRS_TREAT',
+                                       'paid_claim_per_policy'] + FEMA.COVARIATES
+    assert t['ZIPCODE'].tolist()[:2] == [1, 2] and t['zcta'].tolist()[:2] == ['00001', '00002']
+    assert t['paid_claim_per_policy'].iloc[0] == pytest.approx(1500.0) and t['paid_claim_per_policy_nominal'].iloc[0] == 1000.0
+    assert 'CRS_SCORE' not in t.columns and not set(COMPILED_DROP) & set(t.columns)
+    for bad in [r.assign(outcome=0.0), r.assign(population=0.0), r.assign(white_fraction=np.nan),
+                r.assign(acs_missing=True), pd.concat([r, r.iloc[:1]])]:
+        with pytest.raises(ValueError):
+            compiled(bad)
+
+
+def test_write_compiled_read_by_fema(tmp_path):
+    pytest.importorskip('h5py')
+    from astropy.table import Table
+    from floody.build import write_compiled
+    from floody.data import FEMA
+    r = _covariated()
+    path = str(tmp_path / 'c.hdf5')
+    t, sha = write_compiled(r, path, meta={'source': 'test'})
+    assert len(sha) == 64
+    back = Table.read(path)
+    assert back.colnames == t.columns.tolist() and len(back) == len(t)
+    assert back['zcta'][0] == '00001' and back['communities'][0] == '010001;010002'   # text read back as text
+    assert back.meta['source'] == 'test'
+    f = FEMA.__new__(FEMA)                         # the reader on our file, without its hard-coded path
+    f._data = back
+    parts = f.prepare(split_by='zipcode', val_fraction=0.2, test_fraction=0.2, seed=1)
+    n = sum(len(parts[s][a][0]) for s in parts for a in parts[s])
+    assert n == len(t)
+    with pytest.raises(FileExistsError):
+        write_compiled(r, path)

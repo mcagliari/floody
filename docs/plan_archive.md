@@ -591,3 +591,12 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
  paid 75.65 → 101.69 bn; median outcome 10,810 → 14,538. 9 rows per file exceed log10 outcome 6 in 2024 dollars (none as published;
  largest 1,614,913, a 2005 loss): outside `OUTCOME_RANGE` [−1, 6] → open item "Reconcile `outcome_range`". Remaining "nominal"
  mentions in the docs were already marked superseded; none left to change.
+
+## Item 7 a (`add_covariates`, `write_compiled`), done 2026-12-07 (moved verbatim, with the result)
+       a. **Next: `write_compiled`** (`add_covariates` done 2026-12-07: FSF, PRISM, ACS joins + `in_base_dollars` + step table, notebook 34 §14) (`ZIPCODE`
+          castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
+ Result: `build.add_covariates` (notebook 34 §14) and `build.compiled` / `write_compiled` (§15; tests incl. `FEMA.prepare` on a written
+ file). File names decided with the user 2026-12-07: `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` ("v3" marks the source and the
+ coding: `cls_mean`, 10 = no discount; no `CRS_SCORE`, no `flood_risk_avg_score`). Full run of notebook 34 from `FLOODY_DATA`
+ (2 min 41 s): every earlier output reproduced; (i) 105,253 rows, sha256 d94c2057…; (iii) 104,930 rows, sha256 28390024…;
+ `build/README.md` + `SHA256SUMS`. Release 2025 (5-year 2021–25) not in the API on 2026-12-07 (HTTP 404; workspace ref. [20]).

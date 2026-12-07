@@ -113,6 +113,9 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   **Losses in 2024 dollars (2026-12-07, `build.in_base_dollars`, notebook 34 §13):** (i) paid 75.65 → 101.69 bn, median outcome per row
   10,810 → 14,538. Largest outcome as published exactly 1,000,000 (5 rows); in 2024 dollars 9 rows exceed 10⁶ (max 1,614,913, a 2005
   loss), above the training prior's log10 upper bound 6.
+- **Our training files (2026-12-07):** `build/floody.fema.v3.i.hdf5` (105,253 rows) and `build/floody.fema.v3.iii.hdf5` (104,930), from
+  `floody.build` in workspace notebook 34 (full run, §15); columns, inputs and checksums: `build/README.md`. Control rows have class 10
+  (`cls_*`), not Hahn's 11; ACS 5-year 2021–25 not in the API on 2026-12-07 (rebuild once out).
   `floody.prism.precip.hdf5`: `ZIPCODE` + one point per zipcode (33,791, all FEMA zipcodes;
   ≈ ZCTA points, median 0.004° from the internal points, 6,654 > 0.01°) — **labels swapped
   in the file (from the raw PRISM CSV): `lat` holds longitudes, `long` latitudes**. Fixed on

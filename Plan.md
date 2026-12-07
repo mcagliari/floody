@@ -7,8 +7,7 @@ Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training so
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-12-07):** item 7 (build: `write_compiled`, then
-`data.py`), then "After the training file" (decide, read, train, predict); 6 (ACS vintage) and 5 (PRISM) feed its covariates (4); 8e when useful; 2 for comparison only; 1 done except b (on hold).
+**Order from here (2026-12-07):** item 7 (build files written; `data.py`, double-check of notebook 34, floody copy), then "After the training file" (decide, read, train, predict); 6 (ACS vintage) and 5 (PRISM) feed its covariates (4); 8e when useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2 b, on hold (user, 2026-11-30):** talk to Hahn (download on TACC); then email Pierce questions 2–3 only
        (workspace `docs/drafts/pierce_emails.md`: v20240915 vs v20220519, change ratio preserved, version to cite; fallback check
        only if unanswered, criterion first); email 1 (range requests) only if we go back to byte ranges. Extraction, checks and
@@ -44,7 +43,7 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        2026-12-07; `docs/data.md`, ACS): R-CPI-U-RS annual average (`raw-bls/`, `build.read_cpi`, notebook 34 §10g), base year 2024,
        losses by year of `dateOfLoss`, nominal coverage caps stated as a limitation (data unchanged). **Confirmed with Hahn (user,
        2026-12-07): release per loss year, as decided**; he used only the latest release to avoid the inflation adjustment.
-       Left: the release 2025 check below, before the build.
+       Left: release 2025, see item 7a.3 (not in the API on 2026-12-07).
        Done 2026-12-04/07 (record: `docs/plan_archive.md` § Item 6): API key, variable mapping **PASS** (workspace notebook 34 §10),
        `floody.acs`, release 2011 education from B15002 (**PASS**, §10d); all 14 releases 2011–2024 in `raw-acs/` (§10e); ZCTA
        conversion rule A (largest land overlap) **PASS** (§10f). Release 2025 (2021–25) not in the API on 2026-12-07: check again
@@ -53,8 +52,13 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        Done 2026-12-07: b. losses in 2024 dollars, `build.in_base_dollars` (notebook 34 §13; record: `docs/plan_archive.md` § Item 6 b).
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next: `write_compiled`** (`add_covariates` done 2026-12-07: FSF, PRISM, ACS joins + `in_base_dollars` + step table, notebook 34 §14) (`ZIPCODE`
-          castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
+       a. Done 2026-12-07: `add_covariates`, `write_compiled` → `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (notebook 34 §14–§15;
+          record: `docs/plan_archive.md` § Item 7 a). Next, in order:
+          1. Part 4 (`data.py`): `FEMA` takes the file's path (default Hahn's `floody.fema.compiled.hdf5`), so it reads ours.
+          2. Double-check notebook 34 with the user (user, 2026-12-07), then a copy in floody for reproducibility (user: the
+             notebook that builds the files lives with the code; place and scope, e.g. `bin/data/`, to agree).
+          3. ACS 5-year 2021–25: check the API again in the coming weeks (usually out in December; 404 on 2026-12-07); once out,
+             download (confirm first), add to `ACS_RELEASES`, rebuild (losses 2023–2025 move to it; new sha256 into `build/`).
        b. Multi-unit files (i)/(iii): still both; `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
           field list, read 2026-12-07; = `numberOfUnits` in all multi-unit claims, notebook 26 D; `docs/data.md`), so file (i) gives a loss
           per insured unit of the building; open for OpenFEMA (item 9): damaged units? Size (workspace notebook 26 D, Hahn's selection, zipcode × month rows): 17,348 claims (1.44%),
@@ -142,7 +146,7 @@ Check his repo first; ask only what it does not answer.
       wrap silently. Not hit today (largest `policies` 10,661; no row with policies < claims, `notebooks/out/34_rows_{i,iii}.parquet`).
       Fix: cast `policyCount` to int64 before the sum (one line; changes only the column type of the saved rows), with a test.
 
-## After the training file: decide, read, train, predict (gated on item 7a: `write_compiled`)
+## After the training file: decide, read, train, predict (files written 2026-12-07; gated on item 7a.1, `FEMA` reading them)
 
 ### 1. Decide first (they fix Y, T and X of the training file)
 - [ ] **Treatment definition** (decision for the user): built today = binary `treated` (class ≤ 9 on the date of loss, dated
