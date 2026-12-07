@@ -341,3 +341,26 @@ def test_in_base_dollars():
         in_base_dollars(rows.assign(year=[2011, 2012, 2013]), cpi, base=2012)
     with pytest.raises(ValueError):                                         # no CPI for the base year
         in_base_dollars(rows, cpi, base=2024)
+
+
+def test_add_covariates():
+    from floody.build import add_covariates
+    # 4 rows: 00001 complete; 00002 without FSF; 00003 without rain; 00004 without census
+    rows = pd.DataFrame({'zcta': ['00001', '00002', '00003', '00004'], 'year': [2011] * 4, 'month': [8] * 4,
+                         'treated': [True, False, False, True], 'claims': [1, 2, 3, 4], 'paid': [1000.0] * 4,
+                         'outcome': [500.0] * 4})
+    fsf = pd.DataFrame({'count_property': [10, 10, 10], 'pct_fs_risk_2022_100': [5.0, 6.0, 7.0]},
+                       index=pd.Index(['00001', '00003', '00004'], name='zip5'))
+    prism = pd.DataFrame({'ppt_mm': [100.0, 120.0], 'frac': [1.0, 1.0]},
+                         index=pd.MultiIndex.from_tuples([('00001', 2011, 8), ('00004', 2011, 8)], names=['zcta', 'year', 'month']))
+    census = pd.DataFrame({'income': [50000.0, 60000.0], 'population': [100.0, 200.0], 'renter_fraction': [0.1, 0.2],
+                           'educated_fraction': [0.3, 0.4], 'white_fraction': [0.5, 0.6], 'acs_match_share': [1.0, 1.0]},
+                          index=pd.MultiIndex.from_tuples([(2013, '00001'), (2013, '00002')], names=['release', 'zcta']))
+    census['acs_same_code'] = pd.array([True, True], dtype='boolean')
+    cpi = pd.Series({2011: 100.0, 2013: 110.0, 2024: 150.0})
+    r, steps = add_covariates(rows, fsf, prism, census, cpi)
+    assert r['zcta'].tolist() == ['00001']
+    assert r['paid'].iloc[0] == pytest.approx(1500.0) and r['median_household_income'].iloc[0] == pytest.approx(50000 * 150 / 110)
+    assert r['flood_risk100'].iloc[0] == 5.0 and r['mean_monthly_rainfall'].iloc[0] == 100.0
+    assert steps['rows'].tolist() == [4, 3, 2, 1] and steps['claims'].tolist() == [10, 8, 5, 1]
+    assert steps['removed rows'].tolist() == [0, 1, 1, 1]

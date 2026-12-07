@@ -9,8 +9,8 @@ Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. S
    cut, so rows can be rebuilt with another choice); multi-unit claims counted per unit (file i) or left out (file iii);
 3. covariates: `add_fsf` (First Street, `raw-fsf/Flood Risk Data.csv`, the only FSF file of the build, user 2026-12-04),
    `add_prism` (PRISM rain of the month of loss, `raw-prism/prism_zcta_months.parquet`), `add_acs` (ACS release of the loss
-   year, `read_acs`; income in 2024 dollars, `read_cpi`), chained by
-   `add_covariates` (to write); losses in 2024 dollars: `in_base_dollars` (`paid`, `outcome`; nominal columns kept);
+   year, `read_acs`; income in 2024 dollars, `read_cpi`), then the losses in 2024 dollars (`in_base_dollars`, `paid`, `outcome`;
+   nominal columns kept); `add_covariates` chains the four with their default exclusions and returns the step table;
 4. `write_compiled` (to write): the file read by `floody.data.FEMA`.
 
 Steps of `claims`, in order (each returns its count in the step table):
@@ -284,6 +284,31 @@ def add_prism(rows, prism, exclude=PRISM_EXCLUDE):
     for flag in exclude:
         out |= r[flag].to_numpy()
     return r[~out]
+
+
+def add_covariates(rows, fsf, prism, census, cpi):
+    ''' rows (from `rows`) -> (rows, steps): the joins of build steps 7-9 with their default exclusions, then the losses in 2024
+    dollars, in this order: `add_fsf` (`fsf` from `read_fsf`), `add_prism` (`prism` from `read_prism`), `add_acs` (`census` from
+    `read_acs`, `cpi` from `read_cpi`), `in_base_dollars`. The order changes only which step a removed row is counted in: each
+    exclusion looks at its own row.
+    `steps`: rows and claims left after each join, and rows removed by it.
+    Raises ValueError if a row left has a covariate of `floody.data.FEMA.COVARIATES` missing.
+    '''
+    from floody.data import FEMA
+    steps = [('rows', len(rows), int(rows['claims'].sum()))]
+    r = add_fsf(rows, fsf)
+    steps.append(('FSF: ZCTA in the file, with properties', len(r), int(r['claims'].sum())))
+    r = add_prism(r, prism)
+    steps.append(('PRISM: rain of the month of loss', len(r), int(r['claims'].sum())))
+    r = add_acs(r, census, cpi)
+    steps.append(('ACS: census covariates complete', len(r), int(r['claims'].sum())))
+    r = in_base_dollars(r, cpi)
+    missing = r[FEMA.COVARIATES].isna().any(axis=1)
+    if missing.any():
+        raise ValueError(f'{int(missing.sum())} rows with a covariate missing')
+    steps = pd.DataFrame(steps, columns=['after step', 'rows', 'claims'])
+    steps['removed rows'] = (-steps['rows'].diff()).fillna(0).astype(int)
+    return r, steps
 
 
 def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window=WINDOW,

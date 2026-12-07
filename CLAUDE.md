@@ -101,7 +101,10 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   FSF + PRISM + ACS defaults keep (i) 105,253 of 108,500, (iii) 104,930 of 108,161. **Losses in 2024 dollars (2026-12-07):**
   `in_base_dollars(rows, cpi)` → `paid`, `outcome` × I(2024)/I(year of loss), `paid_nominal`, `outcome_nominal` kept (raises on a second
   call); notebook 34 §13: 9 rows per file then exceed log10 outcome 6 (`OUTCOME_RANGE` upper bound; Plan, reconcile `outcome_range`).
-  `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
+  **`add_covariates(rows, fsf, prism, census, cpi)` (2026-12-07)** → (rows, steps): `add_fsf`, `add_prism`, `add_acs` with their default
+  exclusions, then `in_base_dollars`; step table = rows / claims left after each join; raises if a row left misses a `FEMA.COVARIATES`
+  value. Notebook 34 §14: (i) 108,500 → 105,253 rows (FSF −1,574, PRISM −1,129, ACS −544), (iii) 108,161 → 104,930.
+  `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the

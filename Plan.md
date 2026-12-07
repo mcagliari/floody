@@ -7,7 +7,7 @@ Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training so
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-12-04):** item 7 (build: check vs Hahn → `add_covariates` → `write_compiled`, then
+**Order from here (2026-12-07):** item 7 (build: `write_compiled`, then
 `data.py`); 6 (ACS vintage) and 5 (PRISM) feed its covariates (4); 8e when useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2 b, on hold (user, 2026-11-30):** talk to Hahn (download on TACC); then email Pierce questions 2–3 only
        (workspace `docs/drafts/pierce_emails.md`: v20240915 vs v20220519, change ratio preserved, version to cite; fallback check
@@ -30,7 +30,7 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        Dec 2012 (394 zipcodes); 2,294 zipcodes never agree (boundaries?). Creation dates (§3g, 2026-12-07): REFUTED by Dec 2012
        (created 2015-09-08 like 135 agreeing months); Apr–Sep 2002 re-released 2026-10-29 (`an81/r2608`), the only months after
        2024-09-11. Open, not pursued: cause of Dec 2012; the 2,294 never-agreeing zipcodes (criterion first if taken up).
-       Join done 2026-12-07: `build.add_prism` (notebook 34 §11), chained by `add_covariates` with ACS. Forecast inputs done 2026-12-07:
+       Join done 2026-12-07: `build.add_prism` (notebook 34 §11), chained by `add_covariates` (§14). Forecast inputs done 2026-12-07:
        `raw-loca2/forecast_inputs_zcta.parquet` (notebook 24 §4; Restructuring, forecast covariate). Left:
        a. Offered, not asked: Part 2 (old vs new covariate) restricted to the training rows (what the model receives).
 6. [ ] **ACS vintage. Decided (user, 2026-12-04): per loss year, the ACS 5-year release whose centre year is nearest to the loss
@@ -53,7 +53,7 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        Done 2026-12-07: b. losses in 2024 dollars, `build.in_base_dollars` (notebook 34 §13; record: `docs/plan_archive.md` § Item 6 b).
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next: `add_covariates`** (FSF, PRISM, ACS joins and `in_base_dollars` done 2026-12-07, notebook 34 §9e/§11–§13), `write_compiled` (`ZIPCODE`
+       a. **Next: `write_compiled`** (`add_covariates` done 2026-12-07: FSF, PRISM, ACS joins + `in_base_dollars` + step table, notebook 34 §14) (`ZIPCODE`
           castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
        b. Multi-unit files (i)/(iii): still both; `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
           field list, read 2026-12-07; = `numberOfUnits` in all multi-unit claims, notebook 26 D; `docs/data.md`), so file (i) gives a loss
@@ -111,6 +111,13 @@ Check his repo first; ask only what it does not answer.
       strong hurricanes; workspace ref. [6]); statistical downscaling (LOCA2 or NEX) cannot add what
       the GCM lacks. State it as a limitation of the forecast covariate (projected change in
       hurricane-driven extremes = least reliable part).
+
+- [ ] **Uniform scaling of the wet months** (decided 2026-12-07, workspace notebook 24 §5): "average" (p50) and "worst" (p90) take the
+      same climate factor R (change of the 30-year mean of the yearly wettest month), i.e. the forecast assumes the distribution of wet
+      months scales uniformly by 2052. The models' own p90 / p50 changes differ from R's by a few % (p90 +1–3% in most cities, up to
+      ≈ +6% Los Angeles; p50 −1–3%), not separable from 30-year chance (±3–5% per city × SSP), and noisier than R (one run: p90 10–30%,
+      mean 6–20%). State: a mild stretching of the wet tail (a few %) is possible and not resolved; small next to R itself (3–10%) and
+      to the PRISM baseline's uncertainty (p90 ±12–26%).
 
 - [ ] **Data availability**: claims = OpenFEMA NFIP snapshot (Aug 2020, from Hahn; the current v3
       dataset is public, ref. [8]); FSF v1.2 not open access (ref. [10]); PRISM free with citation
