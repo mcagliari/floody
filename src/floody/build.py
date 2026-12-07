@@ -137,6 +137,33 @@ def read_prism(path=None):
     return out
 
 
+def read_cpi(path=None):
+    ''' BLS R-CPI-U-RS, all items, `raw-bls/r-cpi-u-rs-allitems.xlsx` in FLOODY_DATA (or the file `path`; workspace
+    `docs/references.md` [23]; index of ACS income and of the losses, user 2026-12-07) -> annual averages (the sheet's `AVG`
+    column, as published) as a Series indexed by year. The layout is found by its labels (header row starting with `YEAR`, one
+    `AVG` column); rows without a year or without an average (title block, notes, the base year 1977) are skipped.
+    '''
+    from floody.data import data_dir
+    path = path or os.path.join(data_dir(), 'raw-bls', 'r-cpi-u-rs-allitems.xlsx')
+    s = pd.read_excel(path, header=None)
+    head = s.index[s.iloc[:, 0].astype(str).str.strip() == 'YEAR']
+    if len(head) != 1:
+        raise ValueError('CPI file: expected one header row starting with YEAR, found %d' % len(head))
+    labels = s.loc[head[0]].astype(str).str.strip()
+    if (labels == 'AVG').sum() != 1:
+        raise ValueError('CPI file: expected one AVG column')
+    body = s.loc[head[0] + 1:]
+    year = pd.to_numeric(body.iloc[:, 0], errors='coerce')
+    avg = pd.to_numeric(body[labels.index[labels == 'AVG'][0]], errors='coerce')
+    keep = year.notna() & avg.notna()
+    if (year[keep] % 1 != 0).any():
+        raise ValueError('CPI file: non-integer year')
+    out = pd.Series(avg[keep].to_numpy(np.float64), index=pd.Index(year[keep].astype(np.int64).to_numpy(), name='year'), name='cpi')
+    if not out.index.is_unique:
+        raise ValueError('CPI file: years repeated')
+    return out
+
+
 def add_prism(rows, prism, exclude=PRISM_EXCLUDE):
     ''' rows (from `rows`) + PRISM rain of the row's ZCTA in the row's year and month (`prism` from `read_prism`):
     - `mean_monthly_rainfall`: the month's rain in mm, mean over the ZCTA (Hahn's name and quantity: rain of the month of loss,

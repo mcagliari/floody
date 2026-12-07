@@ -45,7 +45,10 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   policy, i.e. loss severity *given* a claim, not per policy in force. **`policyCount` = insured units of the policy** (OpenFEMA field
   list, read 2026-12-07, workspace ref. [8]): "Insured units in an active status"; an RCBAP (condominium master policy) is one contract
   insuring many units. So for a multi-unit claim, paid / `policyCount` = loss per *insured* unit of the building, not per unit that
-  claimed or was damaged; no v3 field gives the damaged units. `primaryResidence`
+  claimed or was damaged; no v3 field gives the damaged units. In the data (workspace notebook 26 D, 2026-12-07, Hahn's selection 2004–2025):
+  `policyCount` = `numberOfUnits` in **all 17,348 multi-unit claims** (all condominium codes A / H / L) → their `policyCount` is the whole
+  building's unit count. Single-unit claims: `numberOfUnits` = 0 in 76,812 (almost all code N), > 1 in 36,181 (25,138 N, 3,309 A, 3,357 L,
+  4,376 U; not looked into). Multi-unit claims are concentrated in 2022 (2,918) and 2024 (5,077). `primaryResidence`
   (0.667) and the CRS column look averaged over the claims → non-integer CRS values
   (7.5% of rows) = claims from communities of different class mixed in one row
   (inference). The aggregation code is `noah/nb/0` (cell 5 flag class ≤ 9; cells 15–22 group and `aggregate(np.mean)`), replayed
@@ -88,8 +91,19 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   (one 2010 ZCTA > 50%), 0.6% G4. Check release 2020 converted vs 2021, scaled by the 2019→2020 change: PASS (Q ≤ 1.41 in G2/G3).
   Population changes more from release 2020 to 2021 than from 2019 to 2020 even on unchanged ZCTAs (median 2.6% vs 1.1%; cause not
   checked).
-  **Inflation (user with Hahn, 2026-12-07):** ACS income and losses both adjusted; replaces "income nominal" below. Index, base year
-  and loss date to agree (Plan item 6).
+  **Inflation (user with Hahn, 2026-12-07):** ACS income and losses both adjusted; replaces "income nominal" below. Agreed (user,
+  2026-12-07): index **R-CPI-U-RS** (BLS, all items, annual average = the file's `AVG` column as published; Census's index for ACS
+  income, workspace ref. [22]; file `raw-bls/r-cpi-u-rs-allitems.xlsx`, ref. [23]; read by `build.read_cpi`), **base year 2024**
+  (release 2020–24 needs no adjustment, nor do forecast inputs taken from it); income × I(2024) / I(release's last year), losses ×
+  I(2024) / I(year of `dateOfLoss`) (v3 has only `mostRecentPaymentDate`, the last payment, not used). A consumer price index: the
+  adjusted outcome means "what the money would buy in 2024", not "the damage repaired at 2024 prices" (a construction cost index
+  would be another decision). Not used: the Census "Annual Index Value…" file (ref. [24]) = CPS ASEC series, C-CPI-U from 2000.
+  File layout (notebook 34 §10g): Dec 1977 = 100; monthly + `AVG` 1978–2025; one decimal up to 2018 (`AVG` within 0.05 of the
+  month mean), three from 2019 (`AVG` = month mean); Oct 2025 missing (`-`, lapse in appropriations), the 2025 `AVG` (474.994)
+  matches October filled with the geometric mean of Sep and Nov (474.991), not the 11-month mean (474.682). Factor to 2024: 1.670
+  (2004) … 1.215 (2020), 1.072 (2022), 0.974 (2025). **Nominal coverage caps** (user, 2026-12-07: limitation, data unchanged):
+  NFIP limits are nominal (residential $250k building / $100k contents, from memory, source not yet checked), so in 2024 dollars
+  the cap falls over the window and early losses can exceed it after adjustment; no `at_cap` flag for now.
   **Decisions (user, 2026-12-04, Plan item 6):** census per loss year from the 5-year release whose centre year is nearest
   (2004–2008 → 2007–11, 2023–2025 → 2020–24); income nominal (**superseded 2026-12-07**: income and losses inflation-adjusted, above).
   Releases in `raw-acs/` (README + SHA256SUMS). Hahn's answer on his single release: see "Release per loss year confirmed" above.

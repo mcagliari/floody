@@ -40,8 +40,9 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        the 5-year releases 2011 (2007–11) … 2024 (2020–24), requested per state for 2011–2019, nationally from 2020; data requests need
        an API key. Releases up to 2020 use the **2010** ZCTAs (ref. [13]; 2011–2019: 33,120 ZCTAs each, the 2010 count, notebook 34 §10e) → moved onto 2020 ZCTAs with
        `raw-census/tab20_zcta510_zcta520_natl.txt`. **Inflation (user with Hahn, 2026-12-07; replaces "income nominal" of 2026-12-04):
-       ACS income and the losses are both adjusted for inflation** (Hahn used only the latest release to avoid it). To agree: index
-       (proposed R-CPI-U-RS, Census's index for ACS income, ref. [22]), base year (proposed 2024), loss year vs payment date. **Confirmed with Hahn (user,
+       ACS income and the losses are both adjusted for inflation** (Hahn used only the latest release to avoid it). Agreed (user,
+       2026-12-07; `docs/data.md`, ACS): R-CPI-U-RS annual average (`raw-bls/`, `build.read_cpi`, notebook 34 §10g), base year 2024,
+       losses by year of `dateOfLoss`, nominal coverage caps stated as a limitation (data unchanged). **Confirmed with Hahn (user,
        2026-12-07): release per loss year, as decided**; he used only the latest release to avoid the inflation adjustment.
        Next, in order:
        Done 2026-12-04/07 (record: `docs/plan_archive.md` § Item 6): API key, variable mapping **PASS** (workspace notebook 34 §10),
@@ -51,6 +52,8 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        a. `build.add_acs`: release per loss year (centre year nearest; release = loss year + 2, within 2011–2024), releases
           2011–2020 moved to 2020 ZCTAs by rule A (`acs.zcta_match` / `acs.to_2020`, §10f PASS) with `acs_match_share`, same-code
           and the release per row; income inflation-adjusted (see above); missing income → row dropped, as Hahn's income-0 rows.
+       b. Losses in 2024 dollars (`paid`, `outcome` × I(2024) / I(row year)), nominal columns kept; then the remaining "nominal"
+          mentions (docs, build scheme).
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
        a. **Next: ACS (item 6, in progress: ZCTA conversion → `add_acs`)**; PRISM join done (`add_prism`, 2026-12-07); then `add_covariates`, `write_compiled` (`ZIPCODE`
@@ -98,6 +101,9 @@ Check his repo first; ask only what it does not answer.
    credit file today (ref. [19]). Needed only if treatment goes beyond the class (activity mix within a class).
 
 ## Paper: limitations to state
+- [ ] **Nominal NFIP coverage caps** (user, 2026-12-07): losses are in 2024 dollars but the caps are nominal (unchanged since
+      1994, source to cite), so the real cap falls over 2004–2025; early large losses are less censored than late ones.
+
 - [ ] **Unpaid claims**: the outcome is the loss given that something was paid (20.5% of 2004–2025 v3 claims unpaid, 3.5% of all
       because below the deductible); CRS can change which claims are paid, so part of its effect is not seen. Possible later
       extension (Hahn): add the deductible back or use the total reported damage.

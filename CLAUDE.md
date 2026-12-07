@@ -89,7 +89,9 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   (`raw-prism/prism_zcta_months.parquet`, index zcta × year × month), `add_prism(rows, prism)` → + `mean_monthly_rainfall` (rain of the
   month of loss, mm, area-weighted ZCTA mean; Hahn's name and quantity), `prism_frac`, flag `prism_missing` (left out by default,
   `PRISM_EXCLUDE`, as Hahn drops rows without rain; default agreed by the user 2026-12-07): notebook 34 §11, (i) 1,246 rows without rain, all
-  outside the grid (PR, HI, AK, VI, GU, AS); FSF + PRISM defaults keep (i) 105,797 of 108,500, (iii) 105,474 of 108,161. `add_covariates`,
+  outside the grid (PR, HI, AK, VI, GU, AS); FSF + PRISM defaults keep (i) 105,797 of 108,500, (iii) 105,474 of 108,161. **CPI
+  (2026-12-07):** `read_cpi` (`raw-bls/r-cpi-u-rs-allitems.xlsx`, BLS R-CPI-U-RS, the `AVG` column → Series by year, 1978–2025; layout
+  found by its labels), the index of the inflation adjustment (base 2024; notebook 34 §10g). `add_acs`, `add_covariates`,
   `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through

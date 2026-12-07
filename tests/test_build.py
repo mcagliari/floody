@@ -218,6 +218,32 @@ def test_read_and_add_prism(tmp_path):
         read_prism(str(dup))
 
 
+def test_read_cpi(tmp_path):
+    from floody.build import read_cpi
+    months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUNE', 'JULY', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+    blank = [None] * 13
+    sheet = [['Consumer Price Index Retroactive Series (R-CPI-U-RS)'] + blank, ['December 1977=100'] + blank,
+             ['YEAR'] + months + ['AVG'],
+             [1977] + [None] * 11 + [100, None],                                  # base year: December only, no average
+             [2024] + [460.0] * 12 + [462.511167],
+             [2025] + [470.0] * 9 + ['-'] + [478.0] * 2 + [474.994083],          # a missing month, average as published
+             [None] * 14, ['Note: the Oct 2025 data values are not available.'] + blank]
+    f = tmp_path / 'cpi.xlsx'
+    pd.DataFrame(sheet).to_excel(f, header=False, index=False)
+    cpi = read_cpi(str(f))
+    assert cpi.index.tolist() == [2024, 2025]                                    # title, base year and note rows skipped
+    assert cpi.loc[2024] == 462.511167 and cpi.loc[2025] == 474.994083         # the AVG column, not a mean of the months
+    assert cpi.index.dtype == np.int64
+    dup = tmp_path / 'dup.xlsx'
+    pd.DataFrame(sheet + [sheet[4]]).to_excel(dup, header=False, index=False)
+    with pytest.raises(ValueError):
+        read_cpi(str(dup))
+    nohead = tmp_path / 'nohead.xlsx'
+    pd.DataFrame([r for r in sheet if r[0] != 'YEAR']).to_excel(nohead, header=False, index=False)
+    with pytest.raises(ValueError):
+        read_cpi(str(nohead))
+
+
 def test_rows_default_by_arm():
     from floody.build import rows
     r, _ = rows(_claims(), _points())
