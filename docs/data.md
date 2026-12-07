@@ -160,7 +160,7 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
     **"worst" = p90, the user's choice (2026-12-03), not a pass of the rule.** "Average" then checked as p50 (§6, pre-registered): 52.8% (49.5–56.4%) below → TYPICAL → **"average" = p50, "worst" = p90** of
     the 30 yearly wettest months (1991–2020), replacing W. 2052 change (notebook 24 §3, pre-registered, 2026-12-04): **one ratio per model, of the mean of the
     yearly wettest months, for both p50 and p90** — a percentile's own ratio is noise-dominated (q = within-model run SD / between-model SD
-    ≥ 1.00 for p90 in all 21 city × SSP cases). The mean's q is 0.94–1.80 too: the 21-model spread is mostly 30-year chance (inference). `fema.compiled` rain = raw `MEAN` The mean's ratio is also the less noisy one (§3.1): within-model run SD of p90 / of the mean ≥ 1.3 in 20 of 21
+    ≥ 1.00 for p90 in all 21 city × SSP cases). The mean's q is 0.94–1.80 too: the 21-model spread is mostly 30-year chance (inference). The mean's ratio is also the less noisy one (§3.1): within-model run SD of p90 / of the mean ≥ 1.3 in 20 of 21
     cases (1.18–1.97); one run's chance difference ≈ ±6–20% (mean), ±10–30% (p90), larger than the central changes (−3% … +9%). **Combination over models (user, 2026-12-04): one ratio per zipcode and SSP = ratio of the multi-model means** (each model weighs equally, runs averaged first), so one "average" and one "worst" per SSP, no band over models; the denominator is LOCA2's own 1991–2020, not PRISM (LOCA2 / PRISM 0.89–0.97 would read as a drying). **Forecast inputs per ZCTA (2026-12-07, workspace notebook 24 §4):**
     `raw-loca2/forecast_inputs_zcta.parquet` (611 city ZCTAs × 3 SSPs; LOCA2 area-weighted over each ZCTA's 1/16° cells, 2–6 cells per ZCTA
     by city median; 11 coastal ZCTAs partly over sea cells). R median per city and SSP 0.96–1.10; ZCTAs of a city within ±0.04. LOCA2 / PRISM
@@ -174,7 +174,7 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
     the national p99 of loss-month rain (586 mm) → NOT SUPPORTED by the agreed rule there only; the window max (× R_max, or × the
     largest model ratio) is outside in Houston, New Orleans, Miami. **Decided (user, 2026-12-07): A stays** (R for p50 and p90; uniform
     scaling stated as a limitation); New Orleans "worst" kept, flagged `rain_extrapolated` (g < 1%).
-    (zipcode mean of 1/24° cells) exactly; `floody.prism.precip.hdf5` (used by `get_X` and the maps) is a different file, 90.5% of rows within 10%.
+    Hahn's `fema.compiled` rain = raw `MEAN` (zipcode mean of 1/24° cells) exactly; `floody.prism.precip.hdf5` (used by `get_X` and the maps) is a different file, 90.5% of rows within 10%.
   - Holes in the city maps: zipcodes not in `CityZipcodes` (hard-coded by Hahn). All 611 listed zipcodes have PRISM, FSF, ACS,
     income > 0. 23 zipcodes lie in enclosed holes: 16 lack FSF and/or ACS or have income 0, none lacks PRISM, 7 have everything and
     are just not listed (77081, 77091, 77507, 77547, 33966, 33967, 11412), 3 of those 7 also have training rows.

@@ -8,7 +8,7 @@ Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training so
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
 **Order from here (2026-12-07):** item 7 (build: `write_compiled`, then
-`data.py`); 6 (ACS vintage) and 5 (PRISM) feed its covariates (4); 8e when useful; 2 for comparison only; 1 done except b (on hold).
+`data.py`), then "After the training file" (decide, read, train, predict); 6 (ACS vintage) and 5 (PRISM) feed its covariates (4); 8e when useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2 b, on hold (user, 2026-11-30):** talk to Hahn (download on TACC); then email Pierce questions 2–3 only
        (workspace `docs/drafts/pierce_emails.md`: v20240915 vs v20220519, change ratio preserved, version to cite; fallback check
        only if unanswered, criterion first); email 1 (range requests) only if we go back to byte ranges. Extraction, checks and
@@ -31,7 +31,7 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        (created 2015-09-08 like 135 agreeing months); Apr–Sep 2002 re-released 2026-10-29 (`an81/r2608`), the only months after
        2024-09-11. Open, not pursued: cause of Dec 2012; the 2,294 never-agreeing zipcodes (criterion first if taken up).
        Join done 2026-12-07: `build.add_prism` (notebook 34 §11), chained by `add_covariates` (§14). Forecast inputs done 2026-12-07:
-       `raw-loca2/forecast_inputs_zcta.parquet` (notebook 24 §4; Restructuring, forecast covariate). Left:
+       `raw-loca2/forecast_inputs_zcta.parquet` (notebook 24 §4; "After the training file" §4, forecast covariate). Left:
        a. Offered, not asked: Part 2 (old vs new covariate) restricted to the training rows (what the model receives).
 6. [ ] **ACS vintage. Decided (user, 2026-12-04): per loss year, the ACS 5-year release whose centre year is nearest to the loss
        year** ("C-centred + nearest": loss 2009–2022 → the release centred on it; 2004–2008 → 2007–11, i.e. census 0–7 years after
@@ -142,18 +142,9 @@ Check his repo first; ask only what it does not answer.
       wrap silently. Not hit today (largest `policies` 10,661; no row with policies < claims, `notebooks/out/34_rows_{i,iii}.parquet`).
       Fix: cast `policyCount` to int64 before the sum (one line; changes only the column type of the saved rows), with a test.
 
-## Restructuring (gated on workspace step 3)
-- [ ] Move the remaining callers of `FEMA.prepare_train_test` to `FEMA.prepare`, then
-      remove it: `bin/causalflow/{causalflow,validate_flow,validate_support}.ipynb`,
-      `doc/nb/support.ipynb` (Hahn's, Della paths). Studies are now journal files
-      (`causalflow.study`); Hahn's SQLite studies hold old-sbi pickles anyway.
-- [ ] `bin/causalflow/validate_flow.ipynb`: `_validate` now needs `outcome_range` and
-      returns `(alpha, ecp)` correctly (workspace Plan §3a); update the calls. Its old
-      plots were reflected about the diagonal (swapped TARP outputs).
-- [ ] CRS-specific subdirectory: choose its location (package submodule vs. project
-      folder with notebooks), give it its own CLAUDE.md / Plan.md.
-- [ ] `flood_loss` / `flood_saving`: stop reloading flows on every call; take model
-      paths as arguments.
+## After the training file: decide, read, train, predict (gated on item 7a: `write_compiled`)
+
+### 1. Decide first (they fix Y, T and X of the training file)
 - [ ] **Treatment definition** (decision for the user): built today = binary `treated` (class ≤ 9 on the date of loss, dated
       history), rows per arm (2026-12-04); alternatives: class as continuous treatment (scenario C), Cano's "in CRS" (class 10 included; entry
       dates known). History of the question: `docs/plan_archive.md`.
@@ -165,6 +156,19 @@ Check his repo first; ask only what it does not answer.
       §13): in 2024 dollars 9 rows per file exceed log10 6 (max 1,614,913 = 6.21; none as published, max exactly 1,000,000); smallest
       2.66 (log10 0.42). Decide the bound (raise the upper one, or treat these rows); what sbi does with training values outside
       the prior's box is not checked.
+
+### 2. Read: the compiled file into `FEMA.prepare` (item 7a, part 4 `data.py`)
+- [ ] Move the remaining callers of `FEMA.prepare_train_test` to `FEMA.prepare`, then
+      remove it: `bin/causalflow/{causalflow,validate_flow,validate_support}.ipynb`,
+      `doc/nb/support.ipynb` (Hahn's, Della paths). Studies are now journal files
+      (`causalflow.study`); Hahn's SQLite studies hold old-sbi pickles anyway.
+
+### 3. Train and validate (split grouping: workspace Plan 3b; launcher on LS6: workspace Plan 3c)
+- [ ] `bin/causalflow/validate_flow.ipynb`: `_validate` now needs `outcome_range` and
+      returns `(alpha, ecp)` correctly (workspace Plan §3a); update the calls. Its old
+      plots were reflected about the diagonal (swapped TARP outputs).
+
+### 4. Predict: forecast inputs, losses and savings per city (also Known bugs: `flood_saving` support, city predictions, `CityZipcodes`)
 - [ ] Modelling question: **how the forecast precipitation covariate is built**
       (`get_X`, `data.py:219-247`; notebook 03 §2c–2d, 2026-11-19). Points to decide:
       - **Decided** (record: `docs/plan_archive.md`): question = loss per claimed policy if a flood with claims happens around
@@ -197,3 +201,9 @@ Check his repo first; ask only what it does not answer.
       - Rebuild note: if any input comes as a flux (kg m⁻² s⁻¹), convert with the real
         days per month of the model's calendar (the old `× 30·86400`: Feb +7.1%, 31-day
         months −3.2%).
+- [ ] `flood_loss` / `flood_saving`: stop reloading flows on every call; take model
+      paths as arguments.
+
+### Any time
+- [ ] CRS-specific subdirectory: choose its location (package submodule vs. project
+      folder with notebooks), give it its own CLAUDE.md / Plan.md.
