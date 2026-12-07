@@ -323,3 +323,21 @@ def test_add_acs():
         add_acs(rows, _census(), cpi, base=2024)
     with pytest.raises(ValueError):                                         # releases not consecutive
         add_acs(rows, _census().drop(2012, level='release'), cpi, base=2013)
+
+
+def test_in_base_dollars():
+    from floody.build import in_base_dollars
+    cpi = pd.Series({2010: 100.0, 2012: 120.0, 2013: 125.0}, name='cpi')
+    rows = pd.DataFrame({'year': [2010, 2012, 2013], 'paid': [1000.0, 600.0, 50.0], 'outcome': [500.0, 600.0, 25.0]},
+                        index=[7, 3, 5])
+    r = in_base_dollars(rows, cpi, base=2012)
+    assert r['paid'].tolist() == pytest.approx([1200.0, 600.0, 48.0])      # × cpi[2012] / cpi[year]
+    assert r['outcome'].tolist() == pytest.approx([600.0, 600.0, 24.0])
+    assert r['paid_nominal'].tolist() == [1000.0, 600.0, 50.0] and r['outcome_nominal'].tolist() == [500.0, 600.0, 25.0]
+    assert r.index.tolist() == [7, 3, 5] and 'paid_nominal' not in rows.columns   # order kept, input not changed
+    with pytest.raises(ValueError):                                         # already converted
+        in_base_dollars(r, cpi, base=2012)
+    with pytest.raises(ValueError):                                         # no CPI for 2011
+        in_base_dollars(rows.assign(year=[2011, 2012, 2013]), cpi, base=2012)
+    with pytest.raises(ValueError):                                         # no CPI for the base year
+        in_base_dollars(rows, cpi, base=2024)

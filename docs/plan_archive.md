@@ -582,3 +582,12 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
  `add_acs` (tests in `tests/test_build.py`). File (i): 884 rows (242 treated, 6,201 claims) miss a covariate, all of them the
  median income; release 2011 holds losses 2004–2009, 2024 holds 2022–2025; rows on releases ≤ 2020: same code 99.0%,
  `acs_match_share` median 0.972, 470 rows ≤ 0.5. FSF + PRISM + ACS defaults keep (i) 105,253 of 108,500 rows, (iii) 104,930 of 108,161.
+
+## Item 6 (ACS) b (losses in 2024 dollars), done 2026-12-07 (moved verbatim, with the result)
+       b. Losses in 2024 dollars (`paid`, `outcome` × I(2024) / I(row year)), nominal columns kept; then the remaining "nominal"
+          mentions (docs, build scheme).
+ Result (workspace notebook 34 §13, descriptive): `build.in_base_dollars(rows, cpi)` (`paid`, `outcome` × I(2024) / I(year);
+ `paid_nominal`, `outcome_nominal` kept; raises on a second call or a year without CPI; test in `tests/test_build.py`). File (i):
+ paid 75.65 → 101.69 bn; median outcome 10,810 → 14,538. 9 rows per file exceed log10 outcome 6 in 2024 dollars (none as published;
+ largest 1,614,913, a 2005 loss): outside `OUTCOME_RANGE` [−1, 6] → open item "Reconcile `outcome_range`". Remaining "nominal"
+ mentions in the docs were already marked superseded; none left to change.

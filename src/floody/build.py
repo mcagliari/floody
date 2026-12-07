@@ -10,7 +10,7 @@ Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. S
 3. covariates: `add_fsf` (First Street, `raw-fsf/Flood Risk Data.csv`, the only FSF file of the build, user 2026-12-04),
    `add_prism` (PRISM rain of the month of loss, `raw-prism/prism_zcta_months.parquet`), `add_acs` (ACS release of the loss
    year, `read_acs`; income in 2024 dollars, `read_cpi`), chained by
-   `add_covariates` (to write);
+   `add_covariates` (to write); losses in 2024 dollars: `in_base_dollars` (`paid`, `outcome`; nominal columns kept);
 4. `write_compiled` (to write): the file read by `floody.data.FEMA`.
 
 Steps of `claims`, in order (each returns its count in the step table):
@@ -204,6 +204,26 @@ def read_acs(path=None, releases=ACS_RELEASES):
     out = pd.concat(parts, names=['release', 'zcta'])
     out['acs_same_code'] = out['acs_same_code'].astype('boolean')
     return out
+
+
+def in_base_dollars(rows, cpi, base=CPI_BASE):
+    ''' rows (from `rows`) with the losses in `base`-year dollars (user with Hahn 2026-12-07; R-CPI-U-RS annual average, `read_cpi`):
+    `paid` and `outcome` × cpi[base] / cpi[year], the row's year = year of `dateOfLoss` (all claims of a row share it);
+    `paid_nominal`, `outcome_nominal` = as paid. NFIP coverage caps stay nominal (limitation, `docs/data.md`).
+    Raises ValueError if the CPI lacks a row's year or `base`, or if the rows were already converted (`paid_nominal` present).
+    '''
+    if 'paid_nominal' in rows.columns:
+        raise ValueError('rows already in base-year dollars')
+    years = rows['year'].astype(np.int64).to_numpy()
+    missing_cpi = sorted(set(years.tolist() + [base]) - set(cpi.index))
+    if missing_cpi:
+        raise ValueError('no CPI for the years %s' % missing_cpi)
+    factor = cpi[base] / cpi.reindex(years).to_numpy()
+    r = rows.copy()
+    for c in ('paid', 'outcome'):
+        r[c + '_nominal'] = r[c]
+        r[c] = r[c].to_numpy() * factor
+    return r
 
 
 def add_acs(rows, census, cpi, exclude=ACS_EXCLUDE, base=CPI_BASE):

@@ -98,7 +98,10 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   (× I(2024)/I(release)), `acs_income_nominal`, the four other covariates under `floody.data.FEMA` names, `acs_match_share`,
   `acs_same_code`, flags `acs_missing` (any covariate missing; left out by default, `ACS_EXCLUDE`, Hahn's dropna, user 2026-12-07) and
   `acs_income_missing` (counted apart). Run: notebook 34 §12 (2026-12-07): (i) 884 rows miss a covariate, all of them the income;
-  FSF + PRISM + ACS defaults keep (i) 105,253 of 108,500, (iii) 104,930 of 108,161. `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
+  FSF + PRISM + ACS defaults keep (i) 105,253 of 108,500, (iii) 104,930 of 108,161. **Losses in 2024 dollars (2026-12-07):**
+  `in_base_dollars(rows, cpi)` → `paid`, `outcome` × I(2024)/I(year of loss), `paid_nominal`, `outcome_nominal` kept (raises on a second
+  call); notebook 34 §13: 9 rows per file then exceed log10 outcome 6 (`OUTCOME_RANGE` upper bound; Plan, reconcile `outcome_range`).
+  `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the

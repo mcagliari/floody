@@ -110,6 +110,9 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   **Join on the rows (2026-12-07, `build.add_acs`, workspace notebook 34 §12):** release = loss year + 2 clipped to 2011–2024; rows with
   any census covariate missing left out (user 2026-12-07, Hahn's dropna): (i) 884 rows / 6,201 claims, every one of them without median
   income (94 without any value for their ZCTA in their release). Rows on releases ≤ 2020: same code 99.0%, `acs_match_share` median 0.972.
+  **Losses in 2024 dollars (2026-12-07, `build.in_base_dollars`, notebook 34 §13):** (i) paid 75.65 → 101.69 bn, median outcome per row
+  10,810 → 14,538. Largest outcome as published exactly 1,000,000 (5 rows); in 2024 dollars 9 rows exceed 10⁶ (max 1,614,913, a 2005
+  loss), above the training prior's log10 upper bound 6.
   `floody.prism.precip.hdf5`: `ZIPCODE` + one point per zipcode (33,791, all FEMA zipcodes;
   ≈ ZCTA points, median 0.004° from the internal points, 6,654 > 0.01°) — **labels swapped
   in the file (from the raw PRISM CSV): `lat` holds longitudes, `long` latitudes**. Fixed on

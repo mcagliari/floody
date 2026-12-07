@@ -44,17 +44,16 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        2026-12-07; `docs/data.md`, ACS): R-CPI-U-RS annual average (`raw-bls/`, `build.read_cpi`, notebook 34 §10g), base year 2024,
        losses by year of `dateOfLoss`, nominal coverage caps stated as a limitation (data unchanged). **Confirmed with Hahn (user,
        2026-12-07): release per loss year, as decided**; he used only the latest release to avoid the inflation adjustment.
-       Next, in order:
+       Left: the release 2025 check below, before the build.
        Done 2026-12-04/07 (record: `docs/plan_archive.md` § Item 6): API key, variable mapping **PASS** (workspace notebook 34 §10),
        `floody.acs`, release 2011 education from B15002 (**PASS**, §10d); all 14 releases 2011–2024 in `raw-acs/` (§10e); ZCTA
        conversion rule A (largest land overlap) **PASS** (§10f). Release 2025 (2021–25) not in the API on 2026-12-07: check again
        before the build.
        Done 2026-12-07: a. `build.read_acs` / `add_acs` (notebook 34 §12; record: `docs/plan_archive.md` § Item 6 a (`add_acs`)).
-       b. Losses in 2024 dollars (`paid`, `outcome` × I(2024) / I(row year)), nominal columns kept; then the remaining "nominal"
-          mentions (docs, build scheme).
+       Done 2026-12-07: b. losses in 2024 dollars, `build.in_base_dollars` (notebook 34 §13; record: `docs/plan_archive.md` § Item 6 b).
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next: ACS (item 6b: losses in 2024 dollars; `add_acs` done 2026-12-07, notebook 34 §12)**; PRISM join done (`add_prism`, 2026-12-07); then `add_covariates`, `write_compiled` (`ZIPCODE`
+       a. **Next: `add_covariates`** (FSF, PRISM, ACS joins and `in_base_dollars` done 2026-12-07, notebook 34 §9e/§11–§13), `write_compiled` (`ZIPCODE`
           castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
        b. Multi-unit files (i)/(iii): still both; `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
           field list, read 2026-12-07; = `numberOfUnits` in all multi-unit claims, notebook 26 D; `docs/data.md`), so file (i) gives a loss
@@ -155,7 +154,10 @@ Check his repo first; ask only what it does not answer.
       (static FSF 2022 per zipcode) — choose and document. `risk100` labels checked
       (notebook 05: nesting and future > current hold); the avg score differs from Cano's
       (see Data).
-- [ ] Reconcile `outcome_range` (`[-1, 6]` vs `[0, 6]` in log10 claims).
+- [ ] Reconcile `outcome_range` (`[-1, 6]` vs `[0, 6]` in log10 claims). **Before training on the new build** (2026-12-07, notebook 34
+      §13): in 2024 dollars 9 rows per file exceed log10 6 (max 1,614,913 = 6.21; none as published, max exactly 1,000,000); smallest
+      2.66 (log10 0.42). Decide the bound (raise the upper one, or treat these rows); what sbi does with training values outside
+      the prior's box is not checked.
 - [ ] Modelling question: **how the forecast precipitation covariate is built**
       (`get_X`, `data.py:219-247`; notebook 03 §2c–2d, 2026-11-19). Points to decide:
       - **Decided** (record: `docs/plan_archive.md`): question = loss per claimed policy if a flood with claims happens around
