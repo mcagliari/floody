@@ -79,12 +79,12 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
           leads on the 2005 contents advances if Hahn wants more (bulletins W-05040/W-05041, WYO Edit Specifications).
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
-9. [ ] **Email OpenFEMA** (agreed with Hahn, 2026-12-07) to confirm our readings of the v3 claim fields (recoveries / net, net = 0,
-       negative payments, CWOP codes, multi-unit, `crsClassCode`, location fields): draft list workspace `docs/drafts/openfema_questions.md`;
-       contact and wording with the user. Answers may revisit the net > 0 cut and `negative_payment`.
 8. [ ] **CRS class per claim**: done and used by `build.claims` (record: `docs/plan_archive.md` § Item 8). Open only:
        (e) optional county check (claim's `countyCode` vs the community's county in the Status Book; communities can span
        counties), criterion first.
+9. [ ] **Email OpenFEMA** (agreed with Hahn, 2026-12-07) to confirm our readings of the v3 claim fields (recoveries / net, net = 0,
+       negative payments, CWOP codes, multi-unit, `crsClassCode`, location fields): draft list workspace `docs/drafts/openfema_questions.md`;
+       contact and wording with the user. Answers may revisit the net > 0 cut and `negative_payment`.
 
 ## Open questions for Hahn
 Check his repo first; ask only what it does not answer.

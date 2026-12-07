@@ -161,7 +161,9 @@ CRS lists + Status Book (`floody.crs`); zipcodes checked against the census bloc
   repo**. Data directory = environment variable **`FLOODY_DATA`** (`data.data_dir()`,
   2026-11-20; error if unset); locally the workspace `data/floody/`. Flow/support paths
   in `floody.py` are still hard-coded to Della (Plan: take model paths as arguments).
-- Outcome Y: `paid_claim_per_policy`, trained in **log10**.
+- Outcome Y: `paid_claim_per_policy`, trained in **log10**; paid (building + contents), not net (user, 2026-12-07). `policyCount` = units
+  *insured* (a condominium master policy counts all units of the building, = `numberOfUnits`), so for multi-unit claims Y is a loss
+  per insured unit, not per damaged unit (`docs/data.md`; files (i) / (iii)).
 - Covariates X (order matters, 7 dims): `mean_monthly_rainfall`, `flood_risk100`,
   `median_household_income` (**log10**), `population` (**log10**), `renter_fraction`,
   `educated_fraction`, `white_fraction`. log10 applied inside `FEMA.prepare`; the old
