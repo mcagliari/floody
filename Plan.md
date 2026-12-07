@@ -57,8 +57,11 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
           castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
        b. **Net > 0 decided (user with Hahn, 2026-12-07):** add net building + contents > 0 to the selection (`build.claims` step 2, so
           net < 0 goes too; reasons as in the user's emails to Hahn of 2026-12-02/03; −11,491 claims on Hahn's selection, notebook 32 §8).
-          To do: cut + test, rerun notebook 34 (counts after the cut), update workspace `docs/drafts/build_scheme.md` (row 2, open points).
-          Still open: outcome = net instead of paid; multi-unit files (i)/(iii). Details: `docs/plan_archive.md` § Item 7.
+          To do (next session, user 2026-12-07): cut + test, rerun notebook 34 (counts after the cut), update workspace
+          `docs/drafts/build_scheme.md` (row 2, open points). **Outcome stays paid** (building + contents), not net (user, 2026-12-07).
+          Multi-unit files (i)/(iii): still both; `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
+          field list, read 2026-12-07; `docs/data.md`), so file (i) gives a loss per insured unit; open for OpenFEMA (item 9): damaged units? Size (workspace notebook 26 D, Hahn's selection, zipcode × month rows): 17,348 claims (1.44%),
+          27.9% of units, 5.6% of money; 2,305 of 107,594 rows (2.14%) hold one, 336 only such claims. Details: `docs/plan_archive.md` § Item 7.
        c. **Deferred second analysis** (planned, not started): outcome = recorded building damage, with the code-01 claims, without
           2019. Before it: (a) a placeholder rule (damage = 1 dollar) instead of "damage > 0", criterion agreed again; (b) what
           replacement-cost claims mean for a damage outcome; (c) unpaid claims and deductibles differ by arm.
@@ -100,7 +103,7 @@ Check his repo first; ask only what it does not answer.
 ## Paper: limitations to state
 - [ ] **Unpaid claims**: the outcome is the loss given that something was paid (20.5% of 2004–2025 v3 claims unpaid, 3.5% of all
       because below the deductible); CRS can change which claims are paid, so part of its effect is not seen. Possible later
-      extension (Hahn): add the deductible back or use the total reported damage. Also: payments not adjusted for inflation (Hahn: conservative).
+      extension (Hahn): add the deductible back or use the total reported damage.
 
 - [ ] **Hurricanes / tropical cyclones** drive the worst floods in Miami, Cape Coral, Houston and
       New Orleans, and are what matters most for a flood study. CMIP6 models fall short of the most

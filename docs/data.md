@@ -42,7 +42,10 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   `bin/data/fema_compiled.ipynb`): an aggregate of NFIP claim records (OpenFEMA field
   names) per (zipcode, year, month); `amountPaidOnTotalClaim_per_policy` =
   `amountPaidOnTotalClaim` / `policyCount` (checked on the 3 rows) = payout per claimed
-  policy, i.e. loss severity *given* a claim, not per policy in force. `primaryResidence`
+  policy, i.e. loss severity *given* a claim, not per policy in force. **`policyCount` = insured units of the policy** (OpenFEMA field
+  list, read 2026-12-07, workspace ref. [8]): "Insured units in an active status"; an RCBAP (condominium master policy) is one contract
+  insuring many units. So for a multi-unit claim, paid / `policyCount` = loss per *insured* unit of the building, not per unit that
+  claimed or was damaged; no v3 field gives the damaged units. `primaryResidence`
   (0.667) and the CRS column look averaged over the claims → non-integer CRS values
   (7.5% of rows) = claims from communities of different class mixed in one row
   (inference). The aggregation code is `noah/nb/0` (cell 5 flag class ≤ 9; cells 15–22 group and `aggregate(np.mean)`), replayed
@@ -88,8 +91,8 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   **Inflation (user with Hahn, 2026-12-07):** ACS income and losses both adjusted; replaces "income nominal" below. Index, base year
   and loss date to agree (Plan item 6).
   **Decisions (user, 2026-12-04, Plan item 6):** census per loss year from the 5-year release whose centre year is nearest
-  (2004–2008 → 2007–11, 2023–2025 → 2020–24); income nominal, as published (consistent with the nominal losses). Releases in
-  `raw-acs/` (README + SHA256SUMS). Hahn asked (via the user) why he used only 2008–12, 2012–16, 2016–20 and then 2016–20 for all.
+  (2004–2008 → 2007–11, 2023–2025 → 2020–24); income nominal (**superseded 2026-12-07**: income and losses inflation-adjusted, above).
+  Releases in `raw-acs/` (README + SHA256SUMS). Hahn's answer on his single release: see "Release per loss year confirmed" above.
   `floody.prism.precip.hdf5`: `ZIPCODE` + one point per zipcode (33,791, all FEMA zipcodes;
   ≈ ZCTA points, median 0.004° from the internal points, 6,654 > 0.01°) — **labels swapped
   in the file (from the raw PRISM CSV): `lat` holds longitudes, `long` latitudes**. Fixed on
@@ -217,14 +220,14 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   - **Hahn's pipeline** = workspace `noah/` (`changhoonhahn/noah`, read-only): `bin/make_catalog.py::fema_catalog`
     (raw claims → `fema.trimed.csv`: CRS missing → 11; `abs()` of building/contents payments — negative =
     uncashed re-issued checks per FEMA; total paid = building + contents, ICC excluded (Hahn: ICC is the cost of reducing
-    future losses, not a loss); no inflation adjustment (Hahn: conservative); window from 2004 (Hahn: ACS unreliable before); keep state present,
+    future losses, not a loss); no inflation adjustment (Hahn: conservative; our build adjusts, user with Hahn 2026-12-07); window from 2004 (Hahn: ACS unreliable before); keep state present,
     paid > 0, coverage > 0 → outcome = loss per *paid* claim; removes 22.7% of claims as unpaid) → `nb/0`
     (drop missing/odd zipcodes; zipcode × year × month rows; `crs_treat` = mean over claims of class ≤ 9;
     lat/lon = mean of claim coordinates; payouts and `policyCount` summed) → `nb/1` (FSF "Climate Risk
     Statistics" v1.2 zip file → `avg_risk_score_all`, `pct_fs_risk_*`; rows without FSF dropped) → `nb/2`
     (three ACS Social Explorer exports; rows need all three) → `nb/3` (PRISM zipcode × month `MEAN`, 1990–2020;
     10.7% of rows dropped) → `nb/4` (years > 2003; **every period takes the ACS 2016–20 ("2018.") columns**, in every commit since
-    d0b15cf; whether intended is not known: probably a bug (inference), asked to Hahn by the user 2026-12-04). Output = our `zipcode.fema.fsf.acs.rainfall.csv` (v1; v2 adds `white_fraction`, not in the repo).
+    d0b15cf; **intended** (Hahn, answered 2026-12-07: the latest release for all years avoids an inflation adjustment)). Output = our `zipcode.fema.fsf.acs.rainfall.csv` (v1; v2 adds `white_fraction`, not in the repo).
   - **Snapshot** `raw-fema/fema.csv`: 2,478,927 claims, `asOfDate` ≈ 2020-08-23 (no claims after Aug 2020).
     Reproduced exactly (workspace notebook 07): `fema_catalog` → 1,916,033 rows = `fema.trimed.csv` (all 42
     columns), nb0 → 213,680 rows. CRS class missing for 36.7% of claims. Lat/lon rounded to 0.1°;
