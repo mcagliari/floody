@@ -72,6 +72,21 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   2,150 more: no median income in the ACS (API −666666666), stored as income **0** (his `census.ipynb` income mask did not drop
   them); his nb4 drops income-0 rows, so none is in the training rows. The other 407 ZCTAs of the export (no population 25+) are
   dropped by both. Missing incomes per release: 2,556 (2016–20), 923 (2007–11).
+  **Education in release 2011 (2026-12-07, notebook 34 §10d):** no B15003 before release 2012; B15002 (by sex, _015–018 + _032–035
+  over _001) gives the same population 25+ and bachelor's-or-more counts as B15003 in every ZCTA of release 2012 (PASS). The
+  education question changed in 2008 (ACS Subject Definitions, workspace ref. [21]), so release 2011 has one old-question year
+  (2007); the four degree boxes exist in both versions.
+  **Releases 2011–2024 downloaded (2026-12-07, notebook 34 §10e, `raw-acs/`):** 33,120 ZCTAs per release up to 2019 (2010 ZCTAs),
+  33,774 / 33,772 from 2021 (2020 ZCTAs); ZCTAs without median income grow from 923 (2011) to 3,225 (2024). Same variable labels in
+  every release; income in dollars of the release's last year. Release 2025 not yet in the API. Release per loss year confirmed with
+  Hahn (user, 2026-12-07); he had used only the latest release to avoid an inflation adjustment.
+  **2010 → 2020 ZCTAs (2026-12-07, notebook 34 §10f):** the relationship file has land areas only. Rule A (largest land overlap):
+  of the 79,952 rows 2004–2018 (file (i)) 12.2% sit on unchanged ZCTAs (G1, same code ≥ 99% both ways), 62.8% G2 (90–99%), 24.5% G3
+  (one 2010 ZCTA > 50%), 0.6% G4. Check release 2020 converted vs 2021, scaled by the 2019→2020 change: PASS (Q ≤ 1.41 in G2/G3).
+  Population changes more from release 2020 to 2021 than from 2019 to 2020 even on unchanged ZCTAs (median 2.6% vs 1.1%; cause not
+  checked).
+  **Inflation (user with Hahn, 2026-12-07):** ACS income and losses both adjusted; replaces "income nominal" below. Index, base year
+  and loss date to agree (Plan item 6).
   **Decisions (user, 2026-12-04, Plan item 6):** census per loss year from the 5-year release whose centre year is nearest
   (2004–2008 → 2007–11, 2023–2025 → 2020–24); income nominal, as published (consistent with the nominal losses). Releases in
   `raw-acs/` (README + SHA256SUMS). Hahn asked (via the user) why he used only 2008–12, 2012–16, 2016–20 and then 2016–20 for all.
@@ -123,7 +138,13 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
     the 30 yearly wettest months (1991–2020), replacing W. 2052 change (notebook 24 §3, pre-registered, 2026-12-04): **one ratio per model, of the mean of the
     yearly wettest months, for both p50 and p90** — a percentile's own ratio is noise-dominated (q = within-model run SD / between-model SD
     ≥ 1.00 for p90 in all 21 city × SSP cases). The mean's q is 0.94–1.80 too: the 21-model spread is mostly 30-year chance (inference). `fema.compiled` rain = raw `MEAN` The mean's ratio is also the less noisy one (§3.1): within-model run SD of p90 / of the mean ≥ 1.3 in 20 of 21
-    cases (1.18–1.97); one run's chance difference ≈ ±6–20% (mean), ±10–30% (p90), larger than the central changes (−3% … +9%). **Combination over models (user, 2026-12-04): one ratio per zipcode and SSP = ratio of the multi-model means** (each model weighs equally, runs averaged first), so one "average" and one "worst" per SSP, no band over models; the denominator is LOCA2's own 1991–2020, not PRISM (LOCA2 / PRISM 0.89–0.97 would read as a drying).
+    cases (1.18–1.97); one run's chance difference ≈ ±6–20% (mean), ±10–30% (p90), larger than the central changes (−3% … +9%). **Combination over models (user, 2026-12-04): one ratio per zipcode and SSP = ratio of the multi-model means** (each model weighs equally, runs averaged first), so one "average" and one "worst" per SSP, no band over models; the denominator is LOCA2's own 1991–2020, not PRISM (LOCA2 / PRISM 0.89–0.97 would read as a drying). **Forecast inputs per ZCTA (2026-12-07, workspace notebook 24 §4):**
+    `raw-loca2/forecast_inputs_zcta.parquet` (611 city ZCTAs × 3 SSPs; LOCA2 area-weighted over each ZCTA's 1/16° cells, 2–6 cells per ZCTA
+    by city median; 11 coastal ZCTAs partly over sea cells). R median per city and SSP 0.96–1.10; ZCTAs of a city within ±0.04. LOCA2 / PRISM
+    of the 1991–2020 mean wettest month (area-weighted both): 0.82–0.84 New Orleans, Houston; 0.92–0.96 Miami, Cape Coral, Chicago;
+    1.00–1.01 Los Angeles, New York. Sampling uncertainty of the PRISM baseline (notebook 24 §4f, bootstrap over the 30 years, same years
+    for a city's ZCTAs, descriptive): 95% interval half-width, median ZCTA, p50 9–28%, p90 12–26% of the estimate (Los Angeles largest),
+    vs |R − 1| 3–10%.
     (zipcode mean of 1/24° cells) exactly; `floody.prism.precip.hdf5` (used by `get_X` and the maps) is a different file, 90.5% of rows within 10%.
   - Holes in the city maps: zipcodes not in `CityZipcodes` (hard-coded by Hahn). All 611 listed zipcodes have PRISM, FSF, ACS,
     income > 0. 23 zipcodes lie in enclosed holes: 16 lack FSF and/or ACS or have income 0, none lacks PRISM, 7 have everything and
@@ -189,7 +210,9 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   (`raw-fema/rainfall_PRISM.zipcode_year_month.csv`, 27,428 zipcodes × 372 months): raster zonal statistics, plain mean of the cells
   whose centre is inside (`AREA` = whole cells, `SUM / MEAN` = count), boundaries unknown (27,265 of his codes are 2020 ZCTAs, 9,544 with
   our cell count). His rule on our files (§3, criteria verbatim there): Part 1 FAIL, 74.37% of rows within 0.001 mm; per zipcode 811
-  agree ≥ 99%, 5,975 in all months but Apr–Sep 2002, 394 also not Dec 2012, 2,294 ≤ 10%, 70 in 10–50% (§3e, §3f AMBIGUOUS). Part 2
+  agree ≥ 99%, 5,975 in all months but Apr–Sep 2002, 394 also not Dec 2012, 2,294 ≤ 10%, 70 in 10–50% (§3e, §3f AMBIGUOUS). Creation
+  dates (§3g, REFUTED 2026-12-07): Apr–Sep 2002 re-released by PRISM 2026-10-29 (`an81/r2608`; the only 1990–2020 months created
+  after 2024-09-11); Dec 2012 not re-released (2015-09-08, as 135 agreeing months): its cause is open. Part 2
   (descriptive): our area-weighted vs his `MEAN`, median |rel. diff.| 0–2% by cells per ZCTA, p90 2.5–5.8% (16% above 50 cells).
   - **Hahn's pipeline** = workspace `noah/` (`changhoonhahn/noah`, read-only): `bin/make_catalog.py::fema_catalog`
     (raw claims → `fema.trimed.csv`: CRS missing → 11; `abs()` of building/contents payments — negative =
@@ -200,8 +223,8 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
     lat/lon = mean of claim coordinates; payouts and `policyCount` summed) → `nb/1` (FSF "Climate Risk
     Statistics" v1.2 zip file → `avg_risk_score_all`, `pct_fs_risk_*`; rows without FSF dropped) → `nb/2`
     (three ACS Social Explorer exports; rows need all three) → `nb/3` (PRISM zipcode × month `MEAN`, 1990–2020;
-    10.7% of rows dropped) → `nb/4` (years > 2003; **bug: every period takes the ACS 2016–20 ("2018.")
-    columns**). Output = our `zipcode.fema.fsf.acs.rainfall.csv` (v1; v2 adds `white_fraction`, not in the repo).
+    10.7% of rows dropped) → `nb/4` (years > 2003; **every period takes the ACS 2016–20 ("2018.") columns**, in every commit since
+    d0b15cf; whether intended is not known: probably a bug (inference), asked to Hahn by the user 2026-12-04). Output = our `zipcode.fema.fsf.acs.rainfall.csv` (v1; v2 adds `white_fraction`, not in the repo).
   - **Snapshot** `raw-fema/fema.csv`: 2,478,927 claims, `asOfDate` ≈ 2020-08-23 (no claims after Aug 2020).
     Reproduced exactly (workspace notebook 07): `fema_catalog` → 1,916,033 rows = `fema.trimed.csv` (all 42
     columns), nb0 → 213,680 rows. CRS class missing for 36.7% of claims. Lat/lon rounded to 0.1°;

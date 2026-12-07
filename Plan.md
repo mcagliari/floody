@@ -27,36 +27,38 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        baseline both from this file (today: two different files of Hahn's, notebook 31).
        Check against Hahn's 1990–2020 file (§3, criteria verbatim there; facts: `docs/data.md`, PRISM): Part 1 FAIL (74.37%); §3e
        AMBIGUOUS; §3f AMBIGUOUS (93.81%). Reading (inference): our reading code is right; data equal except Apr–Sep 2002 and
-       Dec 2012 (394 zipcodes); 2,294 zipcodes never agree (boundaries?). Next, in order:
-       a. **Creation dates** of 1990–2020 months (`prism_months.csv`): are Apr–Sep 2002 and Dec 2012 newer than the months that
-          agree (re-released after Hahn's download)? Criterion first. Optional: the 2,294 never-agreeing zipcodes, criterion first.
-       b. LOCA2 R(SSP) per ZCTA with `grid.cell_weights` on the city cells (`grid.edges_from_centres` of the 1/16° centres; city
-          boxes = ZCTA polygons + 0.25°, so they cover), runs averaged only after the wettest-month step (notebook 24), then the
-          forecast inputs (rule (a) under Restructuring).
-       c. PRISM join in `build.add_covariates` (item 7) from `prism_zcta_months.parquet` (rain of the month of loss).
-       d. Offered, not asked: Part 2 (old vs new covariate) restricted to the training rows (what the model receives).
+       Dec 2012 (394 zipcodes); 2,294 zipcodes never agree (boundaries?). Creation dates (§3g, 2026-12-07): REFUTED by Dec 2012
+       (created 2015-09-08 like 135 agreeing months); Apr–Sep 2002 re-released 2026-10-29 (`an81/r2608`), the only months after
+       2024-09-11. Open, not pursued: cause of Dec 2012; the 2,294 never-agreeing zipcodes (criterion first if taken up).
+       Join done 2026-12-07: `build.add_prism` (notebook 34 §11), chained by `add_covariates` with ACS. Forecast inputs done 2026-12-07:
+       `raw-loca2/forecast_inputs_zcta.parquet` (notebook 24 §4; Restructuring, forecast covariate). Left:
+       a. Offered, not asked: Part 2 (old vs new covariate) restricted to the training rows (what the model receives).
 6. [ ] **ACS vintage. Decided (user, 2026-12-04): per loss year, the ACS 5-year release whose centre year is nearest to the loss
        year** ("C-centred + nearest": loss 2009–2022 → the release centred on it; 2004–2008 → 2007–11, i.e. census 0–7 years after
        the loss; 2023–2025 → 2020–24, or 2021–25 once published). Each row records its release, so a sensitivity check (drop
        2004–2008, or Census 2000 SF3 for them) stays possible, criterion first. Facts (workspace ref. [20]): Census API offers ZCTAs for
        the 5-year releases 2011 (2007–11) … 2024 (2020–24), requested per state for 2011–2019, nationally from 2020; data requests need
-       an API key. Releases up to 2020 use the **2010** ZCTAs (ref. [13]; 2011–2019 inferred, to check) → moved onto 2020 ZCTAs with
-       `raw-census/tab20_zcta510_zcta520_natl.txt`. **Income nominal, as published** (user, 2026-12-04: consistent with the
-       nominal FEMA losses; nominal income then partly carries the price level, i.e. the year). Hahn: asked (user) why only three
-       releases (2008–12, 2012–16, 2016–20) and why nb4 then uses 2016–20 for all; adapt if there is a reason. Next, in order:
-       Done 2026-12-04 (record: `docs/plan_archive.md` § Item 6): API key, variable mapping **PASS** (workspace notebook 34 §10),
-       `floody.acs`, release 2020 in `raw-acs/`. One request per release (`in=state:*` works before 2020).
-       a. Mapping of the 2011 release (2007–11): education from B15002 (by sex; B15003 starts 2012); labels first, then a check
-          (criterion first; e.g. 2012 release computed both ways).
-       b. Download the other 13 releases → `raw-acs/` (README line + SHA256SUMS in the same step), notebook 34 §10.
-       c. 2010→2020 ZCTA conversion of the releases up to 2020 (rule agreed first; `raw-census/tab20_zcta510_zcta520_natl.txt`);
-          then `build.add_acs` (release per loss year; missing income → row dropped, as Hahn's income-0 rows).
+       an API key. Releases up to 2020 use the **2010** ZCTAs (ref. [13]; 2011–2019: 33,120 ZCTAs each, the 2010 count, notebook 34 §10e) → moved onto 2020 ZCTAs with
+       `raw-census/tab20_zcta510_zcta520_natl.txt`. **Inflation (user with Hahn, 2026-12-07; replaces "income nominal" of 2026-12-04):
+       ACS income and the losses are both adjusted for inflation** (Hahn used only the latest release to avoid it). To agree: index
+       (proposed R-CPI-U-RS, Census's index for ACS income, ref. [22]), base year (proposed 2024), loss year vs payment date. **Confirmed with Hahn (user,
+       2026-12-07): release per loss year, as decided**; he used only the latest release to avoid the inflation adjustment.
+       Next, in order:
+       Done 2026-12-04/07 (record: `docs/plan_archive.md` § Item 6): API key, variable mapping **PASS** (workspace notebook 34 §10),
+       `floody.acs`, release 2011 education from B15002 (**PASS**, §10d); all 14 releases 2011–2024 in `raw-acs/` (§10e); ZCTA
+       conversion rule A (largest land overlap) **PASS** (§10f). Release 2025 (2021–25) not in the API on 2026-12-07: check again
+       before the build.
+       a. `build.add_acs`: release per loss year (centre year nearest; release = loss year + 2, within 2011–2024), releases
+          2011–2020 moved to 2020 ZCTAs by rule A (`acs.zcta_match` / `acs.to_2020`, §10f PASS) with `acs_match_share`, same-code
+          and the release per row; income inflation-adjusted (see above); missing income → row dropped, as Hahn's income-0 rows.
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
-       a. **Next: ACS (item 6, in progress: 2011 mapping → downloads → ZCTA conversion → `add_acs`)**; then PRISM (item 5), `add_covariates`, `write_compiled` (`ZIPCODE`
+       a. **Next: ACS (item 6, in progress: ZCTA conversion → `add_acs`)**; PRISM join done (`add_prism`, 2026-12-07); then `add_covariates`, `write_compiled` (`ZIPCODE`
           castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
-       b. **Waiting for Hahn (user):** net = 0 claims (user leans to a net > 0 cut in `build.claims` step 2, with net < 0 going too;
-          Hahn's alternative: closed-without-payment code rule; open with it: outcome = net instead of paid); multi-unit files (i)/(iii). Details: `docs/plan_archive.md` § Item 7.
+       b. **Net > 0 decided (user with Hahn, 2026-12-07):** add net building + contents > 0 to the selection (`build.claims` step 2, so
+          net < 0 goes too; reasons as in the user's emails to Hahn of 2026-12-02/03; −11,491 claims on Hahn's selection, notebook 32 §8).
+          To do: cut + test, rerun notebook 34 (counts after the cut), update workspace `docs/drafts/build_scheme.md` (row 2, open points).
+          Still open: outcome = net instead of paid; multi-unit files (i)/(iii). Details: `docs/plan_archive.md` § Item 7.
        c. **Deferred second analysis** (planned, not started): outcome = recorded building damage, with the code-01 claims, without
           2019. Before it: (a) a placeholder rule (damage = 1 dollar) instead of "damage > 0", criterion agreed again; (b) what
           replacement-cost claims mean for a damage outcome; (c) unpaid claims and deductibles differ by arm.
@@ -64,6 +66,9 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
           leads on the 2005 contents advances if Hahn wants more (bulletins W-05040/W-05041, WYO Edit Specifications).
    [ ] **Single data-prep function** in floody (workspace Plan §4): Hahn's exact behaviour as a "reproduce"
        mode, fixes as options. Hahn's claim selection is now `floody.nfip` (2026-11-24; notebooks 08/10/11 call it).
+9. [ ] **Email OpenFEMA** (agreed with Hahn, 2026-12-07) to confirm our readings of the v3 claim fields (recoveries / net, net = 0,
+       negative payments, CWOP codes, multi-unit, `crsClassCode`, location fields): draft list workspace `docs/drafts/openfema_questions.md`;
+       contact and wording with the user. Answers may revisit the net > 0 cut and `negative_payment`.
 8. [ ] **CRS class per claim**: done and used by `build.claims` (record: `docs/plan_archive.md` § Item 8). Open only:
        (e) optional county check (claim's `countyCode` vs the community's county in the Status Book; communities can span
        counties), criterion first.
@@ -75,8 +80,8 @@ Check his repo first; ask only what it does not answer.
    it differs from FSF v1.2, which nb1 joined (different property data, workspace notebook 34 §9c): which one he meant to use, and why two;
    do the 1,068 zipcodes with `count_property` = 0 (all values 0) mean missing (38 of his final rows, 12 zipcodes, sit on them).
 2. From reading `noah`: why `abs()` of negative payments (FEMA: uncashed, re-issued checks); was
-   CRS missing → 11 (= control) intended; was the census vintage in nb4 meant to be per period (code
-   uses 2016–20 for all years; asked by the user 2026-12-04, also why only the releases 2008–12, 2012–16, 2016–20); the raw NFIP file's download date; how the PRISM zipcode CSV and the
+   CRS missing → 11 (= control) intended; (census vintage in nb4: **answered 2026-12-07**, the latest release for all years
+   was chosen to avoid an inflation adjustment; now release per loss year + inflation, item 6); the raw NFIP file's download date; how the PRISM zipcode CSV and the
    v2 `white_fraction` were made.
 3. `prism_zipcode_20240911.csv`: source/tool, swapped `lat`/`long`, centroids or ZCTA
    internal points.
@@ -118,11 +123,14 @@ Check his repo first; ask only what it does not answer.
 ## Known bugs (found by reading the code; not yet reproduced)
 - [ ] `flood_saving` loads `support.control` for **both** `support_control` and
       `support_treated` (`src/floody/floody.py`) → treated support is never checked.
-- [ ] Recompute city predictions — gated on retrained flows and the LOCA2 inputs.
+- [ ] Recompute city predictions — gated on retrained flows (LOCA2 inputs ready 2026-12-07, `raw-loca2/forecast_inputs_zcta.parquet`).
       Hahn's `v0`/`v0_worst` results are superseded (old CMIP6 file; `v0_worst` inputs
       also hit by the interpolation bug, notebook 03 §2c).
 - [ ] `CityZipcodes()` lists contain duplicates (Cape Coral: 35 entries, 28 unique =
       rows of `floody.capecoral.v0.hdf5`): find where they are dropped; check other lists.
+- [ ] `build.rows` sums `policyCount` in its stored type, int16 (found 2026-12-07): a ZCTA × month × arm above 32,767 units would
+      wrap silently. Not hit today (largest `policies` 10,661; no row with policies < claims, `notebooks/out/34_rows_{i,iii}.parquet`).
+      Fix: cast `policyCount` to int64 before the sum (one line; changes only the column type of the saved rows), with a test.
 
 ## Restructuring (gated on workspace step 3)
 - [ ] Move the remaining callers of `FEMA.prepare_train_test` to `FEMA.prepare`, then
@@ -156,8 +164,11 @@ Check his repo first; ask only what it does not answer.
         mean 0.94–1.80, inference), and the ratio of the multi-model means averages it out (median of the 21 ratios rejected).
         Denominator = LOCA2's own history, not PRISM: LOCA2 1990–2014 / PRISM = 0.89–0.97 (notebook 22), a dry bias that a LOCA2 / PRISM
         ratio would turn into a fake drying.
-      - **NEXT: compute the forecast inputs** for the 611 city zipcodes: PRISM p50, p90 (1991–2020, PRISM file per item 5) × R(SSP),
-        LOCA2 cells area-weighted over the ZCTA (item 5). New section of notebook 24.
+      - **Forecast inputs computed (2026-12-07)**: `raw-loca2/forecast_inputs_zcta.parquet` (611 city ZCTAs × 3 SSPs: PRISM p50 / p90, R,
+        average, worst; workspace notebook 24 §4). Next: make the prediction code (`get_X`, `run_floody.py`) read it instead of the CMIP6 file.
+      - Open (2026-12-07, user's question): the PRISM p50 / p90 come from 30 points; bootstrap (notebook 24 §4f): 95% half-width p90 12–26%,
+        2–7 × |R − 1|. Options not chosen: longer PRISM window (before 1991; R's baseline stays 1991–2020), GEV fit of the yearly maxima,
+        or keep p90 and report its interval with the "worst" forecasts. Any change of the rule: criterion first.
       - Later: repeat notebook 31 §4–§6 (same rules, confirmation only) on the new build once it has rain (item 5).
       - Open (offered 2026-12-01, not done): move into notebook 24 the map-holes analysis and the LOCA2 cell-centre counts per zipcode
         (facts in `docs/data.md`; so far only from throwaway scripts, not reproducible from a notebook).

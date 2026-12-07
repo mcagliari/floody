@@ -358,3 +358,85 @@ Result: key set by the user (`CENSUS_API_KEY` in env `cflow`). Criterion agreed 
 training rows). Code `floody.acs` (`release`, `numeric`, `covariates`, `agreement`), test `tests/test_acs.py`; release 2020 →
 `raw-acs/acs5_2020.csv`. Found on the way: `in=state:*` returns all ZCTAs of a pre-2020 release in one request (2019: 33,120; a
 ZCTA crossing a state line appears under one state only, e.g. 42223 under KY).
+
+## Item 5 (PRISM) a, done 2026-12-07 (moved verbatim, with the result)
+       a. **Creation dates** of 1990–2020 months (`prism_months.csv`): are Apr–Sep 2002 and Dec 2012 newer than the months that
+          agree (re-released after Hahn's download)? Criterion first. Optional: the 2,294 never-agreeing zipcodes, criterion first.
+Result (workspace notebook 35 §3g; criterion agreed 2026-12-07, verbatim there): **REFUTED**. December 2012 was created
+2015-09-08 (`an81/r1503`), the most common date among the 365 agreeing months (135 months), so it was not re-released.
+April–September 2002 were created 2026-10-29 (`an81/r2608`, release number 7, code `16.2-20250715`), the only months of 1990–2020
+created after 2024-09-11 (the date in Hahn's file name); latest agreeing month 2022-03-28 (descriptive). First run parsed the
+2002 dates (`yyyymmdd-HHMM`) as missing; fixed, verdict unchanged (Refuted checked first; note in §3g). Cause of Dec 2012 open.
+
+## Item 6 (ACS) a (2011 mapping), done 2026-12-07 (moved verbatim, with the result)
+       a. Mapping of the 2011 release (2007–11): education from B15002 (by sex; B15003 starts 2012). Labels checked (ref. [21]):
+          bachelor's or more = B15002_015–018 (male) + _032–035 (female), denominator B15002_001 (population 25+); the other
+          covariate variables exist in 2011 with the same labels. **Criterion (approved by the user 2026-12-07, verbatim):**
+          Hypothesis: in one release, B15002 and B15003 tabulate the same population 25+ from the same weighted sample, so per
+          ZCTA they give identical counts (total, bachelor's or more) → educated_fraction from B15002 = Hahn's from B15003.
+          Measurement: release 2012 (2008–12), one API request with the 11 `VARIABLES` + B15002_001, _015–018, _032–035 (20
+          variables), saved as `raw-acs/acs5_2012.csv` (also the 2012 release of b); on the ZCTAs where both tables have values,
+          compare B15002_001 vs B15003_001, the bachelor's-or-more sums (8 vs 4 variables), and educated_fraction. Notebook 34 §10d.
+          Decision rule: **PASS** = both counts exactly equal in every ZCTA; **FAIL** = counts differ in > 1% of the ZCTAs, or any
+          educated_fraction differs by > 0.01; **AMBIGUOUS** = anything in between. PASS → `acs.covariates` takes education from
+          B15002 for release 2011 only (2012 on: B15003, checked against Hahn); limitation: tested on 2012, so the 2007 survey year
+          of release 2011 (old education question, changed 2008, ref. [21]) is covered only by the identical labels. FAIL → B15002
+          not used; differences looked at; fallback to decide with the user (2004–2011 losses → release 2012). AMBIGUOUS → report
+          and decide together.
+Result (workspace notebook 34 §10d): **PASS**. Release 2012: 33,120 ZCTAs, all with values in both tables; population 25+ and
+bachelor's or more equal in every ZCTA (educated_fraction identical). Code: `acs.B15002_VARIABLES`, `acs.EDUCATION`,
+`acs.education_counts`, `acs.covariates(education='B15002')` for release 2011 only; test `tests/test_acs.py`. Release 2012 saved as
+`raw-acs/acs5_2012.csv` with the 20 variables (README + SHA256SUMS).
+
+## Item 5 (PRISM) c, done 2026-12-07 (moved verbatim, with the result; renumbered b after 5a was done)
+       c. PRISM join in `build.add_covariates` (item 7) from `prism_zcta_months.parquet` (rain of the month of loss).
+Result: `build.read_prism`, `build.add_prism` (+ `mean_monthly_rainfall`, `prism_frac`, flag `prism_missing`; default
+`PRISM_EXCLUDE` = rows without rain left out, user 2026-12-07); test `tests/test_build.py`. Run (workspace notebook 34 §11, descriptive,
+on the §7 rows): file (i) 1,247 rows without rain (5,936 claims), all outside the grid (PR 681, HI 355, AK 118, VI 76, GU 14, AS 3); 689
+rows on 58 coastal ZCTAs with `prism_frac` < 1 (≥ 0.612); FSF + PRISM defaults keep (i) 105,881 of 108,587, (iii) 105,558 of 108,248.
+
+## Item 5 (PRISM) a (LOCA2 R(SSP) per ZCTA), done 2026-12-07 (moved verbatim, with the result)
+       a. LOCA2 R(SSP) per ZCTA with `grid.cell_weights` on the city cells (`grid.edges_from_centres` of the 1/16° centres; city
+          boxes = ZCTA polygons + 0.25°, so they cover), runs averaged only after the wettest-month step (notebook 24), then the
+          forecast inputs (rule (a) under Restructuring).
+Also done (Restructuring, forecast covariate, moved verbatim):
+      - **NEXT: compute the forecast inputs** for the 611 city zipcodes: PRISM p50, p90 (1991–2020, PRISM file per item 5) × R(SSP),
+        LOCA2 cells area-weighted over the ZCTA (item 5). New section of notebook 24.
+Result (workspace notebook 24 §4, descriptive; recipe restated by the user 2026-12-07: PRISM p50 / p90 of the 30 yearly wettest months
+1991–2020; R = mean over the 21 models (runs averaged first) of the 30-yr mean of the yearly wettest month, 2038–2067 / 1991–2020; forecast =
+PRISM × R; one R per ZCTA, one file): `raw-loca2/forecast_inputs_zcta.parquet`, 1,833 rows (611 ZCTAs × 3 SSPs). Weights: polygons inside
+the boxes, summed weights = area within 0.044%, 11 ZCTAs partly over sea (valid share ≥ 0.728). R median per city: 0.96 (Cape Coral ssp370)
+to 1.10 (New York ssp585), ZCTAs within a city ±0.04 at most. LOCA2 / PRISM of the 1991–2020 mean wettest month 0.82–1.01 by city.
+
+## Item 6 (ACS) a (downloads), done 2026-12-07 (moved verbatim, with the result)
+       a. Download the other 12 releases (2011, 2013–2019, 2021–2024) → `raw-acs/` (README line + SHA256SUMS in the same step), notebook 34 §10. Every launch
+          confirmed by the user first (exact request shown: URL without key, variables, file; user, 2026-12-07).
+Result (workspace notebook 34 §10e, requests shown to and approved by the user): 12 releases in `raw-acs/` (README + SHA256SUMS),
+`acs.release_variables(year)` / `acs.education_table(year)`. ZCTAs 33,120 per release up to 2019, 33,774 (2021, 2022), 33,772 (2023,
+2024); ZCTAs without median income 923 (2011) … 3,225 (2024). First run stopped at the 2019 request (error not kept; 2011–2018 saved),
+2019 requested again. All variables present with the same labels in every release (metadata, ref. [21]); income in dollars of the
+release's last year. Release 2025 not in the API on 2026-12-07.
+
+## Item 6 (ACS) a (ZCTA conversion rule), done 2026-12-07 (moved verbatim, with the result)
+       a. 2010→2020 ZCTA conversion of the releases up to 2020 (`raw-census/tab20_zcta510_zcta520_natl.txt`, land areas only).
+          Rule A (user's preference): each 2020 ZCTA takes all values of the 2010 ZCTA with the largest share of its land; per row
+          `acs_match_share` and same-code recorded, no cut. **Criterion of the release 2020 vs 2021 check (approved by the user
+          2026-12-07, verbatim):** Hypothesis: converting release 2020 (2010 ZCTAs) onto 2020 ZCTAs with rule A adds little error
+          compared with how much a ZCTA's values normally change from one release to the next. Measurement (notebook 34 §10f): for
+          each 2020 ZCTA z with a training row in 2004–2018 (file (i)), m(z) = its largest-overlap 2010 ZCTA; per covariate, conversion
+          difference = |release 2021 at z − release 2020 at m(z)| (one-year shift + change of geography), baseline difference =
+          |release 2020 at m(z) − release 2019 at m(z)| (one-year shift, same geography); income and population relative, the three
+          fractions absolute; ZCTAs missing a value in any of the three releases left out for that covariate. Groups: G1 same code,
+          ≥ 99% overlap both ways; G2 same code, 90–99% both ways; G3 one 2010 ZCTA covers > 50%, other cases; G4 no 2010 ZCTA
+          covers > 50%. Per group and covariate R = median conversion difference / median baseline difference; conversion effect
+          Q = R(group) / R(G1). Decision rule (G2 and G3, five covariates): **PASS** = Q ≤ 1.5 for every covariate in both G2 and
+          G3; **FAIL** = Q > 3 for any covariate in G2 or G3; **AMBIGUOUS** = anything in between. G4 and the all-ZCTA version
+          reported, not in the decision. PASS → rule A for releases 2011–2020 (`acs_match_share` and same-code per row, no rows
+          dropped). FAIL → rule A not used for the failing group/covariate; decide between B (area-weighted), C (population-weighted)
+          or dropping the group, with a new criterion. AMBIGUOUS → report Q per group and covariate and decide together.
+          Limitation: 2019→2020 and 2020→2021 are different pairs of years; the G1 ratio corrects for that only on average.
+Result (workspace notebook 34 §10f): **PASS**. 16,727 training ZCTAs (79,952 rows 2004–2018, file (i)); Q in G2 / G3: income
+0.97 / 0.87, population 0.61 / 0.67, renter 1.20 / 1.41, educated 1.13 / 1.34, white 1.06 / 1.31. Descriptive: G4 Q 1.16–2.27; all
+ZCTAs G3 renter 1.53. Population in G1: R = 2.31 (release 2020→2021 changes more than 2019→2020; cause not checked). Code:
+`acs.zcta_match`, `acs.to_2020`; test `tests/test_acs.py`.
+

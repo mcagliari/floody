@@ -83,7 +83,12 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   file's years 2022 / 2052 in the names, confirmed by Hahn 2026-12-04; `add_fsf(rows, fsf)` → + `flood_risk100`
   (= `pct_fs_risk_2022_100` = Hahn's `risk100.2022`), flags `fsf_missing`,
   `fsf_no_properties`; rows with a flag in `exclude` left out (default `FSF_EXCLUDE` = both, user 2026-12-04; `exclude=()` keeps all):
-  notebook 34 §9e, (i) 107,011 of 108,587 rows kept, (iii) 106,673 of 108,248. `add_covariates`, `write_compiled`: to write. Test `tests/test_build.py`.
+  notebook 34 §9e, (i) 107,011 of 108,587 rows kept, (iii) 106,673 of 108,248. **PRISM (2026-12-07):** `read_prism`
+  (`raw-prism/prism_zcta_months.parquet`, index zcta × year × month), `add_prism(rows, prism)` → + `mean_monthly_rainfall` (rain of the
+  month of loss, mm, area-weighted ZCTA mean; Hahn's name and quantity), `prism_frac`, flag `prism_missing` (left out by default,
+  `PRISM_EXCLUDE`, as Hahn drops rows without rain; default agreed by the user 2026-12-07): notebook 34 §11, (i) 1,247 rows without rain, all
+  outside the grid (PR, HI, AK, VI, GU, AS); FSF + PRISM defaults keep (i) 105,881 of 108,587, (iii) 105,558 of 108,248. `add_covariates`,
+  `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the
@@ -96,13 +101,18 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   mean, weights renormalised over cells with a value per time step; also `frac` = valid share; `col` = weight column),
   `centre_cells` (Hahn's rule, cells whose centre is inside, weight 1; used only for the check, notebook 35 §3), `edges_from_centres`, `band_km2`.
   Not interpolation. **Order (user, 2026-12-04): average cells into one monthly series per ZCTA first, then the yearly wettest
-  month and its statistics.** Test `tests/test_grid.py`.
+  month and its statistics.** Runs: PRISM notebook 35 §2; LOCA2 city boxes notebook 24 §4 (→ `raw-loca2/forecast_inputs_zcta.parquet`,
+  2026-12-07). Test `tests/test_grid.py`.
 - `src/floody/acs.py` (2026-12-04): ACS 5-year by ZCTA from the Census Data API (key from env `CENSUS_API_KEY`, never written).
   `release_url`, `fetch`, `release` (saves `raw-acs/acs5_<year>.csv` as returned; existing file read back, not re-requested),
   `numeric` (negative codes → NaN, index = 5-digit ZCTA), `covariates` (Hahn's five census covariates from `VARIABLES`; fractions NaN
   where the denominator is 0; `dropna`), `agreement` (share per covariate vs a reference). Mapping checked: reproduces Hahn's
   `floody.acs_census.hdf5` exactly on release 2020 (workspace notebook 34 §10). B15003 (education) starts with release 2012;
-  2011 needs B15002, not mapped yet. Test `tests/test_acs.py`.
+  release 2011 uses B15002 (`B15002_VARIABLES`, `education_counts`, `covariates(education='B15002')`; = B15003 count for count on
+  release 2012, notebook 34 §10d, 2026-12-07); `release_variables(year)` / `education_table(year)` pick them per release. Releases
+  2011–2024 in `raw-acs/` (notebook 34 §10e). 2010 → 2020 ZCTAs (2026-12-07): `zcta_match` (rule A: per 2020 ZCTA the 2010 ZCTA
+  with the largest share of its land, `share20`, `share10`, `same_code`, `group` G1–G4) and `to_2020`; checked on release 2020 vs 2021
+  (notebook 34 §10f, PASS). Test `tests/test_acs.py`.
 - `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`).

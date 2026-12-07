@@ -8,7 +8,8 @@ Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. S
    leaving out the claims that carry any of the flags in `EXCLUDE` (user, 2026-12-03: location flags are excluded, not
    cut, so rows can be rebuilt with another choice); multi-unit claims counted per unit (file i) or left out (file iii);
 3. covariates: `add_fsf` (First Street, `raw-fsf/Flood Risk Data.csv`, the only FSF file of the build, user 2026-12-04),
-   then ACS, PRISM (to write), chained by `add_covariates` (to write);
+   `add_prism` (PRISM rain of the month of loss, `raw-prism/prism_zcta_months.parquet`), then ACS (to write), chained by
+   `add_covariates` (to write);
 4. `write_compiled` (to write): the file read by `floody.data.FEMA`.
 
 Steps of `claims`, in order (each returns its count in the step table):
@@ -48,6 +49,8 @@ FSF_NAMES = dict(zip(
 # rows that `add_fsf` leaves out by default (user, 2026-12-04): ZCTA not in the FSF file; zipcode with no counted properties
 # (the file then gives 0 everywhere: probably no data, read as "no risk" otherwise)
 FSF_EXCLUDE = ('fsf_missing', 'fsf_no_properties')
+# rows that `add_prism` leaves out by default: no PRISM value for the ZCTA-month (Hahn also drops rows without rain, `noah/nb/3`)
+PRISM_EXCLUDE = ('prism_missing',)
 # flags carried into the rows as the share of the row's claims that have them
 SHARES = ('gap', 'fully_recovered', 'negative_payment', 'community_unmapped', 'multi_unit')
 # v3 columns read by `claims` (Hahn's selection columns under their v3 names, plus ours)
@@ -112,6 +115,41 @@ def add_fsf(rows, fsf, exclude=FSF_EXCLUDE):
     r['flood_risk100'] = fsf['pct_fs_risk_2022_100'].reindex(r['zcta']).to_numpy()
     r['fsf_missing'] = ~hit.to_numpy()
     r['fsf_no_properties'] = props == 0
+    out = np.zeros(len(r), dtype=bool)
+    for flag in exclude:
+        out |= r[flag].to_numpy()
+    return r[~out]
+
+
+def read_prism(path=None):
+    ''' PRISM monthly rain per ZCTA, `raw-prism/prism_zcta_months.parquet` in FLOODY_DATA (or the file `path`; area-weighted
+    means on 2020 ZCTAs, 1990-2025, workspace notebook 35 §2) -> DataFrame indexed by (zcta, year, month) with ppt_mm, frac.
+    '''
+    from floody.data import data_dir
+    path = path or os.path.join(data_dir(), 'raw-prism', 'prism_zcta_months.parquet')
+    d = pd.read_parquet(path, columns=['zcta', 'year', 'month', 'ppt_mm', 'frac'])
+    d = d.astype({'zcta': str, 'year': np.int64, 'month': np.int64, 'ppt_mm': np.float64, 'frac': np.float64})
+    out = d.set_index(['zcta', 'year', 'month'])
+    if not out.index.is_unique:
+        raise ValueError('ZCTA-months repeated in the PRISM file')
+    return out
+
+
+def add_prism(rows, prism, exclude=PRISM_EXCLUDE):
+    ''' rows (from `rows`) + PRISM rain of the row's ZCTA in the row's year and month (`prism` from `read_prism`):
+    - `mean_monthly_rainfall`: the month's rain in mm, mean over the ZCTA (Hahn's name and quantity: rain of the month of loss,
+      `noah/nb/3`; the name kept so `floody.data.FEMA` reads it unchanged);
+    - `prism_frac`: share of the ZCTA's overlap with the grid that has a value (< 1 only on some coastal ZCTAs);
+    - flag `prism_missing` (no value for that ZCTA-month: ZCTA outside the grid, or month outside the file).
+    Rows with a flag in `exclude` are left out (default `PRISM_EXCLUDE`); `exclude=()` keeps every row.
+    '''
+    r = rows.copy()
+    key = pd.MultiIndex.from_arrays([r['zcta'].astype(str).to_numpy(), r['year'].astype(np.int64).to_numpy(),
+                                     r['month'].astype(np.int64).to_numpy()], names=['zcta', 'year', 'month'])
+    p = prism.reindex(key)
+    r['mean_monthly_rainfall'] = p['ppt_mm'].to_numpy()
+    r['prism_frac'] = p['frac'].to_numpy()
+    r['prism_missing'] = np.isnan(r['mean_monthly_rainfall'].to_numpy())
     out = np.zeros(len(r), dtype=bool)
     for flag in exclude:
         out |= r[flag].to_numpy()

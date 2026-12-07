@@ -180,6 +180,30 @@ def test_add_fsf():
     assert 'flood_risk100' not in rows.columns                       # input not changed
 
 
+def test_read_and_add_prism(tmp_path):
+    from floody.build import add_prism, read_prism
+    d = pd.DataFrame({'zcta': ['00601', '00601', '77001'], 'year': np.array([2005, 2005, 2005], dtype=np.int16),
+                      'month': np.array([8, 9, 8], dtype=np.int8), 'ppt_mm': np.array([120.5, 80.0, np.nan], dtype=np.float32),
+                      'frac': np.array([1.0, 1.0, 0.7], dtype=np.float32)})
+    f = tmp_path / 'p.parquet'
+    d.to_parquet(f)
+    prism = read_prism(str(f))
+    assert prism.loc[('00601', 2005, 9), 'ppt_mm'] == 80.0
+    rows = pd.DataFrame({'zcta': ['00601', '00601', '77001', '99999', '00601'], 'year': [2005, 2005, 2005, 2005, 2026],
+                         'month': [9, 8, 8, 8, 8], 'claims': [1, 2, 3, 4, 5]})
+    assert add_prism(rows, prism)['claims'].tolist() == [1, 2]          # default: rows without rain left out
+    r = add_prism(rows, prism, exclude=())
+    assert r['claims'].tolist() == [1, 2, 3, 4, 5]                      # no row removed, order kept
+    assert r['mean_monthly_rainfall'].tolist()[:2] == [80.0, 120.5]     # matched on ZCTA, year and month
+    assert r['prism_missing'].tolist() == [False, False, True, True, True]  # NaN value, ZCTA not in file, year not in file
+    assert r['prism_frac'].tolist()[:3] == [1.0, 1.0, pytest.approx(0.7)]
+    assert 'mean_monthly_rainfall' not in rows.columns                 # input not changed
+    with pytest.raises(ValueError):
+        dup = tmp_path / 'dup.parquet'
+        pd.concat([d, d]).to_parquet(dup)
+        read_prism(str(dup))
+
+
 def test_rows_default_by_arm():
     from floody.build import rows
     r, _ = rows(_claims(), _points())
