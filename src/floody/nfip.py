@@ -74,6 +74,12 @@ def hahn_selection(df):
     return out
 
 
+def net_paid(df):
+    ''' v3 only: net building + contents payment (each coverage's paid minus its payment recovery; missing -> 0), in dollars
+    rounded to cents. `build.claims` keeps net > 0 (user with Hahn, 2026-12-07). Float Series on df.index. '''
+    return sum(_num(df[c]).fillna(0) for c in ['netBuildingPaymentAmount', 'netContentsPaymentAmount']).round(2)
+
+
 def fully_recovered(df):
     ''' v3 only: something was paid but the net amount (payment minus recoveries, building + contents) is zero, i.e. a
     recovery equal to the payment. Net = paid minus the coverage's own payment recovery (salvage and subrogation not
@@ -82,7 +88,7 @@ def fully_recovered(df):
     'no demonstrable damage'), a recovered advance is our inference (claims manual 2019: an advance above the covered loss is repaid);
     11,411 of the 2004-2025 claims kept by `hahn_selection`. Boolean Series on df.index. '''
     paid = sum(_num(df[c]).abs().fillna(0) for c in ['amountPaidOnBuildingClaim', 'amountPaidOnContentsClaim'])
-    net = sum(_num(df[c]).fillna(0) for c in ['netBuildingPaymentAmount', 'netContentsPaymentAmount'])
+    net = net_paid(df)
     negative = (_num(df['amountPaidOnBuildingClaim']) < 0) | (_num(df['amountPaidOnContentsClaim']) < 0)
     return (paid > 0) & (net.abs() < 0.01) & ~negative
 

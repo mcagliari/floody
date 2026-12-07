@@ -55,12 +55,9 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
        a. **Next: ACS (item 6, in progress: ZCTA conversion → `add_acs`)**; PRISM join done (`add_prism`, 2026-12-07); then `add_covariates`, `write_compiled` (`ZIPCODE`
           castable to int, `CRS_TREAT` bool, outcome > 0), then part 4 (`data.py`). FSF done (record: `docs/plan_archive.md` § Item 7).
-       b. **Net > 0 decided (user with Hahn, 2026-12-07):** add net building + contents > 0 to the selection (`build.claims` step 2, so
-          net < 0 goes too; reasons as in the user's emails to Hahn of 2026-12-02/03; −11,491 claims on Hahn's selection, notebook 32 §8).
-          To do (next session, user 2026-12-07): cut + test, rerun notebook 34 (counts after the cut), update workspace
-          `docs/drafts/build_scheme.md` (row 2, open points). **Outcome stays paid** (building + contents), not net (user, 2026-12-07).
-          Multi-unit files (i)/(iii): still both; `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
-          field list, read 2026-12-07; `docs/data.md`), so file (i) gives a loss per insured unit; open for OpenFEMA (item 9): damaged units? Size (workspace notebook 26 D, Hahn's selection, zipcode × month rows): 17,348 claims (1.44%),
+       b. Multi-unit files (i)/(iii): still both; `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
+          field list, read 2026-12-07; = `numberOfUnits` in all multi-unit claims, notebook 26 D; `docs/data.md`), so file (i) gives a loss
+          per insured unit of the building; open for OpenFEMA (item 9): damaged units? Size (workspace notebook 26 D, Hahn's selection, zipcode × month rows): 17,348 claims (1.44%),
           27.9% of units, 5.6% of money; 2,305 of 107,594 rows (2.14%) hold one, 336 only such claims. Details: `docs/plan_archive.md` § Item 7.
        c. **Deferred second analysis** (planned, not started): outcome = recorded building damage, with the code-01 claims, without
           2019. Before it: (a) a placeholder rule (damage = 1 dollar) instead of "damage > 0", criterion agreed again; (b) what

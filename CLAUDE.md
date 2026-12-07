@@ -46,7 +46,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `src/floody/nfip.py` (2026-11-24, moved from workspace notebooks 10/11/08, counts reproduced): Hahn's selection on raw
   NFIP claims of either version (`V3_TO_V1` renames) — `hahn_selection` (one flag per step: state, paid > 0, coverage
   > 0, notebook-0 zipcode filter; `kept`), `selection_table` (claims left after each step), `zip_filter`. `zip_number`
-  (2026-11-30: v3's ZIP+4 → first five digits; snapshot counts unchanged; test `tests/test_nfip.py`). `negative_payment` (2026-12-01) = a payment stored with a minus sign, 107 claims, kept as absolute value (user). `fully_recovered` (2026-12-01, v3 only): paid > 0 but net = 0 (11,411 kept claims, mostly 2005 Katrina payments of $2,500 with recovery = payment; flag only; building and contents net are each 0 in all of them, workspace notebook 34 §6c). Closed-without-payment codes (`nonPaymentReason*`) do not mark recovered money: on paid coverages net = 0 in 53% building / 85% contents (§6c); a code on an unpaid coverage is the ordinary case (283k claims). Subject to
+  (2026-11-30: v3's ZIP+4 → first five digits; snapshot counts unchanged; test `tests/test_nfip.py`). `negative_payment` (2026-12-01) = a payment stored with a minus sign, 107 claims, kept as absolute value (user). `fully_recovered` (2026-12-01, v3 only): paid > 0 but net = 0 (11,411 kept claims, mostly 2005 Katrina payments of $2,500 with recovery = payment; building and contents net are each 0 in all of them, workspace notebook 34 §6c). `net_paid` (2026-12-07): net building + contents, rounded to cents; **`build.claims` keeps net > 0** (user with Hahn, 2026-12-07), so `fully_recovered` is all False in the build. Closed-without-payment codes (`nonPaymentReason*`) do not mark recovered money: on paid coverages net = 0 in 53% building / 85% contents (§6c); a code on an unpaid coverage is the ordinary case (283k claims). Subject to
   change after the step-by-step review with the user (Plan, Next steps 7).
 - `src/floody/location.py` (2026-11-24, moved from workspace notebook 08, results reproduced exactly): consistency
   of a claim's zipcode with its coordinates and county — `zcta_points` (2020 ZCTA points, threshold 3 r + 8 km),
@@ -64,30 +64,32 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `RULE8_SET_CLASS`, `RULE8_FOLLOW` (2026-12-02, moved from notebook 18).
 - `src/floody/build.py` (2026-12-02): build of the training file from raw v3 (scheme: workspace `docs/drafts/build_scheme.md`).
   `read_v3`, `read_inputs` (all from `FLOODY_DATA`), `claims` → (claim table, step counts, drop reasons): window 2004-01-01 …
-  2025-12-31, Hahn's selection without zipcode cut, dated CRS class (history built inside, rule-8 fixes) + 8d drops, `zip_case`
+  2025-12-31, Hahn's selection without zipcode cut, then **net building + contents > 0** (2026-12-07, user with Hahn: −11,491 claims, net = 0 and
+  net < 0; `net_positive=False` skips it; the outcome stays paid, not net), dated CRS class (history built inside, rule-8 fixes) + 8d drops, `zip_case`
   + drop without ZCTA; flags `negative_payment`, `fully_recovered`, `multi_unit`, `zip_mismatch`, `crs_flag`, and (step 6, 2026-12-03)
   `community_mismatch` / `community_unmapped` (`location.community_reach` on FEMA's community layer). **Location mismatches are
   flagged, not cut** (user 2026-12-03): `rows` leaves out the claims with a flag in `build.EXCLUDE` (`zip_mismatch`, `community_mismatch`),
   so the rows can be rebuilt with another choice. Run: workspace
-  notebook 34 (1,206,309 claims; vs Hahn on the same window: both 1,206,197, Hahn only 1,751, ours only 112). `rows` (2026-12-04) → (rows, step
+  notebook 34 (rerun 2026-12-07 with the net cut: 1,194,819 claims; vs Hahn on the same window: both 1,194,707, Hahn only 13,241 = 11,490 net ≤ 0
+  + 1,751 as before, ours only 112). `rows` (2026-12-04) → (rows, step
   counts): one row per ZCTA × year × month × **arm** (default `by='treated'`, user 2026-12-02, kept after the talk with Hahn
   2026-12-04 to reduce noise in the data; `by='cls'` = × CRS class, class rows add up to arm rows), claims with a flag in `exclude` (default `EXCLUDE`) left out, `units='each'`
   (file i, Hahn: paid / summed `policyCount`) or `'drop'` (file iii, no multi-unit claims); columns: claims, policies, paid,
   outcome, communities (';'-joined), cls_min/max/mean, shares of the `SHARES` flags (incl. `multi_unit`), lat/lon = ZCTA internal point (`read_points`);
   raises on a claim without class, a claim without `policyCount` ≥ 1 (2026-12-04) or a ZCTA without point. Checked against Hahn (workspace notebook 34 §8, 2026-12-04): on his inputs it
   reproduces his zipcode × month grouping exactly (v3; on the snapshot, §8c: FAIL from 3 claims of 1985–2003 without `policyCount`,
-  which both sums skip; guard added since: `rows` raises on them). Run in workspace notebook 34 §7: per arm (i) 108,587 rows,
-  (iii) 108,248, saved as `notebooks/out/34_rows_{i,iii}.parquet` (per class 111,291 / 110,925; the class split would divide 2,555
-  treated arm rows holding 268,447 of 698,359 treated claims; control rows never hold > 1 class). **FSF (2026-12-04):** `read_fsf` (`raw-fsf/Flood Risk Data.csv`, the only FSF
+  which both sums skip; guard added since: `rows` raises on them). Run in workspace notebook 34 §7 (2026-12-07, net cut): per arm (i) 108,500 rows,
+  (iii) 108,161, saved as `notebooks/out/34_rows_{i,iii}.parquet` (per class 111,201 / 110,834; the class split would divide 2,553
+  treated arm rows holding 260,788 of 688,063 treated claims; control rows never hold > 1 class). **FSF (2026-12-04):** `read_fsf` (`raw-fsf/Flood Risk Data.csv`, the only FSF
   file of the build, user; cut names → v1.2 names via `FSF_NAMES`, confirmed by values in workspace notebook 34 §9c; index zip5),
   file's years 2022 / 2052 in the names, confirmed by Hahn 2026-12-04; `add_fsf(rows, fsf)` → + `flood_risk100`
   (= `pct_fs_risk_2022_100` = Hahn's `risk100.2022`), flags `fsf_missing`,
   `fsf_no_properties`; rows with a flag in `exclude` left out (default `FSF_EXCLUDE` = both, user 2026-12-04; `exclude=()` keeps all):
-  notebook 34 §9e, (i) 107,011 of 108,587 rows kept, (iii) 106,673 of 108,248. **PRISM (2026-12-07):** `read_prism`
+  notebook 34 §9e, (i) 106,926 of 108,500 rows kept, (iii) 106,588 of 108,161. **PRISM (2026-12-07):** `read_prism`
   (`raw-prism/prism_zcta_months.parquet`, index zcta × year × month), `add_prism(rows, prism)` → + `mean_monthly_rainfall` (rain of the
   month of loss, mm, area-weighted ZCTA mean; Hahn's name and quantity), `prism_frac`, flag `prism_missing` (left out by default,
-  `PRISM_EXCLUDE`, as Hahn drops rows without rain; default agreed by the user 2026-12-07): notebook 34 §11, (i) 1,247 rows without rain, all
-  outside the grid (PR, HI, AK, VI, GU, AS); FSF + PRISM defaults keep (i) 105,881 of 108,587, (iii) 105,558 of 108,248. `add_covariates`,
+  `PRISM_EXCLUDE`, as Hahn drops rows without rain; default agreed by the user 2026-12-07): notebook 34 §11, (i) 1,246 rows without rain, all
+  outside the grid (PR, HI, AK, VI, GU, AS); FSF + PRISM defaults keep (i) 105,797 of 108,500, (iii) 105,474 of 108,161. `add_covariates`,
   `write_compiled`: to write. Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through

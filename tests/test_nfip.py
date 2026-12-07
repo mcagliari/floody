@@ -25,3 +25,8 @@ def test_fully_recovered():
     df = pd.DataFrame({'amountPaidOnBuildingClaim': [0., 100., 100., 0., -50.], 'amountPaidOnContentsClaim': [2500., 0., 0., 0., np.nan],
                        'netBuildingPaymentAmount': [0., 100., 60., 0., 0.], 'netContentsPaymentAmount': [0., 0., 0., 0., 0.]})
     assert nfip.fully_recovered(df).tolist() == [True, False, False, False, False]
+
+
+def test_net_paid():
+    df = pd.DataFrame({'netBuildingPaymentAmount': [100., np.nan, 0.004, -50.], 'netContentsPaymentAmount': [20., 30., 0., np.nan]})
+    assert nfip.net_paid(df).tolist() == [120., 30., 0., -50.]

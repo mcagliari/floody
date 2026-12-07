@@ -440,3 +440,17 @@ Result (workspace notebook 34 §10f): **PASS**. 16,727 training ZCTAs (79,952 ro
 ZCTAs G3 renter 1.53. Population in G1: R = 2.31 (release 2020→2021 changes more than 2019→2020; cause not checked). Code:
 `acs.zcta_match`, `acs.to_2020`; test `tests/test_acs.py`.
 
+
+## Item 7b (net > 0), done 2026-12-07 (moved verbatim, with the result)
+
+       b. **Net > 0 decided (user with Hahn, 2026-12-07):** add net building + contents > 0 to the selection (`build.claims` step 2, so
+          net < 0 goes too; reasons as in the user's emails to Hahn of 2026-12-02/03; −11,491 claims on Hahn's selection, notebook 32 §8).
+          To do (next session, user 2026-12-07): cut + test, rerun notebook 34 (counts after the cut), update workspace
+          `docs/drafts/build_scheme.md` (row 2, open points). **Outcome stays paid** (building + contents), not net (user, 2026-12-07).
+Result (2026-12-07): `nfip.net_paid` (net building + contents, missing → 0, rounded to cents) and the cut in `build.claims` step 2
+(`net_positive=True` by default; False = Hahn's selection alone); tests `test_claims_net_cut`, `test_net_paid`. Workspace notebook 34
+rerun: step 2 removes 11,491 claims (1,208,291 → 1,196,800); 1,194,819 claims in the table (was 1,206,309); vs Hahn: both 1,194,707,
+Hahn only 13,241 (11,490 net ≤ 0), ours only 112; §8 check still PASS; `negative_payment` 107 → 30; rows (i) 108,500, (iii) 108,161;
+FSF + PRISM defaults keep (i) 105,797, (iii) 105,474. The claim with net exactly $0.01 (id 11252230, NY 2012, paid $14,680.07) is kept
+(notebook 32 §8 used net > $0.01). Notebook 34 §6 now builds its own table without the cut (`cl6`); §7's check against §5b recomputes
+the expected counts instead of typed-in numbers.

@@ -14,8 +14,10 @@ Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. S
 
 Steps of `claims`, in order (each returns its count in the step table):
 1. window: date of loss inside `WINDOW` (2004-01-01 ... 2025-12-31; Hahn: from 2004, applied at the end);
-2. Hahn's claim selection without his zipcode filter (`nfip.hahn_selection`: state present, paid > 0, coverage > 0);
-   flags kept, no cut: `negative_payment`, `fully_recovered` (net payment = 0);
+2. Hahn's claim selection without his zipcode filter (`nfip.hahn_selection`: state present, paid > 0, coverage > 0),
+   then net building + contents > 0 (`nfip.net_paid`; user with Hahn, 2026-12-07: drops the fully recovered claims, net = 0,
+   and net < 0; `net_positive=False` skips it); flags kept, no cut: `negative_payment`, `fully_recovered` (net payment = 0,
+   all False with the net cut);
 3. CRS: class in force on the date of loss (`crs.crs_history` with the rule-8 fixes, `crs.class_at`), by the rated
    community number; drop the claims whose number is not in their state (state prefix, missing number included)
    or is neither in the Status Book nor in the CRS lists (floody Plan 8d); `crs_flag` 'gap' / 'unknown' kept;
@@ -157,7 +159,7 @@ def add_prism(rows, prism, exclude=PRISM_EXCLUDE):
 
 
 def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window=WINDOW,
-           set_class=crs.RULE8_SET_CLASS, follow=crs.RULE8_FOLLOW):
+           set_class=crs.RULE8_SET_CLASS, follow=crs.RULE8_FOLLOW, net_positive=True):
     ''' raw v3 claims -> (table, steps, dropped).
 
     `table`: one row per kept claim (index of `v3`) with
@@ -171,6 +173,8 @@ def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window
     `dropped`: reason of each claim removed in steps 3-4 (index of `v3`): 'community not in the claim state',
     'community in no list', 'no ZCTA'.
     `set_class`, `follow`: the per-community fixes of `crs.crs_history` (default: rule 8).
+    `net_positive`: step 2 keeps only net building + contents > 0 (default, 2026-12-07); False = Hahn's selection alone.
+    The outcome stays `paid`, not net (user, 2026-12-07).
     '''
     steps = [('raw v3 claims', len(v3))]
 
@@ -180,12 +184,15 @@ def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window
     v3 = v3[inside]
     steps.append((f'1. loss {window[0]} ... {window[1]}', len(v3)))
 
-    # 2. Hahn's selection (state, paid > 0, coverage > 0), no zipcode cut
+    # 2. Hahn's selection (state, paid > 0, coverage > 0), no zipcode cut; then net > 0
     sel = nfip.hahn_selection(v3)
     keep = pd.Series(True, index=v3.index)
     for flag, label in [('has_state', '2. state present'), ('paid_ok', '2. paid > 0'), ('covered', '2. coverage > 0')]:
         keep &= sel[flag]
         steps.append((label, int(keep.sum())))
+    if net_positive:
+        keep &= nfip.net_paid(v3) > 0
+        steps.append(('2. net building + contents > 0', int(keep.sum())))
     v3 = v3[keep]
     sel = sel[keep]
 

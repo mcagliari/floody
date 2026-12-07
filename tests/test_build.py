@@ -51,9 +51,23 @@ def _v3():
     return t
 
 
+def test_claims_net_cut():
+    from floody.build import claims
+    v3 = _v3()
+    v3['netBuildingPaymentAmount'] = v3['netBuildingPaymentAmount'].astype(float)
+    v3.loc[0, 'netBuildingPaymentAmount'] = 0.004                    # rounds to 0 cents: cut
+    v3.loc[6, ['netBuildingPaymentAmount', 'netContentsPaymentAmount']] = [np.nan, 0.01]   # missing -> 0; one cent: kept
+    out, steps, dropped = claims(v3, **_inputs(), set_class=(), follow=())
+    assert steps['after step'].tolist()[5] == '2. net building + contents > 0'
+    assert steps['claims'].tolist() == [9, 8, 8, 7, 7, 4, 3, 2, 1]
+    assert out['id'].tolist() == [6]                                  # 0 (net ~0), 7 (net 0), 8 (net < 0) cut at step 2
+    assert not out['fully_recovered'].any()
+    assert dropped.to_dict() == {3: 'community not in the claim state', 4: 'community in no list', 5: 'no ZCTA'}
+
+
 def test_claims():
     from floody.build import claims
-    out, steps, dropped = claims(_v3(), **_inputs(), set_class=(), follow=())
+    out, steps, dropped = claims(_v3(), **_inputs(), set_class=(), follow=(), net_positive=False)
     assert steps['claims'].tolist() == [9, 8, 8, 7, 7, 6, 5, 4]
     assert steps['removed'].tolist() == [0, 1, 0, 1, 0, 1, 1, 1]
     assert out['id'].tolist() == [0, 6, 7, 8]
