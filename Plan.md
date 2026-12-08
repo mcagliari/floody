@@ -2,14 +2,13 @@
 
 Workspace-level tasks: `../Plan.md`.
 
-**Next session (written 2026-12-07; replace at each wrap-up):** Continue item 7a.1: `floody.data.FEMA` reads our training files.
-`FEMA()` hard-codes Hahn's `floody.fema.compiled.hdf5` (`_load_data`); give it the file as an argument (default Hahn's) so it reads
-`FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (built 2026-12-07, workspace notebook 34 §15; columns in `build/README.md`). Callers:
-`bin/causalflow/train_causalflow.py:87` (`D.FEMA().prepare(...)`; a CLI option for the file, recorded in the study setup?), notebooks
-(grep). `FEMA.prepare` on a written file is already tested on a toy file (`tests/test_build.py::test_write_compiled_read_by_fema`).
-Then 7a.2: double-check notebook 34 with the user, then its copy in floody (place and scope to agree). Open, not now: outcome prior
-range (9 rows > 10⁶ in 2024 dollars, "Reconcile `outcome_range`"); ACS 5-year 2021–25 recheck (7a.3). Read first: item 7a below,
-`CLAUDE.md` (`data.py`, `build.py` entries), `src/floody/data.py` (`FEMA`, `_load_data`), `$FLOODY_DATA/build/README.md`.
+**Next session (written 2026-12-08; replace at each wrap-up):** First, **remind the user to double-check the flow hyper-parameters**
+(workspace Plan §3b "Search space vs arch": Hahn searched `n_blocks`, `n_transf`; sbi 0.25 `made` ignores them, lesson 2026-11-18).
+Then finish the review of `data.py` / `train_causalflow.py` / tests (2026-12-08; done: `FEMA(file)`, finite check, `--data` + sha256,
+`--inverse-cdf` stub; notebook 06 §1d): open proposal = a pytest for `prepare` on a toy table (no group spans two parts, both arm rows
+of a zipcode-month in the same part, `index` maps back to the rows; today only notebook 06 §2 checks it on real data). Then 7a.2:
+double-check notebook 34 with the user, then its copy in floody (place and scope to agree). Open, not now: outcome prior range
+(8 rows > 10⁶ + 1 at 10⁶ in 2024 dollars, "Reconcile `outcome_range`"); split seed (§3); ACS 5-year 2021–25 recheck (7a.3).
 
 ## Next steps (ordered, 2026-11-23)
 Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training source = NFIP v3**
@@ -167,9 +166,9 @@ Check his repo first; ask only what it does not answer.
       (notebook 05: nesting and future > current hold); the avg score differs from Cano's
       (see Data).
 - [ ] Reconcile `outcome_range` (`[-1, 6]` vs `[0, 6]` in log10 claims). **Before training on the new build** (2026-12-07, notebook 34
-      §13): in 2024 dollars 9 rows per file exceed log10 6 (max 1,614,913 = 6.21; none as published, max exactly 1,000,000); smallest
-      2.66 (log10 0.42). Decide the bound (raise the upper one, or treat these rows); what sbi does with training values outside
-      the prior's box is not checked.
+      §13): in 2024 dollars 8 rows per file exceed log10 6 and 1 sits exactly at 6 (1,000,000; recount 2026-12-08) (max 1,614,913 = 6.21; none as published, max exactly 1,000,000); smallest
+      2.66 (log10 0.42). Decide the bound (raise the upper one, or treat these rows; or `inverse_cdf`, workspace Plan §3b); what sbi does
+      with training values outside the prior's box is not checked.
 
 ### 2. Read: the compiled file into `FEMA.prepare` (item 7a, part 4 `data.py`)
 - [ ] Move the remaining callers of `FEMA.prepare_train_test` to `FEMA.prepare`, then
@@ -178,6 +177,9 @@ Check his repo first; ask only what it does not answer.
       (`causalflow.study`); Hahn's SQLite studies hold old-sbi pickles anyway.
 
 ### 3. Train and validate (split grouping: workspace Plan 3b; launcher on LS6: workspace Plan 3c)
+- [ ] **Split seed** (user, 2026-12-08: may change it): with `--split-seed 42` and `event`, month 2004-09 = 20.9% of the v3 validation rows
+      (test: largest 8.5%; workspace notebook 06 §1d). Choose the seed (or look at a few) before the training runs; all studies combined
+      into one CATE must share file, `split_by` and seed.
 - [ ] `bin/causalflow/validate_flow.ipynb`: `_validate` now needs `outcome_range` and
       returns `(alpha, ecp)` correctly (workspace Plan §3a); update the calls. Its old
       plots were reflected about the diagonal (swapped TARP outputs).

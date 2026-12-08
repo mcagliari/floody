@@ -14,8 +14,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   from `FEMA.groups`: `random` | `zipcode` | `event` = year·100 + month) then by arm →
   `{'train'|'val'|'test': {'treated'|'control': (Y, X, row_index)}}`; no one-row-per-ZIPCODE-month assumption (checked
   2026-12-03 for the split by arm: `zipcode`/`event` groups keep both arm rows together; needs `ZIPCODE` castable to int,
-  `CRS_TREAT` bool, outcome > 0). `FEMA(file)` (2026-12-08): default Hahn's `floody.fema.compiled.hdf5`; ours
-  `FEMA('build/floody.fema.v3.i.hdf5')` (path relative to `FLOODY_DATA` or absolute); `train_causalflow.py --data` passes it. Rows are per arm (default, 2026-12-04): at most one row per ZIPCODE-month and arm. Old
+  `CRS_TREAT` bool, outcome > 0; raises if any Y or X is not finite, 2026-12-08). `FEMA(file)` (2026-12-08): default Hahn's `floody.fema.compiled.hdf5`; ours
+  `FEMA('build/floody.fema.v3.i.hdf5')` (path relative to `FLOODY_DATA` or absolute; resolved in `FEMA.path`); `train_causalflow.py --data` passes it. Rows are per arm (default, 2026-12-04): at most one row per ZIPCODE-month and arm. Old
   `prepare_train_test` kept until its notebook callers move.
 - `src/floody/loca2.py` (2026-11-23): general reader for LOCA2 monthly files over HTTP byte ranges
   (classic netCDF): `parse_header`, `RangeReader` (multi-range requests, refuses non-206 / oversized
@@ -138,7 +138,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`).
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
-  `-d`, `--data` (compiled file, default Hahn's; in the setup since 2026-12-08), `--split-by`, `--split-seed`, `--n-trials`, `--max-epochs` (tests only: sbi does
+  `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by`, `--split-seed`, `--n-trials`, `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
   not restore the best weights when the cap stops training)); objective = loss on the
   external validation set, sbi's internal loss logged as trial attr `internal_loss`;
   setup stored as study attrs and a resumed study with a different setup is refused;

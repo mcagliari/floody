@@ -47,6 +47,7 @@ class FEMA(ZipData):
                 'build/floody.fema.v3.i.hdf5', 'build/floody.fema.v3.iii.hdf5'.
         '''
         self.file = file
+        self.path = os.path.join(data_dir(), file)     # absolute `file` stays as is
         self._data = _load_data(file)
 
     # covariates X in the order the flows expect; log10 applied to income, population
@@ -73,7 +74,7 @@ class FEMA(ZipData):
         by treatment arm, so held-out groups are unseen by both arms.
 
         Y = log10 `paid_claim_per_policy`; X = COVARIATES with log10 on LOG10;
-        treatment = `CRS_TREAT`.
+        treatment = `CRS_TREAT`. Raises ValueError if any Y or X is not finite.
 
         kwargs:
             split_by: see `groups`.
@@ -92,7 +93,11 @@ class FEMA(ZipData):
         for c in self.LOG10:
             j = self.COVARIATES.index(c)
             X[:, j] = np.log10(X[:, j])
-        treated = np.asarray(self._data['CRS_TREAT']).astype(bool)
+        bad = ~(np.isfinite(Y) & np.isfinite(X).all(axis=1))
+        if bad.any():
+            raise ValueError('%i rows with a non-finite outcome or covariate (missing, or log10 of a value <= 0), '
+                             'first rows: %s' % (bad.sum(), np.flatnonzero(bad)[:5].tolist()))
+        treated =np.asarray(self._data['CRS_TREAT']).astype(bool)
 
         parts = dict(zip(['train', 'val', 'test'],
                          train_val_test(len(Y), val_fraction=val_fraction,

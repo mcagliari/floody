@@ -416,9 +416,23 @@ def test_write_compiled_read_by_fema(tmp_path):
     assert back['zcta'][0] == '00001' and back['communities'][0] == '010001;010002'   # text read back as text
     assert back.meta['source'] == 'test'
     f = FEMA(path)                                 # an absolute path is used as is (not under data_dir)
-    assert f.file == path and len(f._data) == len(t)
+    assert f.file == path and f.path == path and len(f._data) == len(t)
     parts = f.prepare(split_by='zipcode', val_fraction=0.2, test_fraction=0.2, seed=1)
     n = sum(len(parts[s][a][0]) for s in parts for a in parts[s])
     assert n == len(t)
     with pytest.raises(FileExistsError):
         write_compiled(r, path)
+
+
+@pytest.mark.parametrize('col, value', [('paid_claim_per_policy', 0.0), ('median_household_income', -1.0),
+                                        ('population', 0.0), ('flood_risk100', np.nan)])
+def test_prepare_refuses_non_finite(tmp_path, col, value):
+    pytest.importorskip('h5py')
+    from floody.build import write_compiled
+    from floody.data import FEMA
+    path = str(tmp_path / 'c.hdf5')
+    write_compiled(_covariated(), path)
+    f = FEMA(path)
+    f._data[col][3] = value                        # log10 of <= 0 (outcome, income, population) or a missing value
+    with pytest.raises(ValueError, match='1 rows .* first rows: \\[3\\]'):
+        f.prepare(split_by='random', val_fraction=0.2, test_fraction=0.2, seed=1)
