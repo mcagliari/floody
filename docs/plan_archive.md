@@ -600,3 +600,10 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
  coding: `cls_mean`, 10 = no discount; no `CRS_SCORE`, no `flood_risk_avg_score`). Full run of notebook 34 from `FLOODY_DATA`
  (2 min 41 s): every earlier output reproduced; (i) 105,253 rows, sha256 d94c2057…; (iii) 104,930 rows, sha256 28390024…;
  `build/README.md` + `SHA256SUMS`. Release 2025 (5-year 2021–25) not in the API on 2026-12-07 (HTTP 404; workspace ref. [20]).
+
+## Item 7 a.1 (`FEMA` reads our files), done 2026-12-08 (moved verbatim, with the result)
+          1. Part 4 (`data.py`): `FEMA` takes the file's path (default Hahn's `floody.fema.compiled.hdf5`), so it reads ours.
+ Result: `FEMA(file='floody.fema.compiled.hdf5')` (relative to `data_dir()` or absolute; stored as `FEMA.file`);
+ `train_causalflow.py --data` (default Hahn's), recorded as `data` in the study setup. Test `test_write_compiled_read_by_fema` now
+ calls `FEMA(path)`; 52 tests pass. `FEMA(f).prepare(split_by='zipcode')` on the three files: Hahn's 74,288 rows, (i) 105,253
+ (36,499 treated), (iii) 104,930 (36,299 treated), = `build/README.md`.

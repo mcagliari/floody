@@ -415,8 +415,8 @@ def test_write_compiled_read_by_fema(tmp_path):
     assert back.colnames == t.columns.tolist() and len(back) == len(t)
     assert back['zcta'][0] == '00001' and back['communities'][0] == '010001;010002'   # text read back as text
     assert back.meta['source'] == 'test'
-    f = FEMA.__new__(FEMA)                         # the reader on our file, without its hard-coded path
-    f._data = back
+    f = FEMA(path)                                 # an absolute path is used as is (not under data_dir)
+    assert f.file == path and len(f._data) == len(t)
     parts = f.prepare(split_by='zipcode', val_fraction=0.2, test_fraction=0.2, seed=1)
     n = sum(len(parts[s][a][0]) for s in parts for a in parts[s])
     assert n == len(t)

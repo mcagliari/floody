@@ -7,7 +7,8 @@ training data by `--split-by` (random rows, zipcode or event); the flows'
 internal early-stopping split stays random. Study files: `causalflow.study`.
 
 example:
-    python train_causalflow.py flow control flow.control.zipcode -d $SCRATCH/floody/flow --split-by zipcode
+    python train_causalflow.py flow control flow.control.zipcode -d $SCRATCH/floody/flow --split-by zipcode \
+        --data build/floody.fema.v3.i.hdf5
 '''
 import argparse
 from importlib.metadata import version
@@ -74,6 +75,8 @@ def main():
     parser.add_argument("sample", choices=['treated', 'control'])
     parser.add_argument("study", help="optuna study name (new name for every setup)")
     parser.add_argument("-d", "--dir", required=True, help="directory of the studies")
+    parser.add_argument("--data", default='floody.fema.compiled.hdf5',
+                        help="compiled FEMA file, relative to FLOODY_DATA or absolute (default: Hahn's)")
     parser.add_argument("--split-by", default='random', choices=['random', 'zipcode', 'event'])
     parser.add_argument("--split-seed", type=int, default=42)
     parser.add_argument("--n-trials", type=int, default=1000)
@@ -84,7 +87,7 @@ def main():
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
     val_fraction, test_fraction = 0.1, 0.1
 
-    parts = D.FEMA().prepare(split_by=args.split_by, val_fraction=val_fraction,
+    parts = D.FEMA(args.data).prepare(split_by=args.split_by, val_fraction=val_fraction,
                              test_fraction=test_fraction, seed=args.split_seed)
     train, val = parts['train'][args.sample], parts['val'][args.sample]
     if args.verbose: print('Ntrain = %i, Nval = %i' % (len(train[0]), len(val[0])))
@@ -92,7 +95,7 @@ def main():
     make = flow_objective if args.model == 'flow' else support_objective
     objective = make(train, val, device, args.dir, args.study, max_epochs=args.max_epochs)
 
-    setup = {'model': args.model, 'sample': args.sample, 'split_by': args.split_by,
+    setup = {'model': args.model, 'sample': args.sample, 'data': args.data, 'split_by': args.split_by,
              'split_seed': args.split_seed, 'val_fraction': val_fraction,
              'test_fraction': test_fraction, 'n_train': len(train[0]), 'n_val': len(val[0]),
              'arch': 'sbi made' if args.model == 'flow' else 'nflows MAF',

@@ -14,7 +14,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   from `FEMA.groups`: `random` | `zipcode` | `event` = year·100 + month) then by arm →
   `{'train'|'val'|'test': {'treated'|'control': (Y, X, row_index)}}`; no one-row-per-ZIPCODE-month assumption (checked
   2026-12-03 for the split by arm: `zipcode`/`event` groups keep both arm rows together; needs `ZIPCODE` castable to int,
-  `CRS_TREAT` bool, outcome > 0). Rows are per arm (default, 2026-12-04): at most one row per ZIPCODE-month and arm. Old
+  `CRS_TREAT` bool, outcome > 0). `FEMA(file)` (2026-12-08): default Hahn's `floody.fema.compiled.hdf5`; ours
+  `FEMA('build/floody.fema.v3.i.hdf5')` (path relative to `FLOODY_DATA` or absolute); `train_causalflow.py --data` passes it. Rows are per arm (default, 2026-12-04): at most one row per ZIPCODE-month and arm. Old
   `prepare_train_test` kept until its notebook callers move.
 - `src/floody/loca2.py` (2026-11-23): general reader for LOCA2 monthly files over HTTP byte ranges
   (classic netCDF): `parse_header`, `RangeReader` (multi-range requests, refuses non-206 / oversized
@@ -137,7 +138,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`).
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
-  `-d`, `--split-by`, `--split-seed`, `--n-trials`, `--max-epochs` (tests only: sbi does
+  `-d`, `--data` (compiled file, default Hahn's; in the setup since 2026-12-08), `--split-by`, `--split-seed`, `--n-trials`, `--max-epochs` (tests only: sbi does
   not restore the best weights when the cap stops training)); objective = loss on the
   external validation set, sbi's internal loss logged as trial attr `internal_loss`;
   setup stored as study attrs and a resumed study with a different setup is refused;
@@ -154,7 +155,7 @@ part that touches the task). Headlines: training source = NFIP v3 (`raw-fema/Nfi
 CRS lists + Status Book (`floody.crs`); zipcodes checked against the census block group (`floody.location`); raw sources in
 `$FLOODY_DATA/raw-<source>/` with `README.md` + `SHA256SUMS`; completed plan items (walk-through record, criteria, decisions): `docs/plan_archive.md`.
 - Our training files (2026-12-07): `build/floody.fema.v3.i.hdf5` (file i) and `.iii.hdf5` (file iii), built from v3 by `floody.build`
-  (README in `build/`); `FEMA()` still reads Hahn's file until `data.py` takes a path (Plan 7a.1).
+  (README in `build/`); read with `FEMA('build/floody.fema.v3.i.hdf5')` (`FEMA()` = Hahn's file).
 - Processed files (`floody.fema.compiled.hdf5`, `floody.prism.precip.hdf5`,
   `floody.cmip6.precip_forecast.hdf5`, `floody.fsf.floodrisk_forecast.hdf5`,
   `floody.acs_census.hdf5`, `tl_2022_us_zcta520/`) and trained flows are **not in the

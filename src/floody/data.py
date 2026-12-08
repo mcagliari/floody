@@ -38,11 +38,16 @@ class ZipData(object):
 
 
 class FEMA(ZipData): 
-    def __init__(self): 
+    def __init__(self, file='floody.fema.compiled.hdf5'): 
+        ''' compiled FEMA table (astropy Table in HDF5).
+
+        kwargs:
+            file: path relative to `data_dir()`, or absolute. Default: Hahn's
+                `floody.fema.compiled.hdf5`; our builds from NFIP v3:
+                'build/floody.fema.v3.i.hdf5', 'build/floody.fema.v3.iii.hdf5'.
         '''
-        '''
-        # read data set
-        self._data = _load_data('floody.fema.compiled.hdf5')
+        self.file = file
+        self._data = _load_data(file)
 
     # covariates X in the order the flows expect; log10 applied to income, population
     COVARIATES = ['mean_monthly_rainfall', 'flood_risk100', 'median_household_income',

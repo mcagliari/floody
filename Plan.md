@@ -62,8 +62,8 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
 7. [ ] **Build of the training file, with the walk-through** (user, 2026-11-24). Status at a glance: workspace
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
        a. Done 2026-12-07: `add_covariates`, `write_compiled` → `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (notebook 34 §14–§15;
-          record: `docs/plan_archive.md` § Item 7 a). Next, in order:
-          1. Part 4 (`data.py`): `FEMA` takes the file's path (default Hahn's `floody.fema.compiled.hdf5`), so it reads ours.
+          record: `docs/plan_archive.md` § Item 7 a). 7a.1 done 2026-12-08 (`FEMA(file)`, `train_causalflow.py --data`; § Item 7 a.1).
+          Next, in order:
           2. Double-check notebook 34 with the user (user, 2026-12-07), then a copy in floody for reproducibility (user: the
              notebook that builds the files lives with the code; place and scope, e.g. `bin/data/`, to agree).
           3. ACS 5-year 2021–25: check the API again in the coming weeks (usually out in December; 404 on 2026-12-07); once out,
@@ -83,8 +83,9 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        (e) optional county check (claim's `countyCode` vs the community's county in the Status Book; communities can span
        counties), criterion first.
 9. [ ] **Email OpenFEMA** (agreed with Hahn, 2026-12-07) to confirm our readings of the v3 claim fields (recoveries / net, net = 0,
-       negative payments, CWOP codes, multi-unit, `crsClassCode`, location fields): draft list workspace `docs/drafts/openfema_questions.md`;
-       contact and wording with the user. Answers may revisit the net > 0 cut and `negative_payment`.
+       negative payments, CWOP codes, multi-unit, `crsClassCode`, location fields): full list workspace `docs/drafts/openfema_questions.md`;
+       email (10 questions) **sent by the user 2026-12-08** to openfema@fema.dhs.gov, no CC; text: workspace `docs/drafts/openfema_email.md`.
+       Open: record the reply. Answers may revisit the net > 0 cut, `negative_payment` and the CWOP claims kept (~3,800 with net > 0).
 
 ## Open questions for Hahn
 Check his repo first; ask only what it does not answer.
@@ -155,7 +156,7 @@ Check his repo first; ask only what it does not answer.
       wrap silently. Not hit today (largest `policies` 10,661; no row with policies < claims, `notebooks/out/34_rows_{i,iii}.parquet`).
       Fix: cast `policyCount` to int64 before the sum (one line; changes only the column type of the saved rows), with a test.
 
-## After the training file: decide, read, train, predict (files written 2026-12-07; gated on item 7a.1, `FEMA` reading them)
+## After the training file: decide, read, train, predict (files written 2026-12-07; `FEMA(file)` reads them, 2026-12-08)
 
 ### 1. Decide first (they fix Y, T and X of the training file)
 - [ ] **Treatment definition** (decision for the user): built today = binary `treated` (class ≤ 9 on the date of loss, dated
