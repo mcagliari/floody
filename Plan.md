@@ -5,7 +5,10 @@ Workspace-level tasks: `../Plan.md`.
 **Next session (written 2026-12-09; replace at each wrap-up):** item 7 done but 7a.3 (ACS 2021–25 recheck): our three training files
 are built and reproducible (`bin/data/build_fema_v3.ipynb`, record: `docs/plan_archive.md` § Item 7 a.2). Next: "After the training
 file" (decide, read, train, predict), first "Reconcile `outcome_range`" (8 rows > 10⁶ + 1 at 10⁶ in 2024 dollars, (ii): 10 + 1) and the
-split seed (§3); the multi-unit comparison (7b) once OpenFEMA answers or its criterion is agreed.
+split seed (§3); the multi-unit comparison (7b) once OpenFEMA answers or its criterion is agreed. First step for `outcome_range`
+(agreed 2026-12-09): read how `CausalFlow` passes the box to sbi 0.25 and what sbi does with outcomes outside it, in training and
+in sampling (code reading, no test); then bring the bound options with what each changes. Files rebuilt 2026-12-09 without the
+all-zero `fully_recovered` column (33 columns; sha256 in `$FLOODY_DATA/build/SHA256SUMS`).
 Read first: "After the training file" below, `CLAUDE.md` (`build.py` entry), `$FLOODY_DATA/build/README.md`.
 
 ## Next steps (ordered, 2026-11-23)
