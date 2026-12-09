@@ -2,8 +2,8 @@
 
 Workspace-level tasks: `../Plan.md`.
 
-**Next session (written 2026-12-09, wrap-up; replace at each wrap-up):** split decided: **`event`, seed 1** (seed = default since
-2026-12-09; grouping: workspace Plan 3b, `--split-by` default still `random`, change proposed). `made` only (no `nsf` comparison).
+**Next session (written 2026-12-09, wrap-up; replace at each wrap-up):** split decided: **`event`, seed 1** (both defaults of
+`FEMA.prepare` and `train_causalflow.py` since 2026-12-09; grouping: workspace Plan 3b). `made` only (no `nsf` comparison).
 Left before the first run (local = the LS6 job, smaller): (1) confirm the two choices already in the files, treatment = class ≤ 9 and
 flood risk = `flood_risk100` ("After the training file" §1); (2) fix `bin/causalflow/validate_flow.ipynb` (§3); (3) the intermittent
 `Support` NaN (workspace Plan 3b: hypothesis and rule to the user first); (4) decide whether the real search carries a clean monitor

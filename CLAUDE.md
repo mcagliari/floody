@@ -8,7 +8,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `src/floody/data.py`: loaders for FEMA (compiled), PRISM precipitation, CMIP6
   precipitation forecasts, First Street Foundation flood risk, ACS census, ZCTA
   shapefiles; `get_X()` builds the 7 covariates per zipcode for 2022/2030/2040/2052;
-  `CityZipcodes()` hard-codes zipcode lists per city. `FEMA.prepare(split_by, val_fraction,
+  `CityZipcodes()` hard-codes zipcode lists per city. `FEMA.prepare(split_by='event', val_fraction,
   test_fraction, seed=1)` (2026-11-20, skeleton of the single data-prep function): Y/X with
   log10 applied, split once on the full table (`causalflow.split.train_val_test`, groups
   from `FEMA.groups`: `random` | `zipcode` | `event` = year·100 + month) then by arm →
@@ -146,7 +146,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`); ours: `build_fema_v3.ipynb` (2026-12-09) →
   `build/floody.fema.v3.{i,ii,iii}.hdf5`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
-  `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by` (default `random`; **real runs: `event`**, user 2026-12-09, workspace Plan 3b), `--split-seed` (default 1 = `FEMA.prepare`'s, chosen 2026-12-09 by the criterion of workspace notebook 06 §1e; was 42), `--n-trials`, `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
+  `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by` (default `event` = `FEMA.prepare`'s, user 2026-12-09, workspace Plan 3b; was `random`), `--split-seed` (default 1 = `FEMA.prepare`'s, chosen 2026-12-09 by the criterion of workspace notebook 06 §1e; was 42), `--n-trials`, `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
   not restore the best weights when the cap stops training)); objective = loss on the
   external validation set, sbi's internal loss logged as trial attr `internal_loss`;
   setup stored as study attrs and a resumed study with a different setup is refused;
