@@ -73,8 +73,9 @@ COMPILED_NAMES = {'year': 'YEAROFLOSS', 'month': 'MONTHOFLOSS', 'lon': 'longitud
                   'outcome': 'paid_claim_per_policy', 'outcome_nominal': 'paid_claim_per_policy_nominal'}
 # exclusion flags of `add_covariates`: all False in its output, so not written
 COMPILED_DROP = FSF_EXCLUDE + PRISM_EXCLUDE + ACS_EXCLUDE + ('acs_income_missing',)
-# flags carried into the rows as the share of the row's claims that have them
-SHARES = ('gap', 'fully_recovered', 'negative_payment', 'community_unmapped', 'multi_unit')
+# flags carried into the rows as the share of the row's claims that have them; not `fully_recovered` (user, 2026-12-09): all False
+# after the net > 0 cut of `claims`, so an all-zero column; it stays on the claims (marks net = 0 with `net_positive=False`)
+SHARES = ('gap', 'negative_payment', 'community_unmapped', 'multi_unit')
 # the compiled files (user, 2026-12-09): `rows(units=...)` -> file name in `FLOODY_DATA/build/` and its label in the file's metadata
 COMPILED_FILES = {'each': ('floody.fema.v3.i.hdf5', '(i) all claims, paid per insured unit (summed policyCount)'),
                   'claim': ('floody.fema.v3.ii.hdf5', '(ii) all claims, paid per claim (a multi-unit claim counts as one)'),

@@ -77,7 +77,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   counts): one row per ZCTA × year × month × **arm** (default `by='treated'`, user 2026-12-02, kept after the talk with Hahn
   2026-12-04 to reduce noise in the data; `by='cls'` = × CRS class, class rows add up to arm rows), claims with a flag in `exclude` (default `EXCLUDE`) left out, `units='each'`
   (file i, Hahn: paid / summed `policyCount`), `'claim'` (file ii, 2026-12-09: paid / claims, a multi-unit claim counts as one; rows of (i)) or `'drop'` (file iii, no multi-unit claims); columns: claims, policies, paid,
-  outcome, communities (';'-joined), cls_min/max/mean, shares of the `SHARES` flags (incl. `multi_unit`), lat/lon = ZCTA internal point (`read_points`);
+  outcome, communities (';'-joined), cls_min/max/mean, shares of the `SHARES` flags (incl. `multi_unit`; not `fully_recovered`, all False after the net cut, user 2026-12-09), lat/lon = ZCTA internal point (`read_points`);
   raises on a claim without class, a claim without `policyCount` ≥ 1 (2026-12-04) or a ZCTA without point. Checked against Hahn (workspace notebook 34 §8, 2026-12-04): on his inputs it
   reproduces his zipcode × month grouping exactly (v3; on the snapshot, §8c: FAIL from 3 claims of 1985–2003 without `policyCount`,
   which both sums skip; guard added since: `rows` raises on them). Run in workspace notebook 34 §7 (2026-12-07, net cut): per arm (i) 108,500 rows,
@@ -115,7 +115,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   notebook writing the files gives the same bytes; `code` names `BUILD_NOTEBOOK`), `INPUTS` + `check_inputs()` (sha256 of every input
   against its folder's `SHA256SUMS`). **Build notebook: `bin/data/build_fema_v3.ipynb`** (the build cells of workspace notebook 34
   only, inputs checked first; writes `<name>.new.hdf5` and keeps the recorded file unless `REPLACE = True`): reproduces the three
-  files byte for byte (2026-12-09). Workspace notebook 34 keeps the checks and analysis of every step.
+  files byte for byte (2026-12-09). Workspace notebook 34 keeps the checks and analysis of every step. Rebuilt 2026-12-09 without the
+  all-zero `fully_recovered` share (33 columns, new sha256): written by notebook 34 §15, reproduced by the build notebook.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the

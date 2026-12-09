@@ -128,6 +128,7 @@ def test_rows_by_class():
     assert r['communities'].tolist() == ['010003', '010001;010004', '010002;010005']
     assert r['gap'].tolist() == [0, 0, 0.5]
     assert r['multi_unit'].tolist() == [0, 0.5, 0]
+    assert 'fully_recovered' not in r.columns                           # all False after the net cut: not carried (2026-12-09)
     assert (r['zcta'] == '00001').all() and (r['lat'] == 30.0).all() and (r['lon'] == -88.0).all()
 
 
