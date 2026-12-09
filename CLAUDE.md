@@ -65,7 +65,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `''`/`unknown`/`gap` per community and date). Test `tests/test_crs.py`. Checks: workspace notebook 18. Rule-8 fixes as constants
   `RULE8_SET_CLASS`, `RULE8_FOLLOW` (2026-12-02, moved from notebook 18).
 - `src/floody/build.py` (2026-12-02): build of the training file from raw v3 (scheme: workspace `docs/drafts/build_scheme.md`).
-  `read_v3`, `read_inputs` (all from `FLOODY_DATA`), `claims` → (claim table, step counts, drop reasons): window 2004-01-01 …
+  `read_v3`, `read_inputs` (all from `FLOODY_DATA`), `claims` → (claim table, step counts, drop reasons: the first step that removes each claim, every step since 2026-12-09): window 2004-01-01 …
   2025-12-31, Hahn's selection without zipcode cut, then **net building + contents > 0** (2026-12-07, user with Hahn: −11,491 claims, net = 0 and
   net < 0; `net_positive=False` skips it; the outcome stays paid, not net), dated CRS class (history built inside, rule-8 fixes) + 8d drops, `zip_case`
   + drop without ZCTA; flags `negative_payment`, `fully_recovered`, `multi_unit`, `zip_mismatch`, `crs_flag`, and (step 6, 2026-12-03)
@@ -111,6 +111,11 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   one row per ZCTA × year × month × arm); `write_compiled(rows, path, meta)` → astropy Table HDF5 as Hahn's (`serialize_meta`, text read
   back as text), refuses an existing file unless `overwrite`, returns (table, sha256); same table → same bytes. Run: notebook 34 §15 →
   `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (105,253 / 104,930 rows; `.ii.hdf5` 2026-12-09, rows of (i); `build/README.md`, `SHA256SUMS`). Test `tests/test_build.py`.
+  **2026-12-09:** `COMPILED_FILES` (units → file name, label), `compiled_meta(units)` (the file metadata, one definition, so every
+  notebook writing the files gives the same bytes; `code` names `BUILD_NOTEBOOK`), `INPUTS` + `check_inputs()` (sha256 of every input
+  against its folder's `SHA256SUMS`). **Build notebook: `bin/data/build_fema_v3.ipynb`** (the build cells of workspace notebook 34
+  only, inputs checked first; writes `<name>.new.hdf5` and keeps the recorded file unless `REPLACE = True`): reproduces the three
+  files byte for byte (2026-12-09). Workspace notebook 34 keeps the checks and analysis of every step.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the
@@ -137,7 +142,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   (notebook 34 §10f, PASS). Test `tests/test_acs.py`.
 - `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna
   flow ensembles and evaluate losses / CRS savings at one covariate vector.
-- `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`).
+- `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`); ours: `build_fema_v3.ipynb` (2026-12-09) →
+  `build/floody.fema.v3.{i,ii,iii}.hdf5`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
   `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by`, `--split-seed`, `--n-trials`, `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
   not restore the best weights when the cap stops training)); objective = loss on the

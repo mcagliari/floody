@@ -6,12 +6,14 @@ Scheme and the differences with Hahn: workspace `docs/drafts/build_scheme.md`. S
 2. `rows`: claims -> ZCTA x year x month x arm (default `by='treated'`, user 2026-12-02, kept after the talk with Hahn
    2026-12-04 to reduce noise in the data; `by='cls'`: x CRS class),
    leaving out the claims that carry any of the flags in `EXCLUDE` (user, 2026-12-03: location flags are excluded, not
-   cut, so rows can be rebuilt with another choice); multi-unit claims counted per unit (file i) or left out (file iii);
+   cut, so rows can be rebuilt with another choice); multi-unit claims counted per insured unit (file i), as one claim
+   (file ii) or left out (file iii);
 3. covariates: `add_fsf` (First Street, `raw-fsf/Flood Risk Data.csv`, the only FSF file of the build, user 2026-12-04),
    `add_prism` (PRISM rain of the month of loss, `raw-prism/prism_zcta_months.parquet`), `add_acs` (ACS release of the loss
    year, `read_acs`; income in 2024 dollars, `read_cpi`), then the losses in 2024 dollars (`in_base_dollars`, `paid`, `outcome`;
    nominal columns kept); `add_covariates` chains the four with their default exclusions and returns the step table;
-4. `write_compiled`: the file read by `floody.data.FEMA` (table: `compiled`).
+4. `write_compiled`: the file read by `floody.data.FEMA` (table: `compiled`; names `COMPILED_FILES`, metadata `compiled_meta`;
+   run: `BUILD_NOTEBOOK`).
 
 Steps of `claims`, in order (each returns its count in the step table):
 1. window: date of loss inside `WINDOW` (2004-01-01 ... 2025-12-31; Hahn: from 2004, applied at the end);
@@ -73,10 +75,46 @@ COMPILED_NAMES = {'year': 'YEAROFLOSS', 'month': 'MONTHOFLOSS', 'lon': 'longitud
 COMPILED_DROP = FSF_EXCLUDE + PRISM_EXCLUDE + ACS_EXCLUDE + ('acs_income_missing',)
 # flags carried into the rows as the share of the row's claims that have them
 SHARES = ('gap', 'fully_recovered', 'negative_payment', 'community_unmapped', 'multi_unit')
+# the compiled files (user, 2026-12-09): `rows(units=...)` -> file name in `FLOODY_DATA/build/` and its label in the file's metadata
+COMPILED_FILES = {'each': ('floody.fema.v3.i.hdf5', '(i) all claims, paid per insured unit (summed policyCount)'),
+                  'claim': ('floody.fema.v3.ii.hdf5', '(ii) all claims, paid per claim (a multi-unit claim counts as one)'),
+                  'drop': ('floody.fema.v3.iii.hdf5', '(iii) multi-unit claims left out')}
+# the notebook that builds the compiled files, named in their metadata (user, 2026-12-09)
+BUILD_NOTEBOOK = 'floody/bin/data/build_fema_v3.ipynb'
+# input files of the build (paths of the `read_*` functions, relative to FLOODY_DATA); each listed in the `SHA256SUMS` of its top
+# folder, checked by `check_inputs` (user, 2026-12-09)
+INPUTS = (('raw-fema/NfipClaimsV3.parquet', 'raw-fema/NfipCommunityStatusBook.csv',
+           'raw-fema/NfipCommunityLayerNoOverlapsWhole_2024v1.parquet', 'raw-crs/crs_lists_all.csv',
+           'raw-census/tab20_zcta520_tabblock20_natl.txt', 'raw-census/tab20_blkgrp20_blkgrp10_natl.txt',
+           'raw-census/tab20_zcta510_zcta520_natl.txt')
+          + tuple(f'tl_2022_us_zcta520/tl_2022_us_zcta520.{e}' for e in ('shp', 'shx', 'dbf', 'prj', 'cpg'))
+          + ('raw-fsf/Flood Risk Data.csv', 'raw-prism/prism_zcta_months.parquet')
+          + tuple(f'raw-acs/acs5_{y}.csv' for y in ACS_RELEASES) + ('raw-bls/r-cpi-u-rs-allitems.xlsx',))
 # v3 columns read by `claims` (Hahn's selection columns under their v3 names, plus ours)
 V3_COLUMNS = [{v: k for k, v in nfip.V3_TO_V1.items()}.get(c, c) for c in nfip.COLUMNS] + [
     'id', 'nfipRatedCommunityNumber', 'censusGeoid', 'netBuildingPaymentAmount', 'netContentsPaymentAmount',
     'latitude', 'longitude']
+
+
+def check_inputs(path=None, files=INPUTS):
+    ''' sha256 of each input file (relative to FLOODY_DATA, or to the directory `path`) against the line for it in the `SHA256SUMS` of
+    its top folder -> DataFrame indexed by file: `recorded` (None if no line), `sha256`, `same`. Raises if a file is missing.
+    '''
+    from floody.data import data_dir
+    from floody.prism import sha256_file
+    d = path or data_dir()
+    out = {}
+    for f in files:
+        top, rest = f.split('/', 1)
+        sums = {}
+        with open(os.path.join(d, top, 'SHA256SUMS')) as fh:
+            for line in fh:
+                if line.strip():
+                    sha, name = line.rstrip('\n').split('  ', 1)
+                    sums[name] = sha
+        sha = sha256_file(os.path.join(d, f))
+        out[f] = {'recorded': sums.get(rest), 'sha256': sha, 'same': sums.get(rest) == sha}
+    return pd.DataFrame(out).T.rename_axis('file')
 
 
 def read_v3(path=None):
@@ -346,6 +384,19 @@ def compiled(rows):
     return t[first + [c for c in t.columns if c not in first]].reset_index(drop=True)
 
 
+def compiled_meta(units):
+    ''' `units` of `rows` ('each' | 'claim' | 'drop') -> metadata of its compiled file (dict for `write_compiled`). One definition for
+    every notebook that writes the files, so that the same rows give the same bytes (same sha256) wherever they are written.
+    '''
+    if units not in COMPILED_FILES:
+        raise ValueError(f'units must be one of {list(COMPILED_FILES)}')
+    return {'source': 'OpenFEMA FIMA NFIP Redacted Claims v3 (raw-fema/NfipClaimsV3.parquet)',
+            'file': COMPILED_FILES[units][1],
+            'rows': 'ZCTA x year x month x arm (treated = CRS class <= 9 on the date of loss)',
+            'dollars': '2024 dollars, BLS R-CPI-U-RS annual average (paid, outcome, income); *_nominal as paid / published',
+            'code': f'floody.build (claims, rows, add_covariates, compiled_meta, write_compiled), {BUILD_NOTEBOOK}'}
+
+
 def write_compiled(rows, path, meta=None, overwrite=False):
     ''' rows (from `add_covariates`) -> compiled file at `path` (astropy Table in HDF5, dataset `__astropy_table__`, as Hahn's
     `floody.fema.compiled.hdf5`, so `Table.read` and `floody.data.FEMA` read it unchanged; with astropy's metadata, so text columns
@@ -353,13 +404,17 @@ def write_compiled(rows, path, meta=None, overwrite=False):
     -> (table written, sha256 of the file)
     '''
     import hashlib
+    import warnings
     from astropy.table import Table
     if os.path.exists(path) and not overwrite:
         raise FileExistsError(path)
     t = compiled(rows)
     cols = {c: (t[c].to_numpy(dtype=str) if pd.api.types.is_string_dtype(t[c]) else t[c].to_numpy()) for c in t.columns}
     tab = Table(cols, meta=dict(meta or {}))
-    tab.write(path, path='__astropy_table__', serialize_meta=True, overwrite=overwrite)
+    with warnings.catch_warnings():
+        # astropy warns whenever the dataset is named `__astropy_table__`, even when given explicitly as here
+        warnings.filterwarnings('ignore', message='table path was not set')
+        tab.write(path, path='__astropy_table__', serialize_meta=True, overwrite=overwrite)
     with open(path, 'rb') as f:
         sha = hashlib.sha256(f.read()).hexdigest()
     return t, sha
@@ -377,8 +432,9 @@ def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window
     - location: zip_reported (5 digits), zcta (the one to use), case, zip_assigned, zip_mismatch, bg_vintage,
       community_mismatch, community_unmapped (`communities` from `location.community_shapes`).
     `steps`: claims left after each step and claims removed by it.
-    `dropped`: reason of each claim removed in steps 3-4 (index of `v3`): 'community not in the claim state',
-    'community in no list', 'no ZCTA'.
+    `dropped`: reason of each claim removed (index of `v3`), the first step that removes it: 'loss outside the window'
+    (or no date), 'no state', 'paid = 0', 'coverage = 0', 'net <= 0', 'community not in the claim state', 'community in no list',
+    'no ZCTA'. Every claim of `v3` is either in `table` or in `dropped` (2026-12-09).
     `set_class`, `follow`: the per-community fixes of `crs.crs_history` (default: rule 8).
     `net_positive`: step 2 keeps only net building + contents > 0 (default, 2026-12-07); False = Hahn's selection alone.
     The outcome stays `paid`, not net (user, 2026-12-07).
@@ -388,18 +444,22 @@ def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window
     # 1. window on the date of loss
     loss = pd.to_datetime(v3['dateOfLoss'].astype(str).str[:10], errors='coerce')
     inside = (loss >= window[0]) & (loss <= window[1])
+    dropped = [pd.Series('loss outside the window', index=v3.index[~inside])]
     v3 = v3[inside]
     steps.append((f'1. loss {window[0]} ... {window[1]}', len(v3)))
 
     # 2. Hahn's selection (state, paid > 0, coverage > 0), no zipcode cut; then net > 0
     sel = nfip.hahn_selection(v3)
     keep = pd.Series(True, index=v3.index)
-    for flag, label in [('has_state', '2. state present'), ('paid_ok', '2. paid > 0'), ('covered', '2. coverage > 0')]:
+    cuts = [('has_state', '2. state present', 'no state'), ('paid_ok', '2. paid > 0', 'paid = 0'),
+            ('covered', '2. coverage > 0', 'coverage = 0')]
+    if net_positive:
+        sel['net_ok'] = nfip.net_paid(v3) > 0
+        cuts.append(('net_ok', '2. net building + contents > 0', 'net <= 0'))
+    for flag, label, reason in cuts:
+        dropped.append(pd.Series(reason, index=v3.index[keep & ~sel[flag]]))
         keep &= sel[flag]
         steps.append((label, int(keep.sum())))
-    if net_positive:
-        keep &= nfip.net_paid(v3) > 0
-        steps.append(('2. net building + contents > 0', int(keep.sum())))
     v3 = v3[keep]
     sel = sel[keep]
 
@@ -431,7 +491,7 @@ def claims(v3, lists, status_book, zctas20, zctas10, shapes, communities, window
     steps.append(('3. community number in the claim state', int(prefix_ok.sum())))
     steps.append(('3. and in the Status Book or the CRS lists', int((prefix_ok & known).sum())))
     reason = np.where(~prefix_ok, 'community not in the claim state', 'community in no list')
-    dropped = [pd.Series(reason, index=out.index)[~(prefix_ok & known)]]
+    dropped.append(pd.Series(reason, index=out.index)[~(prefix_ok & known)])
     out = out[prefix_ok & known]
     v3 = v3.loc[out.index]
     sel = sel.loc[out.index]

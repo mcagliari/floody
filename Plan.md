@@ -2,19 +2,18 @@
 
 Workspace-level tasks: `../Plan.md`.
 
-**Next session (written 2026-12-09; replace at each wrap-up):** 7a.2: double-check workspace notebook 34 with the user, section by
-section, then its copy in floody (user: the notebook that builds the files lives with the code; place and scope, e.g. `bin/data/`, to
-agree). Done 2026-12-08/09: review of `data.py` / `train_causalflow.py` / tests (`FEMA(file)`, finite check, `--data` + sha256,
-`--inverse-cdf` stub, `tests/test_data.py`), flow hyper-parameters double-checked (workspace Plan §3b). Open, not now: outcome prior
-range (8 rows > 10⁶ + 1 at 10⁶ in 2024 dollars, "Reconcile `outcome_range`"); split seed (§3); ACS 5-year 2021–25 recheck (7a.3).
-Read first: item 7a below, `CLAUDE.md` (`build.py` entry), workspace `docs/drafts/build_scheme.md`, `$FLOODY_DATA/build/README.md`.
+**Next session (written 2026-12-09; replace at each wrap-up):** item 7 done but 7a.3 (ACS 2021–25 recheck): our three training files
+are built and reproducible (`bin/data/build_fema_v3.ipynb`, record: `docs/plan_archive.md` § Item 7 a.2). Next: "After the training
+file" (decide, read, train, predict), first "Reconcile `outcome_range`" (8 rows > 10⁶ + 1 at 10⁶ in 2024 dollars, (ii): 10 + 1) and the
+split seed (§3); the multi-unit comparison (7b) once OpenFEMA answers or its criterion is agreed.
+Read first: "After the training file" below, `CLAUDE.md` (`build.py` entry), `$FLOODY_DATA/build/README.md`.
 
 ## Next steps (ordered, 2026-11-23)
 Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training source = NFIP v3**
 (user, 2026-11-25; replaces the Aug-2020 snapshot, decided 2026-11-23): effort goes into making v3 usable (dated CRS
 class from the lists via its community numbers, zipcode checks); snapshot checks only where useful for comparison.
 Items 2–3 below were written for the snapshot and need re-scoping to v3.
-**Order from here (2026-12-07):** item 7 (build files written; `data.py`, double-check of notebook 34, floody copy), then "After the training file" (decide, read, train, predict); 6 (ACS vintage) and 5 (PRISM) feed its covariates (4); 8e when useful; 2 for comparison only; 1 done except b (on hold).
+**Order from here (2026-12-09):** item 7 (done but 7a.3), then "After the training file" (decide, read, train, predict); 6 (ACS vintage) and 5 (PRISM) feed its covariates (4); 8e when useful; 2 for comparison only; 1 done except b (on hold).
 1. [ ] **LOCA2 b, on hold (user, 2026-11-30):** talk to Hahn (download on TACC); then email Pierce questions 2–3 only
        (workspace `docs/drafts/pierce_emails.md`: v20240915 vs v20220519, change ratio preserved, version to cite; fallback check
        only if unanswered, criterion first); email 1 (range requests) only if we go back to byte ranges. Extraction, checks and
@@ -61,11 +60,10 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        `docs/drafts/build_scheme.md` §0; record of the walk-through, agreed criteria and results so far: `docs/plan_archive.md`.
        a. Done 2026-12-07: `add_covariates`, `write_compiled` → `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (notebook 34 §14–§15;
           record: `docs/plan_archive.md` § Item 7 a). 7a.1 done 2026-12-08 (`FEMA(file)`, `train_causalflow.py --data`; § Item 7 a.1).
-          Next, in order:
-          2. Double-check notebook 34 with the user (user, 2026-12-07), then a copy in floody for reproducibility (user: the
-             notebook that builds the files lives with the code; place and scope, e.g. `bin/data/`, to agree).
+          7a.2 done 2026-12-09 (review of notebook 34, build notebook `bin/data/build_fema_v3.ipynb`; § Item 7 a.2). Left:
           3. ACS 5-year 2021–25: check the API again in the coming weeks (usually out in December; 404 on 2026-12-07); once out,
-             download (confirm first), add to `ACS_RELEASES`, rebuild (losses 2023–2025 move to it; new sha256 into `build/`).
+             download (confirm first), add to `ACS_RELEASES` (`INPUTS` follows; its line into `raw-acs/SHA256SUMS`), rebuild with `bin/data/build_fema_v3.ipynb`
+             (`REPLACE = True`; losses 2023–2025 move to it; new sha256 into `build/`), rerun notebook 34 for the checks.
        b. Multi-unit files (i)/(ii)/(iii): three files since 2026-12-09 ((ii) = a multi-unit claim counts as one claim; user after the talk
           with Hahn and Cano: leaving the multi-unit claims out may bias the city predictions; `build.rows(units='claim')`, notebook 34
           §7, §15, plot §15b; facts `docs/data.md`). Choice: OpenFEMA's answer on damaged units (item 9) if it comes; otherwise train on the

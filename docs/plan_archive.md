@@ -607,3 +607,54 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
  `train_causalflow.py --data` (default Hahn's), recorded as `data` in the study setup. Test `test_write_compiled_read_by_fema` now
  calls `FEMA(path)`; 52 tests pass. `FEMA(f).prepare(split_by='zipcode')` on the three files: Hahn's 74,288 rows, (i) 105,253
  (36,499 treated), (iii) 104,930 (36,299 treated), = `build/README.md`.
+
+## Item 7 a.2 (review of notebook 34, floody copy), done 2026-12-09 (moved verbatim, with the result)
+          2. Double-check notebook 34 with the user (user, 2026-12-07), then a copy in floody for reproducibility (user: the
+             notebook that builds the files lives with the code; place, e.g. `bin/data/`, to agree). **Scope (user, 2026-12-09): only
+             the cells that build our files, no comparison with Hahn.** Review (2026-12-09, §1–§15 done); fixes found:
+             F1 header out of date (net cut, three files, whole build) · F2 step 5 (multi-unit flag) has no line in the step table ·
+             F3 cell 5 prints no count of assigned zipcodes · F4 done in code 2026-12-09 (`claims` gives a drop reason for every step);
+             notebook 34 §2 still shows the old label "not dropped in steps 3-4" until its next rerun. §3 in the copy: `crs_flag` counts and
+             our treated share per year only (user, 2026-12-09). The copy writes only the final files in `FLOODY_DATA/build/`, no
+             intermediate tables (user, 2026-12-09). F5 cell 12 comment types notebook 30's counts: drop in the copy. §4: 4b out of the copy. §5 (all, incl. 5b–5d) out of the copy.
+             F6 cells 19–20 unlabelled lookups, cell 21 empty · F7 5d text quotes 3,788 (notebook 30 §4d), run gives 3,787. §6 out of the copy; F8 §6 header: note that the cut is net ≤ 0 (11,491 = 11,411 net = 0 + 80). §7 in the copy:
+             `rows(by='treated')` for the three files + step table, and the (ii) vs (i) check as an assert (user); cells 37, 38, 40, 41 out.
+             F9 cell 40 displays the per-class table, files are per arm. §8 out of the copy; F10 cell 43 prints a typed "§2: 1,206,197"
+             (before the net cut): compute it from §2 · F11 8b step 6 labelled "= file (i)": file (i) is step 5 (per arm).
+             §9 out of the copy (FSF step counted by the `add_covariates` step table, §14). F12 Result 9d quotes the pre-net-cut run
+             (105,741 / 1,849 / 822 rows), run gives 105,657 / 1,848 (10,203 claims) / 820 (3,620) / 175 (447) · F13 Result 9e same
+             (run: flags 995 rows (4,067 claims) / 579 (4,921), kept 106,926 of 108,500 in (i) and (ii), 106,588 of 108,161 in (iii);
+             zeros 674, 95 real 0%); (ii) not named; workspace `build_scheme.md` row 7 quotes 107,011 of 108,587 too · F14 Result §9:
+             add "later" pointers (column names confirmed by 9c C1–C4; years 2022/2052 from Hahn 2026-12-04), verdicts unchanged.
+             §10 out of the copy (input checks and downloads; the build reads `raw-acs/`, the match table and `raw-bls/` through
+             `read_acs` / `read_cpi`). F15 §10 header "income nominal" and Result 10 "2011 not yet mapped": "later" pointers (income in
+             2024 dollars since 2026-12-07, §10g/§12; B15002 mapped, §10d) · F16 10e header "which releases is still open": settled
+             2026-12-07 (per loss year, confirmed with Hahn) · F17 Result 10f quotes 16,727 ZCTAs / 79,952 rows, run gives 16,722 /
+             79,879 (Q values and PASS unchanged); G4 "132 ZCTAs" = those with values, 133 with rows · F18 cell 79 types
+             `CPI_BASE = 2024`: use `build.CPI_BASE`.
+             Copy starts with a cell that checks every input file against its folder's `SHA256SUMS` (user, 2026-12-09).
+             §11 out of the copy (PRISM step in the §14 step table). F19 Results 11–14 say "run on the §7 rows read back from
+             `out/34_rows_{i,iii}.parquet`": the cells use `built` from §7 → say so; cell comments "both files" (9e, 11a) → three files;
+             Result 11 numbers match the run, (ii) not named (= (i)).
+             §12 out of the copy (ACS step in the §14 step table). F20 Result 12: "median row income 51–77k as published" → 51–78k
+             (2023: 77,516); (ii) not named (= (i)); other numbers match the run.
+             §13 out of the copy (`in_base_dollars` inside `add_covariates`). F21 Result 13 / 13b: add the row at exactly 10⁶ in 2024
+             dollars (ZCTA 72687, 2024-07, nominal 1,000,000 × factor 1, in all three files) and that §13 counts before the covariate
+             exclusions (9 / 11 / 9 > 10⁶) while the files have 8 / 10 / 8 (§15b); 13a comment "(i) and (iii)" → three files.
+             §14 in the copy: `read_fsf` / `read_prism` / `read_acs` / `read_cpi` once, `add_covariates` per file + its step table; the
+             "same rows as the joins one by one" assert out (chain covered by `tests/test_build.py::test_add_covariates`). Result 14
+             numbers match the run; (ii) not named (= (i)); header under F19.
+             §15 in the copy: `write_compiled` per file, read-back check, sha256 compared with `build/SHA256SUMS` (not with the file
+             before). F22 open, to decide with the user: 15a's `meta['code']` names workspace notebook 34, so a copy naming itself
+             writes other bytes (other sha256) · F23 15b stats lack the minimum behind Result 15b's "down to log10 ≈ 0.6" (CSV: first
+             bin 0.6–0.7, so right): add `min`. §15b out of the copy (descriptive). Results 15 / 15b numbers match the run.
+             Review done 2026-12-09. Next: one edit of notebook 34 with F1–F3, F5–F23 + one rerun (Results checked against outputs;
+             the files must keep their sha256 unless F22 changes the meta), then the floody copy.
+ Result (2026-12-09): review of notebook 34 done section by section with the user; F4 in code (`claims` drop reasons), F1–F3,
+ F5–F23 in one edit + one full rerun (every earlier output reproduced except the intended changes; §6 now prints net = 0 11,411 and
+ net < 0 79 on `cl6`, so the "11,411 + 80" of F8 was wrong arithmetic, not an output). F22: `build.compiled_meta` / `COMPILED_FILES` /
+ `BUILD_NOTEBOOK` (user: metadata names the floody copy) → the three files rewritten once, new sha256 (i) `9316ec83…`, (ii) `3033cf58…`,
+ (iii) `de4bb74e…` (`build/SHA256SUMS`, README). Copy: floody `bin/data/build_fema_v3.ipynb` (user: path), build cells only, first cell
+ `build.check_inputs()` (user; 29 input files vs their `SHA256SUMS`; added then: `raw-prism/SHA256SUMS` line for
+ `prism_zcta_months.parquet`, new `tl_2022_us_zcta520/SHA256SUMS`); writes `<name>.new.hdf5`, keeps the recorded file unless
+ `REPLACE = True`: reproduced the three files byte for byte (1 min 44 s). 73 floody tests pass.

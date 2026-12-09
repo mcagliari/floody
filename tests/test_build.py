@@ -62,7 +62,9 @@ def test_claims_net_cut():
     assert steps['claims'].tolist() == [9, 8, 8, 7, 7, 4, 3, 2, 1]
     assert out['id'].tolist() == [6]                                  # 0 (net ~0), 7 (net 0), 8 (net < 0) cut at step 2
     assert not out['fully_recovered'].any()
-    assert dropped.to_dict() == {3: 'community not in the claim state', 4: 'community in no list', 5: 'no ZCTA'}
+    assert dropped.to_dict() == {0: 'net <= 0', 1: 'loss outside the window', 2: 'paid = 0', 3: 'community not in the claim state',
+                                 4: 'community in no list', 5: 'no ZCTA', 7: 'net <= 0', 8: 'net <= 0'}
+    assert out.index.intersection(dropped.index).empty and out.index.union(dropped.index).equals(v3.index)
 
 
 def test_claims():
@@ -83,7 +85,8 @@ def test_claims():
     assert out['fully_recovered'].tolist() == [False, False, True, False]
     assert out['negative_payment'].tolist() == [False, False, False, True]
     assert out['paid'].tolist() == [1000, 1000, 1000, 100]
-    assert dropped.to_dict() == {3: 'community not in the claim state', 4: 'community in no list', 5: 'no ZCTA'}
+    assert dropped.to_dict() == {1: 'loss outside the window', 2: 'paid = 0', 3: 'community not in the claim state',
+                                 4: 'community in no list', 5: 'no ZCTA'}
 
 
 def _claims():
@@ -430,6 +433,35 @@ def test_write_compiled_read_by_fema(tmp_path):
     assert n == len(t)
     with pytest.raises(FileExistsError):
         write_compiled(r, path)
+
+
+def test_check_inputs(tmp_path):
+    from floody.build import INPUTS, check_inputs
+    assert len(INPUTS) == len(set(INPUTS)) and all('/' in f for f in INPUTS)
+    (tmp_path / 'raw-a').mkdir()
+    (tmp_path / 'raw-a' / 'x.csv').write_text('1')
+    (tmp_path / 'raw-a' / 'y y.csv').write_text('2')
+    (tmp_path / 'raw-a' / 'z.csv').write_text('3')
+    sha1 = '6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b'   # sha256 of b'1'
+    (tmp_path / 'raw-a' / 'SHA256SUMS').write_text(f'{sha1}  x.csv\n{sha1}  y y.csv\n')
+    t = check_inputs(str(tmp_path), files=('raw-a/x.csv', 'raw-a/y y.csv', 'raw-a/z.csv'))
+    assert t['same'].tolist() == [True, False, False] and t.loc['raw-a/z.csv', 'recorded'] is None
+    with pytest.raises(FileNotFoundError):
+        check_inputs(str(tmp_path), files=('raw-a/w.csv',))
+
+
+def test_compiled_meta(tmp_path):
+    pytest.importorskip('h5py')
+    from floody.build import COMPILED_FILES, BUILD_NOTEBOOK, compiled_meta, write_compiled
+    assert list(COMPILED_FILES) == ['each', 'claim', 'drop']
+    names = [n for n, _ in COMPILED_FILES.values()]
+    assert names == ['floody.fema.v3.i.hdf5', 'floody.fema.v3.ii.hdf5', 'floody.fema.v3.iii.hdf5']
+    assert compiled_meta('claim')['file'].startswith('(ii)') and BUILD_NOTEBOOK in compiled_meta('each')['code']
+    with pytest.raises(ValueError):
+        compiled_meta('cls')
+    # same rows + same metadata -> same bytes, wherever written
+    sha = [write_compiled(_covariated(), str(tmp_path / f'{k}.hdf5'), meta=compiled_meta('each'))[1] for k in range(2)]
+    assert sha[0] == sha[1]
 
 
 @pytest.mark.parametrize('col, value', [('paid_claim_per_policy', 0.0), ('median_household_income', -1.0),
