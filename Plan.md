@@ -2,13 +2,12 @@
 
 Workspace-level tasks: `../Plan.md`.
 
-**Next session (written 2026-12-09; replace at each wrap-up):** item 7 done but 7a.3 (ACS 2021–25 recheck): our three training files
-are built and reproducible (`bin/data/build_fema_v3.ipynb`, record: `docs/plan_archive.md` § Item 7 a.2). Next: "After the training
-file" (decide, read, train, predict), first "Reconcile `outcome_range`" (8 rows > 10⁶ + 1 at 10⁶ in 2024 dollars, (ii): 10 + 1) and the
-split seed (§3); the multi-unit comparison (7b) once OpenFEMA answers or its criterion is agreed. First step for `outcome_range`
-(agreed 2026-12-09): read how `CausalFlow` passes the box to sbi 0.25 and what sbi does with outcomes outside it, in training and
-in sampling (code reading, no test); then bring the bound options with what each changes. Files rebuilt 2026-12-09 without the
-all-zero `fully_recovered` column (33 columns; sha256 in `$FLOODY_DATA/build/SHA256SUMS`).
+**Next session (written 2026-12-09, end of day; replace at each wrap-up):** item 7 done but 7a.3 (ACS 2021–25 recheck); training files
+built and reproducible (`bin/data/build_fema_v3.ipynb`). `outcome_range` = [0, 6.5] decided and set (notebook 34 §15c, record
+`docs/plan_archive.md` § Reconcile `outcome_range`). **Next: the split seed** ("After the training file" §3): first agree with the user
+the criterion for an acceptable split (e.g. largest event's share of validation / test), then look at a few seeds on file (i)
+(`FEMA('build/floody.fema.v3.i.hdf5').prepare(split_by=..., seed=...)`; earlier look: workspace notebook 06 §1d). Then the grouping
+choice (workspace Plan 3b). The multi-unit comparison (7b) once OpenFEMA answers or its criterion is agreed.
 Read first: "After the training file" below, `CLAUDE.md` (`build.py` entry), `$FLOODY_DATA/build/README.md`.
 
 ## Next steps (ordered, 2026-11-23)
@@ -101,7 +100,7 @@ Check his repo first; ask only what it does not answer.
    v2 `white_fraction` were made.
 3. `prism_zipcode_20240911.csv`: source/tool, swapped `lat`/`long`, centroids or ZCTA
    internal points.
-4. `outcome_range`: `[-1, 6]` (scripts) or `[0, 6]` (`causalflow.ipynb`)?
+4. (Settled by us 2026-12-09, no need to ask: `outcome_range` = [0, 6.5], `docs/plan_archive.md`.)
 5. Treatment: why `CRS_TREAT` (class ≤ 9) rather than Cano's score ≠ 11?
 6. sbi version of the Della flows (old `made` and `num_blocks`)?
 7. Bugs found, for upstream: `flood_saving` loads `support.control` twice; swapped
@@ -168,10 +167,8 @@ Check his repo first; ask only what it does not answer.
       (static FSF 2022 per zipcode) — choose and document. `risk100` labels checked
       (notebook 05: nesting and future > current hold); the avg score differs from Cano's
       (see Data).
-- [ ] Reconcile `outcome_range` (`[-1, 6]` vs `[0, 6]` in log10 claims). **Before training on the new build** (2026-12-07, notebook 34
-      §13): in 2024 dollars 8 rows per file ((ii): 10, §15b) exceed log10 6 and 1 sits exactly at 6 (1,000,000; recount 2026-12-08) (max 1,614,913 = 6.21; none as published, max exactly 1,000,000); smallest
-      2.66 (log10 0.42). Decide the bound (raise the upper one, or treat these rows; or `inverse_cdf`, workspace Plan §3b); what sbi does
-      with training values outside the prior's box is not checked.
+- [ ] Gated on training file (ii): it has no physical upper limit (per claim); check its rows stay inside `outcome_range` [0, 6.5]
+      (max 6.21 today; decision record: `docs/plan_archive.md` § Reconcile `outcome_range`).
 
 ### 2. Read: the compiled file into `FEMA.prepare` (item 7a, part 4 `data.py`)
 - [ ] Move the remaining callers of `FEMA.prepare_train_test` to `FEMA.prepare`, then

@@ -102,7 +102,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `acs_income_missing` (counted apart). Run: notebook 34 §12 (2026-12-07): (i) 884 rows miss a covariate, all of them the income;
   FSF + PRISM + ACS defaults keep (i) 105,253 of 108,500, (iii) 104,930 of 108,161. **Losses in 2024 dollars (2026-12-07):**
   `in_base_dollars(rows, cpi)` → `paid`, `outcome` × I(2024)/I(year of loss), `paid_nominal`, `outcome_nominal` kept (raises on a second
-  call); notebook 34 §13: 9 rows in (i) / (iii), 11 in (ii) then exceed log10 outcome 6 (`OUTCOME_RANGE` upper bound; Plan, reconcile `outcome_range`).
+  call); notebook 34 §13: 9 rows in (i) / (iii), 11 in (ii) then exceed log10 outcome 6 (the old upper bound; `outcome_range` = [0, 6.5] since 2026-12-09, notebook 34 §15c).
   **`add_covariates(rows, fsf, prism, census, cpi)` (2026-12-07)** → (rows, steps): `add_fsf`, `add_prism`, `add_acs` with their default
   exclusions, then `in_base_dollars`; step table = rows / claims left after each join; raises if a row left misses a `FEMA.COVARIATES`
   value. Notebook 34 §14: (i) 108,500 → 105,253 rows (FSF −1,574, PRISM −1,129, ACS −544), (iii) 108,161 → 104,930.
@@ -178,7 +178,7 @@ CRS lists + Status Book (`floody.crs`); zipcodes checked against the census bloc
   `educated_fraction`, `white_fraction`. log10 applied inside `FEMA.prepare`; the old
   `prepare_train_test` leaves it to the caller (copy-pasted in several places).
 - Treatment: `CRS_TREAT` boolean.
-- `outcome_range` for log10 claims: `[[-1.], [6.]]` in scripts (`OUTCOME_RANGE` in
-  `train_causalflow.py`, recorded in the study), `[[0.], [6.]]` in
-  `bin/causalflow/causalflow.ipynb` — not yet reconciled.
+- `outcome_range` for log10 claims: **`[[0.], [6.5]]`** (user, 2026-12-09) in `train_causalflow.py` (`OUTCOME_RANGE`, recorded in the
+  study) and `bin/causalflow/causalflow.ipynb`. Upper above the NFIP limit of 1,000,000 per insured unit × the largest factor to 2024
+  dollars (log10 6.2226, workspace notebook 34 §15c, confirmed); sbi trains on every row whatever the box but rejects samples outside it.
 - Monetary results use `transf=lambda x: 10**x` (mean of 10**Y, not 10**mean).

@@ -21,8 +21,9 @@ from causalflow import causalflow
 from causalflow import support as Support
 from causalflow import study as Study
 
-# log10 claim range; not yet reconciled with [0, 6] used elsewhere (floody Plan)
-OUTCOME_RANGE = [[-1.], [6.]]
+# log10 claim range (user, 2026-12-09): upper above the NFIP limit of 1,000,000 per insured unit x the largest factor to 2024
+# dollars (log10 6.2226, workspace notebook 34 §15c); sbi trains on every row but rejects samples outside the box
+OUTCOME_RANGE = [[0.], [6.5]]
 
 
 def flow_objective(train, val, device, study_dir, study_name, max_epochs=None, inverse_cdf=False):

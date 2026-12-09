@@ -658,3 +658,32 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
  `build.check_inputs()` (user; 29 input files vs their `SHA256SUMS`; added then: `raw-prism/SHA256SUMS` line for
  `prism_zcta_months.parquet`, new `tl_2022_us_zcta520/SHA256SUMS`); writes `<name>.new.hdf5`, keeps the recorded file unless
  `REPLACE = True`: reproduced the three files byte for byte (1 min 44 s). 73 floody tests pass.
+
+## Reconcile `outcome_range` ("After the training file" §1; completed 2026-12-09)
+- [ ] Reconcile `outcome_range` (`[-1, 6]` vs `[0, 6]` in log10 claims). **Before training on the new build** (2026-12-07, notebook 34
+      §13): in 2024 dollars 8 rows per file ((ii): 10, §15b) exceed log10 6 and 1 sits exactly at 6 (1,000,000; recount 2026-12-08) (max 1,614,913 = 6.21; none as published, max exactly 1,000,000); smallest
+      2.66 (log10 0.42). sbi 0.25 read 2026-12-09 (code, no test; `CausalFlow/docs/causalflow.md`, design notes): the box is ignored in
+      training (all rows used) and truncates every prediction by rejection. **Decided (user, 2026-12-09): option B, raise the upper bound**
+      (rows kept as they are; `inverse_cdf` is independent of this choice, workspace Plan §3b). Left:
+      a. Value of the upper bound: notebook 34 §15c (criterion agreed 2026-12-09, run by the user): if confirmed, upper =
+         log10(1,000,000 × largest factor to 2024 in 2004–2025); if refuted or ambiguous, choose again (data maximum or a tail rule).
+         File (ii) is per claim, not bounded by a per-unit limit: its bound to settle apart if (ii) is trained.
+      b. Lower bound: `-1` (script) or `0` (Hahn's notebook); no row below log10 0.42, so it only cuts predictions under $1–$10.
+      c. Then: one value in `OUTCOME_RANGE` (`train_causalflow.py`) and `bin/causalflow/causalflow.ipynb`; `UPPER` in notebook 34 §15b.
+ Result (2026-12-09): sbi 0.25 read (code, no test; `CausalFlow/docs/causalflow.md`, design notes). Option B (user). Notebook 34 §15c,
+ hypothesis "nominal paid per insured unit ≤ 1,000,000, reached only by non-residential buildings", rule agreed before the run
+ (Confirmed: ≤ 0.01% of kept claims with coverage per unit > 1,000,000 and every claim behind a row ≥ 10⁶ of (i)/(iii) non-residential
+ with paid per unit ≤ 1,000,000; Refuted: > 0.1%, or a residential claim > 1,000,000 per unit behind such a row; else Ambiguous):
+ **CONFIRMED** (29 of 1,194,819 = 0.0024%; the 11 claims behind the 9 rows all non-residential, occupancy 4/6/18, ≤ 1,000,000) →
+ licensed upper log10(1,000,000 × 1.670) = 6.2226. **Decided (user): `outcome_range` = [0, 6.5]** (round number above it; lower 0 as
+ Hahn's notebook, no row below log10 0.42); set in `train_causalflow.py` (`OUTCOME_RANGE`) and `bin/causalflow/causalflow.ipynb`.
+ Hahn question 4 ([-1, 6] or [0, 6]) settled by this. Outside the rule: 5 non-residential claims paid > 1,000,000 per unit (max
+ 1,250,000) not in any row ≥ 10⁶ (§15c (c)); paid > own coverage field in 1,958 building / 7,025 contents claims.
+ §15c (c) (2026-12-09, descriptive): the 5 claims paid > 1,000,000 per unit are non-residential, $500k + $500k coverage, paid above
+ their own coverage on one part (contents 539k–750k; one building 1,000,000); 4 sit in rows of 32–2,793 claims (row outcome ≈ 93k–118k
+ in 2024 dollars); the fifth (52242, IA, 2008-06, 1,250,000) is in the 3-claim row at 1,003,570 (log10 6.0015), left out by ACS
+ (`acs_missing`). Reading (user, 2026-12-09): the rows above 10⁶ come from the inflation adjustment (none above 10⁶ as published; the
+ row at exactly 10⁶ is the 1,000,000 limit, factor 1) → no further action; 6.5 contains them.
+ §15c (d) (2026-12-09, descriptive, asked by the user): rows ≥ 10⁶ by population density of the ZCTA (no urban file; user: no download):
+ 6 of 9 above the 70th percentile of file (i)'s ZCTAs, 3 low (12th–36th); the two (ii)-only rows at the 97th / 99.6th; `reportedCity`
+ unavailable in v3 for these claims.
