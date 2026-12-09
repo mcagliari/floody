@@ -2,13 +2,12 @@
 
 Workspace-level tasks: `../Plan.md`.
 
-**Next session (written 2026-12-08; replace at each wrap-up):** First, **remind the user to double-check the flow hyper-parameters**
-(workspace Plan §3b "Search space vs arch": Hahn searched `n_blocks`, `n_transf`; sbi 0.25 `made` ignores them, lesson 2026-11-18).
-Then finish the review of `data.py` / `train_causalflow.py` / tests (2026-12-08; done: `FEMA(file)`, finite check, `--data` + sha256,
-`--inverse-cdf` stub; notebook 06 §1d): open proposal = a pytest for `prepare` on a toy table (no group spans two parts, both arm rows
-of a zipcode-month in the same part, `index` maps back to the rows; today only notebook 06 §2 checks it on real data). Then 7a.2:
-double-check notebook 34 with the user, then its copy in floody (place and scope to agree). Open, not now: outcome prior range
-(8 rows > 10⁶ + 1 at 10⁶ in 2024 dollars, "Reconcile `outcome_range`"); split seed (§3); ACS 5-year 2021–25 recheck (7a.3).
+**Next session (written 2026-12-09; replace at each wrap-up):** 7a.2: double-check workspace notebook 34 with the user, section by
+section, then its copy in floody (user: the notebook that builds the files lives with the code; place and scope, e.g. `bin/data/`, to
+agree). Done 2026-12-08/09: review of `data.py` / `train_causalflow.py` / tests (`FEMA(file)`, finite check, `--data` + sha256,
+`--inverse-cdf` stub, `tests/test_data.py`), flow hyper-parameters double-checked (workspace Plan §3b). Open, not now: outcome prior
+range (8 rows > 10⁶ + 1 at 10⁶ in 2024 dollars, "Reconcile `outcome_range`"); split seed (§3); ACS 5-year 2021–25 recheck (7a.3).
+Read first: item 7a below, `CLAUDE.md` (`build.py` entry), workspace `docs/drafts/build_scheme.md`, `$FLOODY_DATA/build/README.md`.
 
 ## Next steps (ordered, 2026-11-23)
 Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training source = NFIP v3**

@@ -16,7 +16,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   2026-12-03 for the split by arm: `zipcode`/`event` groups keep both arm rows together; needs `ZIPCODE` castable to int,
   `CRS_TREAT` bool, outcome > 0; raises if any Y or X is not finite, 2026-12-08). `FEMA(file)` (2026-12-08): default Hahn's `floody.fema.compiled.hdf5`; ours
   `FEMA('build/floody.fema.v3.i.hdf5')` (path relative to `FLOODY_DATA` or absolute; resolved in `FEMA.path`); `train_causalflow.py --data` passes it. Rows are per arm (default, 2026-12-04): at most one row per ZIPCODE-month and arm. Old
-  `prepare_train_test` kept until its notebook callers move.
+  `prepare_train_test` kept until its notebook callers move. Test `tests/test_data.py` (2026-12-09, toy table: partition, groups and
+  both-arm zipcode-months never across parts, `index` → rows, log10 columns).
 - `src/floody/loca2.py` (2026-11-23): general reader for LOCA2 monthly files over HTTP byte ranges
   (classic netCDF): `parse_header`, `RangeReader` (multi-range requests, refuses non-206 / oversized
   responses, pause between requests, certificate verification always on), `box_indices`, `merge_bands`,
