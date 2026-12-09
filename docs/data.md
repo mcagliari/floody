@@ -51,7 +51,12 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   4,376 U; not looked into). Multi-unit claims are concentrated in 2022 (2,918) and 2024 (5,077).
   Where (notebook 26 D map, 2026-12-08; `out/26_multi_unit_by_{zipcode,state}.csv`): 898 of 19,136 zipcodes; FL 61% of them (5.0% of
   FL claims, 60% of FL units, 18% of FL money; mostly the Gulf coast Tampa–Naples and the southeast coast), NJ 9%, then TX, AL, SC, NC,
-  LA, NY, MA; median 4 per zipcode, up to 605. Share of units also high in AL (57%), SC (47%), MA (37%), HI (79%, 95 claims). `primaryResidence`
+  LA, NY, MA; median 4 per zipcode, up to 605. Share of units also high in AL (57%), SC (47%), MA (37%), HI (79%, 95 claims).
+  **Three files (2026-12-09, user after the talk with Hahn and Cano: leaving the multi-unit claims out may bias the city predictions):**
+  (i) per insured unit (Hahn), (ii) per claim (a multi-unit claim counts as one), (iii) without the multi-unit claims; preferred source
+  = the number of damaged units, if OpenFEMA answers (question sent 2026-12-08). Effect on the outcome (workspace notebook 34 §15b, 2026-12-09):
+  all rows nearly equal (median log10 4.16 / 4.17 / 4.17); the 2,240 rows holding a multi-unit claim: median 4.09 (i), 4.65 (ii), 4.62 (iii);
+  (ii) / (i) = policies / claims, median 3.2, up to 1,090 (§7); rows above log10 6: 8 / 10 / 8. `primaryResidence`
   (0.667) and the CRS column look averaged over the claims → non-integer CRS values
   (7.5% of rows) = claims from communities of different class mixed in one row
   (inference). The aggregation code is `noah/nb/0` (cell 5 flag class ≤ 9; cells 15–22 group and `aggregate(np.mean)`), replayed

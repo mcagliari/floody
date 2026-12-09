@@ -141,6 +141,14 @@ def test_rows_by_arm_and_units():
     assert (t['claims'], t['paid'], t['outcome']) == (2, 4000, 2000)
     r, _ = rows(_claims(), _points(), exclude=())
     assert set(r['zcta']) == {'00001', '00002'}
+    each, _ = rows(_claims(), _points(), by='treated')
+    r, _ = rows(_claims(), _points(), by='treated', units='claim')      # file (ii): same rows as (i), outcome per claim
+    assert r.drop(columns='outcome').equals(each.drop(columns='outcome'))
+    t = r.set_index('treated').loc[True]
+    assert (t['claims'], t['policies'], t['paid'], t['outcome']) == (3, 4, 6000, 2000)
+    assert r.set_index('treated').loc[False, 'outcome'] == each.set_index('treated').loc[False, 'outcome']   # no multi-unit claim
+    with pytest.raises(ValueError, match='units must be'):
+        rows(_claims(), _points(), units='unit')
 
 
 def test_rows_guards():

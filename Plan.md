@@ -66,7 +66,10 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
              notebook that builds the files lives with the code; place and scope, e.g. `bin/data/`, to agree).
           3. ACS 5-year 2021–25: check the API again in the coming weeks (usually out in December; 404 on 2026-12-07); once out,
              download (confirm first), add to `ACS_RELEASES`, rebuild (losses 2023–2025 move to it; new sha256 into `build/`).
-       b. Multi-unit files (i)/(iii): still both; `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
+       b. Multi-unit files (i)/(ii)/(iii): three files since 2026-12-09 ((ii) = a multi-unit claim counts as one claim; user after the talk
+          with Hahn and Cano: leaving the multi-unit claims out may bias the city predictions; `build.rows(units='claim')`, notebook 34
+          §7, §15, plot §15b; facts `docs/data.md`). Choice: OpenFEMA's answer on damaged units (item 9) if it comes; otherwise train on the
+          three and compare ("After the training file" §3). `policyCount` = units *insured* by the policy, not units that claimed (OpenFEMA
           field list, read 2026-12-07; = `numberOfUnits` in all multi-unit claims, notebook 26 D; `docs/data.md`), so file (i) gives a loss
           per insured unit of the building; open for OpenFEMA (item 9): damaged units? Size (workspace notebook 26 D, Hahn's selection, zipcode × month rows): 17,348 claims (1.44%),
           27.9% of units, 5.6% of money; 2,305 of 107,594 rows (2.14%) hold one, 336 only such claims. Details: `docs/plan_archive.md` § Item 7.
@@ -165,7 +168,7 @@ Check his repo first; ask only what it does not answer.
       (notebook 05: nesting and future > current hold); the avg score differs from Cano's
       (see Data).
 - [ ] Reconcile `outcome_range` (`[-1, 6]` vs `[0, 6]` in log10 claims). **Before training on the new build** (2026-12-07, notebook 34
-      §13): in 2024 dollars 8 rows per file exceed log10 6 and 1 sits exactly at 6 (1,000,000; recount 2026-12-08) (max 1,614,913 = 6.21; none as published, max exactly 1,000,000); smallest
+      §13): in 2024 dollars 8 rows per file ((ii): 10, §15b) exceed log10 6 and 1 sits exactly at 6 (1,000,000; recount 2026-12-08) (max 1,614,913 = 6.21; none as published, max exactly 1,000,000); smallest
       2.66 (log10 0.42). Decide the bound (raise the upper one, or treat these rows; or `inverse_cdf`, workspace Plan §3b); what sbi does
       with training values outside the prior's box is not checked.
 
@@ -179,6 +182,9 @@ Check his repo first; ask only what it does not answer.
 - [ ] **Split seed** (user, 2026-12-08: may change it): with `--split-seed 42` and `event`, month 2004-09 = 20.9% of the v3 validation rows
       (test: largest 8.5%; workspace notebook 06 §1d). Choose the seed (or look at a few) before the training runs; all studies combined
       into one CATE must share file, `split_by` and seed.
+- [ ] **Multi-unit files (i) / (ii) / (iii)** (user, 2026-12-09; gated: only if OpenFEMA gives no damaged-unit count, item 9 / 7b): train
+      the same configuration (split, seed, search) on the three files and compare the city losses and savings. What to compare and the
+      decision rule: agree with the user before any run. Cities with many multi-unit claims (FL coasts) are where they should differ.
 - [ ] `bin/causalflow/validate_flow.ipynb`: `_validate` now needs `outcome_range` and
       returns `(alpha, ecp)` correctly (workspace Plan §3a); update the calls. Its old
       plots were reflected about the diagonal (swapped TARP outputs).

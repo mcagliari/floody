@@ -23,7 +23,7 @@ Steps of `claims`, in order (each returns its count in the step table):
    community number; drop the claims whose number is not in their state (state prefix, missing number included)
    or is neither in the Status Book nor in the CRS lists (floody Plan 8d); `crs_flag` 'gap' / 'unknown' kept;
 4. location: `location.zip_case` (block group vs zipcode); drop the claims left without a ZCTA;
-5. multi-unit claims (`policyCount` > 1): flagged only; `rows` chooses how to count them;
+5. multi-unit claims (`policyCount` > 1): flagged only; `rows` chooses how to count them (files i, ii, iii);
 6. rated community against the ZCTA (`location.community_reach`, FEMA community layer 2024): flags only,
    `community_mismatch` (the community's polygon shares no area with the ZCTA; T8: errors) and `community_unmapped`
    (the number is not in the layer, which is a gap of the layer, not of the claim).
@@ -463,12 +463,14 @@ def rows(claims, points, by='treated', units='each', exclude=EXCLUDE):
     data) or x CRS class (`by='cls'`).
     A class row lies inside one arm (treated = class <= 9), so class rows add up to the arm rows.
     - `units`: 'each' = file (i), Hahn: outcome = summed paid / summed `policyCount` (each unit of a multi-unit claim
-      counts); 'drop' = file (iii): multi-unit claims left out.
+      counts); 'claim' = file (ii): outcome = summed paid / claims (a multi-unit claim counts as one; same rows as (i), the
+      outcome differs only in rows holding a multi-unit claim; user with Hahn and Cano, 2026-12-09); 'drop' = file (iii):
+      multi-unit claims left out. `policies` is the summed `policyCount` in all three.
     - `exclude`: claims with any of these flags are left out (default `EXCLUDE`, the two location mismatches).
     - `points`: ZCTA internal points (`read_points`): the row coordinates.
 
     `rows` columns: zcta, year, month, treated, [cls], claims, policies (summed `policyCount`), paid (summed),
-    outcome (paid / policies), communities (rated numbers in the row, sorted, ';'-joined), cls_min, cls_max, cls_mean
+    outcome (paid / policies; paid / claims for `units='claim'`), communities (rated numbers in the row, sorted, ';'-joined), cls_min, cls_max, cls_mean
     (mean over the row's claims), the share of the row's claims with each flag of `SHARES` (`gap` = `crs_flag` 'gap'),
     lat, lon. `steps`: claims left after each cut and claims removed by it.
     Raises ValueError on a claim without a class (Hahn would count it as control), a claim without a `policyCount` >= 1
@@ -477,8 +479,8 @@ def rows(claims, points, by='treated', units='each', exclude=EXCLUDE):
     '''
     if by not in ('cls', 'treated'):
         raise ValueError("by must be 'cls' or 'treated'")
-    if units not in ('each', 'drop'):
-        raise ValueError("units must be 'each' or 'drop'")
+    if units not in ('each', 'claim', 'drop'):
+        raise ValueError("units must be 'each', 'claim' or 'drop'")
 
     c = claims
     steps = [('claims', len(c))]
@@ -504,7 +506,7 @@ def rows(claims, points, by='treated', units='each', exclude=EXCLUDE):
         communities=('community', lambda s: ';'.join(sorted(s.unique()))),
         cls_min=('cls', 'min'), cls_max=('cls', 'max'), cls_mean=('cls', 'mean'),
         **{f: (f, 'mean') for f in SHARES}).reset_index()
-    r['outcome'] = r['paid'] / r['policies']
+    r['outcome'] = r['paid'] / (r['claims'] if units == 'claim' else r['policies'])
 
     missing = ~r['zcta'].isin(points.index)
     if missing.any():

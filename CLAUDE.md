@@ -76,12 +76,12 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   + 1,751 as before, ours only 112). `rows` (2026-12-04) → (rows, step
   counts): one row per ZCTA × year × month × **arm** (default `by='treated'`, user 2026-12-02, kept after the talk with Hahn
   2026-12-04 to reduce noise in the data; `by='cls'` = × CRS class, class rows add up to arm rows), claims with a flag in `exclude` (default `EXCLUDE`) left out, `units='each'`
-  (file i, Hahn: paid / summed `policyCount`) or `'drop'` (file iii, no multi-unit claims); columns: claims, policies, paid,
+  (file i, Hahn: paid / summed `policyCount`), `'claim'` (file ii, 2026-12-09: paid / claims, a multi-unit claim counts as one; rows of (i)) or `'drop'` (file iii, no multi-unit claims); columns: claims, policies, paid,
   outcome, communities (';'-joined), cls_min/max/mean, shares of the `SHARES` flags (incl. `multi_unit`), lat/lon = ZCTA internal point (`read_points`);
   raises on a claim without class, a claim without `policyCount` ≥ 1 (2026-12-04) or a ZCTA without point. Checked against Hahn (workspace notebook 34 §8, 2026-12-04): on his inputs it
   reproduces his zipcode × month grouping exactly (v3; on the snapshot, §8c: FAIL from 3 claims of 1985–2003 without `policyCount`,
   which both sums skip; guard added since: `rows` raises on them). Run in workspace notebook 34 §7 (2026-12-07, net cut): per arm (i) 108,500 rows,
-  (iii) 108,161, saved as `notebooks/out/34_rows_{i,iii}.parquet` (per class 111,201 / 110,834; the class split would divide 2,553
+  (iii) 108,161, saved as `notebooks/out/34_rows_{i,ii,iii}.parquet` ((ii) 2026-12-09) (per class 111,201 / 110,834; the class split would divide 2,553
   treated arm rows holding 260,788 of 688,063 treated claims; control rows never hold > 1 class). **FSF (2026-12-04):** `read_fsf` (`raw-fsf/Flood Risk Data.csv`, the only FSF
   file of the build, user; cut names → v1.2 names via `FSF_NAMES`, confirmed by values in workspace notebook 34 §9c; index zip5),
   file's years 2022 / 2052 in the names, confirmed by Hahn 2026-12-04; `add_fsf(rows, fsf)` → + `flood_risk100`
@@ -102,7 +102,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `acs_income_missing` (counted apart). Run: notebook 34 §12 (2026-12-07): (i) 884 rows miss a covariate, all of them the income;
   FSF + PRISM + ACS defaults keep (i) 105,253 of 108,500, (iii) 104,930 of 108,161. **Losses in 2024 dollars (2026-12-07):**
   `in_base_dollars(rows, cpi)` → `paid`, `outcome` × I(2024)/I(year of loss), `paid_nominal`, `outcome_nominal` kept (raises on a second
-  call); notebook 34 §13: 9 rows per file then exceed log10 outcome 6 (`OUTCOME_RANGE` upper bound; Plan, reconcile `outcome_range`).
+  call); notebook 34 §13: 9 rows in (i) / (iii), 11 in (ii) then exceed log10 outcome 6 (`OUTCOME_RANGE` upper bound; Plan, reconcile `outcome_range`).
   **`add_covariates(rows, fsf, prism, census, cpi)` (2026-12-07)** → (rows, steps): `add_fsf`, `add_prism`, `add_acs` with their default
   exclusions, then `in_base_dollars`; step table = rows / claims left after each join; raises if a row left misses a `FEMA.COVARIATES`
   value. Notebook 34 §14: (i) 108,500 → 105,253 rows (FSF −1,574, PRISM −1,129, ACS −544), (iii) 108,161 → 104,930.
@@ -110,7 +110,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   columns; exclusion flags dropped; no `CRS_SCORE` / `flood_risk_avg_score`; raises unless outcome > 0, covariates finite, log10 ones > 0,
   one row per ZCTA × year × month × arm); `write_compiled(rows, path, meta)` → astropy Table HDF5 as Hahn's (`serialize_meta`, text read
   back as text), refuses an existing file unless `overwrite`, returns (table, sha256); same table → same bytes. Run: notebook 34 §15 →
-  `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (105,253 / 104,930 rows; `build/README.md`, `SHA256SUMS`). Test `tests/test_build.py`.
+  `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (105,253 / 104,930 rows; `.ii.hdf5` 2026-12-09, rows of (i); `build/README.md`, `SHA256SUMS`). Test `tests/test_build.py`.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
   `data.prism.oregonstate.edu`, no checksums there): `month_url`, `download_months` (one file at a time through
   `loca2.download_file` into `.part`, zip checked, then renamed; skips months already there; returns per month bytes, sha256 and the
@@ -155,7 +155,7 @@ part that touches the task). Headlines: training source = NFIP v3 (`raw-fema/Nfi
 (= Hahn's `floody.fsf.floodrisk_forecast.hdf5`, years 2022 / 2052; FSF v1.2, a different vintage, not used; user 2026-12-04); CRS class dated from the
 CRS lists + Status Book (`floody.crs`); zipcodes checked against the census block group (`floody.location`); raw sources in
 `$FLOODY_DATA/raw-<source>/` with `README.md` + `SHA256SUMS`; completed plan items (walk-through record, criteria, decisions): `docs/plan_archive.md`.
-- Our training files (2026-12-07): `build/floody.fema.v3.i.hdf5` (file i) and `.iii.hdf5` (file iii), built from v3 by `floody.build`
+- Our training files (2026-12-07): `build/floody.fema.v3.i.hdf5` (file i), `.ii.hdf5` (file ii, 2026-12-09) and `.iii.hdf5` (file iii), built from v3 by `floody.build`
   (README in `build/`); read with `FEMA('build/floody.fema.v3.i.hdf5')` (`FEMA()` = Hahn's file).
 - Processed files (`floody.fema.compiled.hdf5`, `floody.prism.precip.hdf5`,
   `floody.cmip6.precip_forecast.hdf5`, `floody.fsf.floodrisk_forecast.hdf5`,
@@ -165,7 +165,7 @@ CRS lists + Status Book (`floody.crs`); zipcodes checked against the census bloc
   in `floody.py` are still hard-coded to Della (Plan: take model paths as arguments).
 - Outcome Y: `paid_claim_per_policy`, trained in **log10**; paid (building + contents), not net (user, 2026-12-07). `policyCount` = units
   *insured* (a condominium master policy counts all units of the building, = `numberOfUnits`), so for multi-unit claims Y is a loss
-  per insured unit, not per damaged unit (`docs/data.md`; files (i) / (iii)).
+  per insured unit, not per damaged unit (`docs/data.md`; files (i) / (ii) / (iii)). File (ii) (2026-12-09): outcome per claim (multi-unit claim = one).
 - Covariates X (order matters, 7 dims): `mean_monthly_rainfall`, `flood_risk100`,
   `median_household_income` (**log10**), `population` (**log10**), `renter_fraction`,
   `educated_fraction`, `white_fraction`. log10 applied inside `FEMA.prepare`; the old
