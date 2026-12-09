@@ -80,7 +80,7 @@ def main():
     parser.add_argument("--data", default='floody.fema.compiled.hdf5',
                         help="compiled FEMA file, relative to FLOODY_DATA or absolute (default: Hahn's)")
     parser.add_argument("--split-by", default='random', choices=['random', 'zipcode', 'event'])
-    parser.add_argument("--split-seed", type=int, default=42)
+    parser.add_argument("--split-seed", type=int, default=1)  # chosen 2026-12-09, workspace notebook 06 §1e
     parser.add_argument("--n-trials", type=int, default=1000)
     parser.add_argument("--max-epochs", type=int, default=None, help="cap on training epochs (tests)")
     parser.add_argument("--inverse-cdf", action="store_true",

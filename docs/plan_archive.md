@@ -687,3 +687,21 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
  §15c (d) (2026-12-09, descriptive, asked by the user): rows ≥ 10⁶ by population density of the ZCTA (no urban file; user: no download):
  6 of 9 above the 70th percentile of file (i)'s ZCTAs, 3 low (12th–36th); the two (ii)-only rows at the 97th / 99.6th; `reportedCity`
  unavailable in v3 for these claims.
+
+## Split seed ("After the training file" §3), done 2026-12-09 (moved verbatim, with the result)
+- [ ] **Split seed** (user, 2026-12-08: may change it): with `--split-seed 42` and `event`, month 2004-09 = 20.9% of the v3 validation rows
+      (test: largest 8.5%; workspace notebook 06 §1d). Choose the seed (or look at a few) before the training runs; all studies combined
+      into one CATE must share file, `split_by` and seed.
+      **Criterion (agreed with the user 2026-12-09, before any number; workspace notebook 06 §1e):** file (i),
+      `FEMA('build/floody.fema.v3.i.hdf5').prepare(split_by=g, seed=s)`, default fractions 0.8 / 0.1 / 0.1, seeds 0–99, for both
+      `g = event` and `g = zipcode`. Checked on validation and test, separately for each arm:
+      S1 (dominance): the largest group holds ≤ 15% of that arm's rows in the part.
+      S2 (arm balance): each arm gets 7–13% of its own rows in validation and in test (target 10% ± 30%).
+      A seed passes if S1 and S2 hold for both groupings; **the smallest passing seed is taken** (not the "best" one). If no seed in
+      0–99 passes: report it and rethink the rule; thresholds are not moved after seeing the numbers. Reported, not deciding:
+      whether the same seed also passes on file (iii).
+      **Result (workspace notebook 06 §1e, run 2026-12-09; data `notebooks/out/06_seed_{checks,pass}.csv`): seed = 1** (smallest
+      passing; 36 of 100 pass). Passing per condition: S1 `event` 37, S2 `event` 99, `zipcode` 100 for both (S1 on `event` binds:
+      median largest-month share 11–14% per arm and part, max 28%). Consistency: seed 42, `event`, validation fails S1 (2004-09 = 19.9%
+      treated / 21.5% control). Seed 1: `event` largest group 7.8% / 14.0% (2011-04) in validation (treated / control), 10.4% / 11.3%
+      in test; `zipcode` ≤ 1.8%; each arm holds out 9.5–10.6% of its rows per part. File (iii), seed 1: passes too.

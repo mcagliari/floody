@@ -177,9 +177,9 @@ Check his repo first; ask only what it does not answer.
       (`causalflow.study`); Hahn's SQLite studies hold old-sbi pickles anyway.
 
 ### 3. Train and validate (split grouping: workspace Plan 3b; launcher on LS6: workspace Plan 3c)
-- [ ] **Split seed** (user, 2026-12-08: may change it): with `--split-seed 42` and `event`, month 2004-09 = 20.9% of the v3 validation rows
-      (test: largest 8.5%; workspace notebook 06 §1d). Choose the seed (or look at a few) before the training runs; all studies combined
-      into one CATE must share file, `split_by` and seed.
+- [ ] **Split seed = 1** (chosen 2026-12-09, workspace notebook 06 §1e; criterion and result: `docs/plan_archive.md` § Split seed).
+      Default since 2026-12-09 (`train_causalflow.py --split-seed`, `FEMA.prepare(seed=...)`; was 42). All studies combined into one
+      CATE must share file, `split_by` and seed.
 - [ ] **Multi-unit files (i) / (ii) / (iii)** (user, 2026-12-09; gated: only if OpenFEMA gives no damaged-unit count, item 9 / 7b): train
       the same configuration (split, seed, search) on the three files and compare the city losses and savings. What to compare and the
       decision rule: agree with the user before any run. Cities with many multi-unit claims (FL coasts) are where they should differ.
