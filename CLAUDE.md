@@ -146,7 +146,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`); ours: `build_fema_v3.ipynb` (2026-12-09) →
   `build/floody.fema.v3.{i,ii,iii}.hdf5`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
-  `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by`, `--split-seed` (default 1 = `FEMA.prepare`'s, chosen 2026-12-09 by the criterion of workspace notebook 06 §1e; was 42), `--n-trials`, `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
+  `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by` (default `random`; **real runs: `event`**, user 2026-12-09, workspace Plan 3b), `--split-seed` (default 1 = `FEMA.prepare`'s, chosen 2026-12-09 by the criterion of workspace notebook 06 §1e; was 42), `--n-trials`, `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
   not restore the best weights when the cap stops training)); objective = loss on the
   external validation set, sbi's internal loss logged as trial attr `internal_loss`;
   setup stored as study attrs and a resumed study with a different setup is refused;

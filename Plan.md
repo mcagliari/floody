@@ -2,13 +2,13 @@
 
 Workspace-level tasks: `../Plan.md`.
 
-**Next session (written 2026-12-09, end of day; replace at each wrap-up):** item 7 done but 7a.3 (ACS 2021–25 recheck); training files
-built and reproducible (`bin/data/build_fema_v3.ipynb`). `outcome_range` = [0, 6.5] decided and set (notebook 34 §15c, record
-`docs/plan_archive.md` § Reconcile `outcome_range`). **Next: the split seed** ("After the training file" §3): first agree with the user
-the criterion for an acceptable split (e.g. largest event's share of validation / test), then look at a few seeds on file (i)
-(`FEMA('build/floody.fema.v3.i.hdf5').prepare(split_by=..., seed=...)`; earlier look: workspace notebook 06 §1d). Then the grouping
-choice (workspace Plan 3b). The multi-unit comparison (7b) once OpenFEMA answers or its criterion is agreed.
-Read first: "After the training file" below, `CLAUDE.md` (`build.py` entry), `$FLOODY_DATA/build/README.md`.
+**Next session (written 2026-12-09, wrap-up; replace at each wrap-up):** split decided: **`event`, seed 1** (seed = default since
+2026-12-09; grouping: workspace Plan 3b, `--split-by` default still `random`, change proposed). `made` only (no `nsf` comparison).
+Left before the first run (local = the LS6 job, smaller): (1) confirm the two choices already in the files, treatment = class ≤ 9 and
+flood risk = `flood_risk100` ("After the training file" §1); (2) fix `bin/causalflow/validate_flow.ipynb` (§3); (3) the intermittent
+`Support` NaN (workspace Plan 3b: hypothesis and rule to the user first); (4) decide whether the real search carries a clean monitor
+set (workspace Plan 3b). Then LS6 env + launcher (workspace Plan 2, 3c). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change
+the training file. Read first: "After the training file" below, workspace Plan 3b.
 
 ## Next steps (ordered, 2026-11-23)
 Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training source = NFIP v3**
