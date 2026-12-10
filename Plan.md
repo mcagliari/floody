@@ -9,7 +9,7 @@ file" §4), in parallel with the training preparation (user, 2026-12-10: only th
 (2-trial `--max-epochs 2` studies, numbers not read); (d) decision rules, before any number, for the joint support check, files
 (i)/(ii)/(iii) and treatment B (§3). Training side, still open before the first run (split `event`, seed 1; `made` only; treatment
 class ≤ 9, `flood_risk100`, the user writes to Hahn to confirm): `Support` NaN test done 2026-12-10, AMBIGUOUS (workspace notebook
-06 §5); standardise X in `Support` (user's decision; workspace Plan 3b, to implement); decide whether the real search carries a clean
+06 §5); X z-scored in `Support` since 2026-12-10 (user's decision; support studies trained before lack it); decide whether the real search carries a clean
 monitor set (workspace Plan 3b). Then LS6 env + launcher (workspace Plan 2, 3c). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may
 change the training file (and, with 2021–25, the natural forecast release). Read first: "After the training file" §4 below.
 
