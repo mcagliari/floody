@@ -2,13 +2,16 @@
 
 Workspace-level tasks: `../Plan.md`.
 
-**Next session (written 2026-12-09, wrap-up; replace at each wrap-up):** split decided: **`event`, seed 1** (both defaults of
-`FEMA.prepare` and `train_causalflow.py` since 2026-12-09; grouping: workspace Plan 3b). `made` only (no `nsf` comparison).
-Left before the first run (local = the LS6 job, smaller): (1) done 2026-12-10: treatment = class ≤ 9, flood risk = `flood_risk100`
-(both kept as built; the user writes to Hahn to confirm); (2) done 2026-12-10: `validate_flow.ipynb` rewritten; (3) the intermittent
-`Support` NaN (workspace Plan 3b: hypothesis and rule to the user first); (4) decide whether the real search carries a clean monitor
-set (workspace Plan 3b). Then LS6 env + launcher (workspace Plan 2, 3c). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change
-the training file. Read first: "After the training file" below, workspace Plan 3b.
+**Next session (written 2026-12-10, wrap-up; replace at each wrap-up):** start the **prediction preparations** ("After the training
+file" §4), in parallel with the training preparation (user, 2026-12-10: only the runs wait for the trained flows). Proposed order:
+(a) decide the forecast ACS release and the name of "present" (§4, first bullet); (b) replace `get_X` with our forecast covariates;
+(c) rewrite `run_floody.py` (SSP × scenario loop, support and `rain_extrapolated` per point), tested end to end on throwaway flows
+(2-trial `--max-epochs 2` studies, numbers not read); (d) decision rules, before any number, for the joint support check, files
+(i)/(ii)/(iii) and treatment B (§3). Training side, still open before the first run (split `event`, seed 1; `made` only; treatment
+class ≤ 9, `flood_risk100`, the user writes to Hahn to confirm): `Support` NaN test done 2026-12-10, AMBIGUOUS (workspace notebook
+06 §5); standardise X in `Support` (user's decision; workspace Plan 3b, to implement); decide whether the real search carries a clean
+monitor set (workspace Plan 3b). Then LS6 env + launcher (workspace Plan 2, 3c). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may
+change the training file (and, with 2021–25, the natural forecast release). Read first: "After the training file" §4 below.
 
 ## Next steps (ordered, 2026-11-23)
 Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training source = NFIP v3**
@@ -143,9 +146,6 @@ Check his repo first; ask only what it does not answer.
       (zipcode × month aggregates?) after checking the OpenFEMA terms.
 
 ## Known bugs (found by reading the code; not yet reproduced)
-- [ ] Recompute city predictions — gated on retrained flows (LOCA2 inputs ready 2026-12-07, `raw-loca2/forecast_inputs_zcta.parquet`).
-      Hahn's `v0`/`v0_worst` results are superseded (old CMIP6 file; `v0_worst` inputs
-      also hit by the interpolation bug, notebook 03 §2c).
 - [ ] `CityZipcodes()` lists contain duplicates (Cape Coral: 35 entries, 28 unique =
       rows of `floody.capecoral.v0.hdf5`): find where they are dropped; check other lists.
 - [ ] `build.rows` sums `policyCount` in its stored type, int16 (found 2026-12-07): a ZCTA × month × arm above 32,767 units would
@@ -175,15 +175,21 @@ Check his repo first; ask only what it does not answer.
       date), same configuration as the main run. Size (workspace notebook 19 §6): B moves 3.14% of claims (7.45% of control claims,
       16% in 2005), changes 2.84% of file (i) rows. Comparison and decision rule: agree with the user before any run.
 
-### 4. Predict: forecast inputs, losses and savings per city (also Known bugs: city predictions, `CityZipcodes`)
+### 4. Predict: forecast inputs, losses and savings per city (also Known bugs: `CityZipcodes`)
+Can be prepared now (user, 2026-12-10): code, decisions and decision rules in parallel with the training preparation; only the runs
+(last bullet), the joint support check and the §3 comparisons wait for the trained flows. Forecast X must keep the training X's
+definitions (names, order, log10 inside `FEMA.prepare`, income in 2024 dollars, 2020 ZCTAs).
 - [ ] **Replace `get_X` (`data.py:290`) with our forecast covariates** (noted 2026-12-10; the issue is `get_X` itself, which reads Hahn's
       processed files; `run_floody.py` only calls it). Today: rain "2022" = max monthly PRISM of the single year 2022, rain 2052 = old
       CMIP6 file (additive delta / 5-yr max, interpolation bug); `risk100` 2022 → 2052 interpolated from Hahn's FSF hdf5; census from
-      Hahn's `acs_census.hdf5` (release 2020, nominal income); keyed by zipcode with shapefile lat/lon (only for CMIP6). Ours: rain =
+      Hahn's `acs_census.hdf5` (release 2016–20, nominal income), the same values for every forecast year 2022–2052 and for all his
+      training rows (`docs/data.md`, notebook 03 §1): no separate forecast choice in his code; keyed by zipcode with shapefile lat/lon (only for CMIP6). Ours: rain =
       `raw-loca2/forecast_inputs_zcta.parquet` (per ZCTA × SSP: "average" = PRISM p50 × R, "worst" = p90 × R; present = p50 / p90 of
       1991–2020); `flood_risk100` from `raw-fsf/Flood Risk Data.csv` (`build.read_fsf`; 2022 present, `risk100.2052` for 2052); census
       from `raw-acs/` (`build.read_acs`) with **income in 2024 dollars** as in training; 2020 ZCTAs. To decide first: which ACS release
       for present and 2052 (held fixed: an assumption to state), and what "present" is called (1991–2020 climate, not "2022").
+      Options (inference, 2026-12-10, not decided): latest release 2020–24 (already in 2024 dollars, no adjustment), 2021–25 once
+      out (7a.3); the release a parameter of the new code, so the 7a.3 rebuild only changes an argument.
       `run_floody.py`: loop SSPs × {average, worst} (+ present) instead of years × one scenario; record support per point (next item).
 - [ ] Out of support only **warns** (`flood_loss`, `CausalFlowA.CATE`), and Python shows a warning once per code location by default,
       so in `run_floody`'s loops most out-of-support points pass unnoticed (reading of the default filter, not tested). With the
@@ -220,6 +226,9 @@ Check his repo first; ask only what it does not answer.
       - Rebuild note: if any input comes as a flux (kg m⁻² s⁻¹), convert with the real
         days per month of the model's calendar (the old `× 30·86400`: Feb +7.1%, 31-day
         months −3.2%).
+- [ ] **Run: the city predictions** (last step of §4; gated on the retrained flows): `run_floody.py` with our flows and forecast
+      inputs. Hahn's `v0`/`v0_worst` results are superseded, nothing reused (old CMIP6 file; `v0_worst` inputs also hit by the
+      interpolation bug, notebook 03 §2c).
 
 ### Any time
 - [ ] CRS-specific subdirectory: choose its location (package submodule vs. project
