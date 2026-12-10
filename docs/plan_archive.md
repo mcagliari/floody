@@ -737,3 +737,16 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
       different FSF release / zero = missing) — matters only if the avg score is chosen as
       the flood-risk covariate; Questions for Hahn (2).
       Not pursued: `flood_risk100` chosen (2026-12-10), so the difference no longer affects the build.
+
+## `validate_flow.ipynb` ("After the training file" §3), done 2026-12-10 (moved verbatim, with the result)
+- [ ] `bin/causalflow/validate_flow.ipynb`: `_validate` now needs `outcome_range` and
+      returns `(alpha, ecp)` correctly (workspace Plan §3a); update the calls. Its old
+      plots were reflected about the diagonal (swapped TARP outputs).
+      **Done 2026-12-10:** notebook rewritten. It reads data file, split (`split_by`, seed, fractions) and `outcome_range` from the
+      studies' recorded setup (attributes of `train_causalflow.py`), refuses a file whose sha256 differs, arms with different setups,
+      and a split whose training-row count differs from the study's; test rows from `FEMA.prepare`; `_validate(..., outcome_range)`;
+      `N_REPEAT` TARP runs per arm (median and range; table of every run `tarp_<studies>.csv` + figure in `OUT`). Hahn's Della path,
+      duplicated control cell and LaTeX fonts removed. Saved outputs = smoke run on workspace notebook 06's `test.flow` (control,
+      2 trials × 2 epochs, Hahn's file, 200 test units, 1,000 samples): runs in 24 s; near the diagonal (median ecp 0.481 at 0.5),
+      which a 2-epoch flow should not earn: TARP with one outcome dimension is a weak check (inference, not tested).
+      Not changed: `flow_valid.pdf` in the same folder is Hahn's old (reflected) plot; the notebook no longer writes it.

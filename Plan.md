@@ -5,7 +5,7 @@ Workspace-level tasks: `../Plan.md`.
 **Next session (written 2026-12-09, wrap-up; replace at each wrap-up):** split decided: **`event`, seed 1** (both defaults of
 `FEMA.prepare` and `train_causalflow.py` since 2026-12-09; grouping: workspace Plan 3b). `made` only (no `nsf` comparison).
 Left before the first run (local = the LS6 job, smaller): (1) done 2026-12-10: treatment = class ≤ 9, flood risk = `flood_risk100`
-(both kept as built; the user writes to Hahn to confirm); (2) fix `bin/causalflow/validate_flow.ipynb` (§3); (3) the intermittent
+(both kept as built; the user writes to Hahn to confirm); (2) done 2026-12-10: `validate_flow.ipynb` rewritten; (3) the intermittent
 `Support` NaN (workspace Plan 3b: hypothesis and rule to the user first); (4) decide whether the real search carries a clean monitor
 set (workspace Plan 3b). Then LS6 env + launcher (workspace Plan 2, 3c). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change
 the training file. Read first: "After the training file" below, workspace Plan 3b.
@@ -162,7 +162,7 @@ Check his repo first; ask only what it does not answer.
 
 ### 2. Read: the compiled file into `FEMA.prepare` (item 7a, part 4 `data.py`)
 - [ ] Move the remaining callers of `FEMA.prepare_train_test` to `FEMA.prepare`, then
-      remove it: `bin/causalflow/{causalflow,validate_flow,validate_support}.ipynb`,
+      remove it: `bin/causalflow/{causalflow,validate_support}.ipynb` (`validate_flow` done 2026-12-10: setup read from the studies),
       `doc/nb/support.ipynb` (Hahn's, Della paths). Studies are now journal files
       (`causalflow.study`); Hahn's SQLite studies hold old-sbi pickles anyway.
 
@@ -176,9 +176,6 @@ Check his repo first; ask only what it does not answer.
 - [ ] Optional, not decided (offered 2026-12-10): sensitivity check with treatment B, "in CRS" (class 10 included; dated by entry
       date), same configuration as the main run. Size (workspace notebook 19 §6): B moves 3.14% of claims (7.45% of control claims,
       16% in 2005), changes 2.84% of file (i) rows. Comparison and decision rule: agree with the user before any run.
-- [ ] `bin/causalflow/validate_flow.ipynb`: `_validate` now needs `outcome_range` and
-      returns `(alpha, ecp)` correctly (workspace Plan §3a); update the calls. Its old
-      plots were reflected about the diagonal (swapped TARP outputs).
 
 ### 4. Predict: forecast inputs, losses and savings per city (also Known bugs: `flood_saving` support, city predictions, `CityZipcodes`)
 - [ ] Modelling question: **how the forecast precipitation covariate is built**

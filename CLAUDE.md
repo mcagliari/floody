@@ -150,7 +150,10 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   not restore the best weights when the cap stops training)); objective = loss on the
   external validation set, sbi's internal loss logged as trial attr `internal_loss`;
   setup stored as study attrs and a resumed study with a different setup is refused;
-  `hpc.py` (Della SLURM), validation notebooks. `bin/run_floody.py`: per-city loss/saving runs.
+  `hpc.py` (Della SLURM), validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
+  on the test rows; data file, split and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings
+  cell at the top), `validate_support.ipynb` (still Hahn's). Training interactively without Optuna: `causalflow.ipynb` (still
+  `prepare_train_test`). `bin/run_floody.py`: per-city loss/saving runs.
 - `doc/nb/`: per-city result notebooks (upstream author's; outputs depend on Della files).
 - Planned: a CRS-specific subdirectory (location decided in restructuring step), with its
   own CLAUDE.md / Plan.md. floody itself should stay policy-agnostic where reasonable.
