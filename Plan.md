@@ -16,13 +16,14 @@ Plan 3c, simbig2 `ls6.py` defects to avoid); (3) before the first read at ~100 t
 `validate_flow.ipynb`, criterion verbatim). Small, open: `sbi-logs/` in floody's `.gitignore` (user's call). 7a.3 (ACS 2021–25) and
 OpenFEMA's reply (item 9) may change the training file. Read first: workspace Plan 2 and 3c.
 
-*Prediction track (parallel session, the after-training actions):* start the **prediction preparations** ("After the training
-file" §4), in parallel with the training preparation (user, 2026-12-10: only the runs wait for the trained flows). Proposed order:
-(a) decide the forecast ACS release and the name of "present" (§4, first bullet); (b) replace `get_X` with our forecast covariates;
-(c) rewrite `run_floody.py` (SSP × scenario loop, support and `rain_extrapolated` per point), tested end to end on throwaway flows
-(2-trial `--max-epochs 2` studies, numbers not read); (d) decision rules, before any number, for the joint support check, files
-(i)/(ii)/(iii) and treatment B (§3). With 7a.3, ACS 2021–25 would also be the natural forecast release. Read first: "After the
-training file" §4 below.
+*Prediction track (parallel session; updated 2026-12-10, wrap-up):* (a)–(c) done 2026-12-10 (record: `docs/plan_archive.md`, two
+sections "Replace get_X…" and "Prediction script…"): ACS 2020–24 for baseline and 2052, held fixed (`--acs-release`); present =
+"baseline"; `data.forecast_X` (PASS against file (i), workspace notebook 24 §6); `floody.predict` (support percentiles stored, no
+cut; loss mean / median and CATE, MC error over 11 repeats + member spread); `bin/run_floody.py` one case, `bin/run_cities.py` the
+loop; end to end on throwaway flows OK. **Next: (d)**, text only, before any number (§3 and §4 below): 1. joint support check (threshold
+on `support_pct_*`, share of a city's ZCTAs out of support that flags or drops a result, how it combines with `rain_extrapolated`);
+2. files (i)/(ii)/(iii) (gated on OpenFEMA, item 9); 3. treatment B (optional). Open each with the plain question (lessons, criteria).
+Any code (d) needs waits until the LS6 install is done (user, 2026-12-10). Read first: §3–§4 below, `floody/CLAUDE.md` (`predict`).
 
 ## Next steps (ordered, 2026-11-23)
 Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training source = NFIP v3**
@@ -222,8 +223,8 @@ definitions (names, order, log10 inside `FEMA.prepare`, income in 2024 dollars, 
       - Rebuild note: if any input comes as a flux (kg m⁻² s⁻¹), convert with the real
         days per month of the model's calendar (the old `× 30·86400`: Feb +7.1%, 31-day
         months −3.2%).
-- [ ] **Run: the city predictions** (last step of §4; gated on the retrained flows): `run_floody.py` with our flows and forecast
-      inputs. Hahn's `v0`/`v0_worst` results are superseded, nothing reused (old CMIP6 file; `v0_worst` inputs also hit by the
+- [ ] **Run: the city predictions** (last step of §4; gated on the retrained flows): `bin/run_cities.py` (loops `run_floody.run`)
+      with our flows and forecast inputs. Hahn's `v0`/`v0_worst` results are superseded, nothing reused (old CMIP6 file; `v0_worst` inputs also hit by the
       interpolation bug, notebook 03 §2c).
 
 ### Any time
