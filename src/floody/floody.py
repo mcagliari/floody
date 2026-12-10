@@ -112,3 +112,74 @@ def flood_saving(models, mon_rain, flood_risk100, income, population, rent_frac,
 
     return models.CATE(X, Nsample=Nsample, Nsupport=Nsupport,
             support_threshold=support_threshold, progress_bar=False, transf=lambda x: 10**x)
+
+
+def covariate_matrix(X):
+    ''' (n, 7) float32 array in the flows' order and scale from a table with the raw `FEMA.COVARIATES` (e.g. `data.forecast_X`):
+    log10 of `FEMA.LOG10`, as `FEMA.prepare` does for training. '''
+    from floody.data import FEMA
+    return np.column_stack([np.log10(np.asarray(X[c], dtype=np.float64)) if c in FEMA.LOG10 else np.asarray(X[c], dtype=np.float64)
+                            for c in FEMA.COVARIATES]).astype(np.float32)
+
+
+def _losses(models, flows, x, n, n_repeat):
+    ''' losses in dollars (10**Y) drawn from each flow of an ensemble alone at one covariate vector: (members, n_repeat, n) '''
+    return np.stack([10**models._sample([f], x, Nsample=n * n_repeat).astype(np.float64).reshape(n_repeat, n) for f in flows])
+
+
+def _sd(v):
+    ''' sample SD (ddof 1); NaN for fewer than 2 values (e.g. a one-member ensemble) '''
+    return float(np.std(v, ddof=1)) if len(v) > 1 else np.nan
+
+
+def predict(models, X, Nsample=10000, n_repeat=11, Nsupport=10000):
+    ''' flood loss (control arm: loss without CRS) and CATE of CRS (treated - control), dollars per claimed policy, at many
+    covariate vectors. `models` from `load_models` (both arms); `X` a table with the raw `FEMA.COVARIATES` (`data.forecast_X`).
+
+    Estimation per point (user, 2026-12-10): each member m of each arm's ensemble draws n = Nsample / members samples per repeat,
+    n_repeat repeats (Hahn's `ncf`: Nsample per repeat over the ensemble, 11 repeats).
+    - estimates from all draws pooled: `loss_mean`, `loss_median` (control losses), `cate` = mean treated - mean control;
+    - `<stat>_mc_se`: Monte Carlo error = SD over the repeats of the statistic computed per repeat (members pooled) / sqrt(n_repeat);
+    - `<stat>_member_sd`: model disagreement = SD of the statistic computed per member from all its draws (loss: over the control
+      members; cate: over every treated x control pair of members).
+    - `support_pct_<arm>`: `Support.check_support(..., return_support=True)` of that arm, one call for all points (share of the
+      support flow's samples more probable than X; no threshold applied here: the cut is decided apart).
+    Points with a non-finite covariate (after log10) are not predicted (`predicted` False, outputs NaN).
+
+    returns:
+        DataFrame with the index of `X`.
+    '''
+    import pandas as pd
+    if models.flow_treated is None or models.flow_control is None or models.support_treated is None or models.support_control is None:
+        raise ValueError('predict needs both arms (load_models)')
+    for arm in ('control', 'treated'):
+        if Nsample % len(getattr(models, f'flow_{arm}')):
+            raise ValueError(f'Nsample {Nsample} not a multiple of the {arm} ensemble size')
+    M = covariate_matrix(X)
+    ok = np.isfinite(M).all(axis=1)
+    cols = ['loss_mean', 'loss_median', 'cate']
+    out = pd.DataFrame(np.nan, index=X.index, columns=['support_pct_control', 'support_pct_treated'] + [
+        c + s for c in cols for s in ('', '_mc_se', '_member_sd')])
+    out.insert(0, 'predicted', ok)
+    if not ok.any():
+        return out
+    for arm in ('control', 'treated'):
+        out.loc[ok, f'support_pct_{arm}'] = getattr(models, f'support_{arm}').check_support(M[ok], Nsample=Nsupport,
+                                                                                            return_support=True)
+    nc, nt = Nsample // len(models.flow_control), Nsample // len(models.flow_treated)
+    for i in np.flatnonzero(ok):
+        Lc = _losses(models, models.flow_control, M[i], nc, n_repeat)          # (members, repeats, n)
+        Lt = _losses(models, models.flow_treated, M[i], nt, n_repeat)
+        per_rep_c = Lc.transpose(1, 0, 2).reshape(n_repeat, -1)                # members pooled per repeat
+        per_rep_t = Lt.transpose(1, 0, 2).reshape(n_repeat, -1)
+        mem_c, mem_t = Lc.reshape(len(Lc), -1), Lt.reshape(len(Lt), -1)        # repeats pooled per member
+        rep = {'loss_mean': per_rep_c.mean(1), 'loss_median': np.median(per_rep_c, axis=1),
+               'cate': per_rep_t.mean(1) - per_rep_c.mean(1)}
+        mem = {'loss_mean': mem_c.mean(1), 'loss_median': np.median(mem_c, axis=1),
+               'cate': (mem_t.mean(1)[:, None] - mem_c.mean(1)[None, :]).ravel()}
+        est = {'loss_mean': Lc.mean(), 'loss_median': np.median(Lc), 'cate': Lt.mean() - Lc.mean()}
+        for c in cols:
+            out.iloc[i, out.columns.get_loc(c)] = est[c]
+            out.iloc[i, out.columns.get_loc(c + '_mc_se')] = _sd(rep[c]) / np.sqrt(n_repeat)
+            out.iloc[i, out.columns.get_loc(c + '_member_sd')] = _sd(mem[c])
+    return out

@@ -787,3 +787,22 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
       / 409 ZCTAs with `acs_release` 2024, rain 8 climate × scenario columns). Descriptive: no ACS income in release 2024 for 33921
       (Cape Coral), 90071 (Los Angeles), 33039 (Miami); `rain_extrapolated` on file (i) only New Orleans `worst` in the SSPs, 5–6 of 17
       ZCTAs (g min 0.79%), as notebook 31 §7; `run_floody.py` still calls `get_X` until (c).
+
+## Prediction script and out-of-support recording ("After the training file" §4), done 2026-12-10 (moved verbatim, with the result)
+- [ ] **(c) Prediction script** (`forecast_X` done 2026-12-10, archived): `run_floody.py` takes our covariates (`data.forecast_X`)
+      instead of Hahn's `get_X`; loop over climates `baseline` + SSPs × {average, worst}; record support and `rain_extrapolated` per point
+      (next item). User (2026-12-10): keep `run_floody.py` for one case and add a **second script that loops** over it; agreed in
+      principle with moving its body into a function called once per case with models loaded once (details when writing it).
+      Test end to end on throwaway flows (2-trial `--max-epochs 2` studies, numbers not read).
+- [ ] Out of support only **warns** (`flood_loss`, `CausalFlowA.CATE`), and Python shows a warning once per code location by default,
+      so in `run_floody`'s loops most out-of-support points pass unnoticed (reading of the default filter, not tested). With the
+      prediction-code rewrite: return / record in-or-out per point and arm in the city result files (with `rain_extrapolated`).
+      **Done 2026-12-10:** `floody.floody.predict` (many points; support percentile per arm stored, **no threshold**: the cut comes
+      from the (d) rules, applied when reading the files; estimation agreed with the user: Hahn's 11 repeats of Nsample over the
+      ensemble → `_mc_se` = SD over repeats / √11, plus `_member_sd` = spread over ensemble members (CATE: all treated × control
+      pairs), estimates from all draws pooled; `loss_mean` and `loss_median` both kept). `bin/run_floody.py` = one case per call,
+      `run()` + main; `bin/run_cities.py` imports `run`, loops over cities × climates × scenarios with models loaded once, skips
+      existing files. Test `tests/test_floody.py` (fake flows). End to end (scratchpad, not kept): 2-trial `--max-epochs 2` studies on
+      file (i) → one case, existing file refused, loop over 2 cities × 2 cases with one skip, rerun all skipped, files complete
+      (33921 not predicted), sha256 mismatch refused; numbers not read. Default sizes (2 × 110,000 draws per point): 8 s for 27 points
+      on the local CPU with 2-epoch flows. `flood_loss` / `flood_saving` still only warn (interactive use).

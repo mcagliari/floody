@@ -154,6 +154,12 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `study_setups` checks the studies (recorded model / arm; shared data file, sha256, split; flow studies' `outcome_range`; also used by
   `validate_flow.ipynb`). `flood_loss(models, 7 covariates)` = loss samples from the **control** flows (loss without CRS), control
   support checked; `flood_saving(models, ...)` = `CATE` (treated − control, dollars), both supports checked. Out of support only warns.
+  **`predict(models, X, Nsample=10000, n_repeat=11, Nsupport=10000)` (2026-12-10)**: many points at once (X = `data.forecast_X` rows;
+  `covariate_matrix` takes the log10 as `FEMA.prepare`): `support_pct_<arm>` (percentile of `check_support(return_support=True)`,
+  **no threshold applied**: the cut is decided apart), `loss_mean`, `loss_median` (control: loss without CRS), `cate` (mean treated −
+  mean control), each with `_mc_se` (Hahn's `ncf` repeats: SD over the repeats / √n_repeat) and `_member_sd` (SD over the ensemble
+  members; CATE over all treated × control member pairs); estimates from all draws pooled (user, 2026-12-10). Non-finite X →
+  `predicted` False, NaN. Test `tests/test_floody.py` (fake flows).
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`); ours: `build_fema_v3.ipynb` (2026-12-09) →
   `build/floody.fema.v3.{i,ii,iii}.hdf5`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
@@ -166,8 +172,12 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `hpc.py` (Della SLURM), validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
   on the test rows; data file, split and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings
   cell at the top), `validate_support.ipynb` (still Hahn's). Training interactively without Optuna: `causalflow.ipynb` (still
-  `prepare_train_test`). `bin/run_floody.py`: per-city loss/saving runs (`-d` study dir, study names, `--n-ensemble`, `-o` output dir;
-  models loaded once; forecast inputs still Hahn's `get_X`, to move to `forecast_X` in the §4 rewrite). `train_causalflow.py` records a trial raising `ValueError` as failed and
+  `prepare_train_test`). `bin/run_floody.py` (rewritten 2026-12-10): one city × climate × scenario per call (`city --climate --scenario -d -o`,
+  study names, `--n-ensemble`, `--nsample`, `--n-repeat`, `--nsupport`, `--acs-release`, `--seed`, `--tag`); `run(models, X, zctas, ...)`
+  = one case → `floody.<city>.<climate>.<scenario>.<tag>.hdf5` (one row per ZCTA: `forecast_X` columns + `predict` columns; meta:
+  studies' setup, settings, periods; written via `.part` + rename); `training_rain` reads the studies' data file (sha256 checked) for
+  `rain_extrapolated`; city ZCTAs from the forecast rain file (`city_zctas`). `bin/run_cities.py`: imports `run` and loops over
+  cities × climates × scenarios (default all, 56 cases) with models and X loaded once; existing files skipped (resumable). `train_causalflow.py` records a trial raising `ValueError` as failed and
   goes on (`catch=`, user 2026-12-10).
 - `doc/nb/`: per-city result notebooks (upstream author's; outputs depend on Della files).
 - Planned: a CRS-specific subdirectory (location decided in restructuring step), with its

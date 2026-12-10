@@ -190,14 +190,6 @@ Check his repo first; ask only what it does not answer.
 Can be prepared now (user, 2026-12-10): code, decisions and decision rules in parallel with the training preparation; only the runs
 (last bullet), the joint support check and the §3 comparisons wait for the trained flows. Forecast X must keep the training X's
 definitions (names, order, log10 inside `FEMA.prepare`, income in 2024 dollars, 2020 ZCTAs).
-- [ ] **(c) Prediction script** (`forecast_X` done 2026-12-10, archived): `run_floody.py` takes our covariates (`data.forecast_X`)
-      instead of Hahn's `get_X`; loop over climates `baseline` + SSPs × {average, worst}; record support and `rain_extrapolated` per point
-      (next item). User (2026-12-10): keep `run_floody.py` for one case and add a **second script that loops** over it; agreed in
-      principle with moving its body into a function called once per case with models loaded once (details when writing it).
-      Test end to end on throwaway flows (2-trial `--max-epochs 2` studies, numbers not read).
-- [ ] Out of support only **warns** (`flood_loss`, `CausalFlowA.CATE`), and Python shows a warning once per code location by default,
-      so in `run_floody`'s loops most out-of-support points pass unnoticed (reading of the default filter, not tested). With the
-      prediction-code rewrite: return / record in-or-out per point and arm in the city result files (with `rain_extrapolated`).
 - [ ] Modelling question: **how the forecast precipitation covariate is built**
       (`get_X`, `data.py:219-247`; notebook 03 §2c–2d, 2026-11-19). Points to decide:
       - **Decided** (record: `docs/plan_archive.md`): question = loss per claimed policy if a flood with claims happens around
