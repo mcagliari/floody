@@ -2,16 +2,25 @@
 
 Workspace-level tasks: `../Plan.md`.
 
-**Next session (written 2026-12-10, wrap-up; replace at each wrap-up):** start the **prediction preparations** ("After the training
+**Next session (written 2026-12-10, wrap-up; replace at each wrap-up). Two sessions run in parallel (user, 2026-12-10)**, one per
+track; each edits only its own track below and its own files. Shared files (this `Plan.md`, workspace `Plan.md`, `docs/lessons*`): read
+again right before editing (the other session may have changed them), small targeted edits, never rewrite a whole section.
+
+*Training track (this note's session):* settled: split `event`, seed 1; `made` only; treatment class ≤ 9, `flood_risk100` (the user
+writes to Hahn to confirm); `Support` NaN test AMBIGUOUS (workspace notebook 06 §5); X z-scored inside `Support` since 2026-12-10
+(sbi's `standardizing_transform`; support studies trained before lack it, retrain any that are reused); `train_causalflow.py` records
+failed trials (`catch=(ValueError,)`). Next: (1) decide whether the real search carries a clean monitor set (user decision; workspace
+Plan 3b); (2) LS6 env + launcher (workspace Plan 2, 3c). Small, open: `sbi-logs/` in floody's `.gitignore` (user's call); workspace
+`docs/lessons/tools.md` near 15 KB (agree a split before the next tools lesson). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may
+change the training file. Read first: workspace Plan 3b.
+
+*Prediction track (parallel session, the after-training actions):* start the **prediction preparations** ("After the training
 file" §4), in parallel with the training preparation (user, 2026-12-10: only the runs wait for the trained flows). Proposed order:
 (a) decide the forecast ACS release and the name of "present" (§4, first bullet); (b) replace `get_X` with our forecast covariates;
 (c) rewrite `run_floody.py` (SSP × scenario loop, support and `rain_extrapolated` per point), tested end to end on throwaway flows
 (2-trial `--max-epochs 2` studies, numbers not read); (d) decision rules, before any number, for the joint support check, files
-(i)/(ii)/(iii) and treatment B (§3). Training side, still open before the first run (split `event`, seed 1; `made` only; treatment
-class ≤ 9, `flood_risk100`, the user writes to Hahn to confirm): `Support` NaN test done 2026-12-10, AMBIGUOUS (workspace notebook
-06 §5); X z-scored in `Support` since 2026-12-10 (user's decision; support studies trained before lack it); decide whether the real search carries a clean
-monitor set (workspace Plan 3b). Then LS6 env + launcher (workspace Plan 2, 3c). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may
-change the training file (and, with 2021–25, the natural forecast release). Read first: "After the training file" §4 below.
+(i)/(ii)/(iii) and treatment B (§3). With 7a.3, ACS 2021–25 would also be the natural forecast release. Read first: "After the
+training file" §4 below.
 
 ## Next steps (ordered, 2026-11-23)
 Facts behind these steps: `docs/data.md` ("Raw data and rebuild"). **Training source = NFIP v3**
