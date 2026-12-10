@@ -141,8 +141,11 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   2011–2024 in `raw-acs/` (notebook 34 §10e). 2010 → 2020 ZCTAs (2026-12-07): `zcta_match` (rule A: per 2020 ZCTA the 2010 ZCTA
   with the largest share of its land, `share20`, `share10`, `same_code`, `group` G1–G4) and `to_2020`; checked on release 2020 vs 2021
   (notebook 34 §10f, PASS). Test `tests/test_acs.py`.
-- `src/floody/floody.py`: `flood_loss()` / `flood_saving()` — load pre-trained Optuna
-  flow ensembles and evaluate losses / CRS savings at one covariate vector.
+- `src/floody/floody.py` (rewritten 2026-12-10): `load_models(study_dir, flows={arm: study}, supports={arm: study}, n_ensemble=5)`
+  loads the trained flow ensembles and support flows **once** (one `CausalFlowA`; each arm's support from its own study) after
+  `study_setups` checks the studies (recorded model / arm; shared data file, sha256, split; flow studies' `outcome_range`; also used by
+  `validate_flow.ipynb`). `flood_loss(models, 7 covariates)` = loss samples from the **control** flows (loss without CRS), control
+  support checked; `flood_saving(models, ...)` = `CATE` (treated − control, dollars), both supports checked. Out of support only warns.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`); ours: `build_fema_v3.ipynb` (2026-12-09) →
   `build/floody.fema.v3.{i,ii,iii}.hdf5`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
@@ -153,7 +156,9 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `hpc.py` (Della SLURM), validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
   on the test rows; data file, split and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings
   cell at the top), `validate_support.ipynb` (still Hahn's). Training interactively without Optuna: `causalflow.ipynb` (still
-  `prepare_train_test`). `bin/run_floody.py`: per-city loss/saving runs.
+  `prepare_train_test`). `bin/run_floody.py`: per-city loss/saving runs (`-d` study dir, study names, `--n-ensemble`, `-o` output dir;
+  models loaded once; forecast inputs still Hahn's `get_X`). `train_causalflow.py` records a trial raising `ValueError` as failed and
+  goes on (`catch=`, user 2026-12-10).
 - `doc/nb/`: per-city result notebooks (upstream author's; outputs depend on Della files).
 - Planned: a CRS-specific subdirectory (location decided in restructuring step), with its
   own CLAUDE.md / Plan.md. floody itself should stay policy-agnostic where reasonable.
@@ -172,7 +177,7 @@ CRS lists + Status Book (`floody.crs`); zipcodes checked against the census bloc
   `floody.acs_census.hdf5`, `tl_2022_us_zcta520/`) and trained flows are **not in the
   repo**. Data directory = environment variable **`FLOODY_DATA`** (`data.data_dir()`,
   2026-11-20; error if unset); locally the workspace `data/floody/`. Flow/support paths
-  in `floody.py` are still hard-coded to Della (Plan: take model paths as arguments).
+  are arguments since 2026-12-10 (`load_models`, `run_floody.py -d`).
 - Outcome Y: `paid_claim_per_policy`, trained in **log10**; paid (building + contents), not net (user, 2026-12-07). `policyCount` = units
   *insured* (a condominium master policy counts all units of the building, = `numberOfUnits`), so for multi-unit claims Y is a loss
   per insured unit, not per damaged unit (`docs/data.md`; files (i) / (ii) / (iii)). File (ii) (2026-12-09): outcome per claim (multi-unit claim = one).

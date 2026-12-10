@@ -143,8 +143,6 @@ Check his repo first; ask only what it does not answer.
       (zipcode × month aggregates?) after checking the OpenFEMA terms.
 
 ## Known bugs (found by reading the code; not yet reproduced)
-- [ ] `flood_saving` loads `support.control` for **both** `support_control` and
-      `support_treated` (`src/floody/floody.py`) → treated support is never checked.
 - [ ] Recompute city predictions — gated on retrained flows (LOCA2 inputs ready 2026-12-07, `raw-loca2/forecast_inputs_zcta.parquet`).
       Hahn's `v0`/`v0_worst` results are superseded (old CMIP6 file; `v0_worst` inputs
       also hit by the interpolation bug, notebook 03 §2c).
@@ -177,7 +175,10 @@ Check his repo first; ask only what it does not answer.
       date), same configuration as the main run. Size (workspace notebook 19 §6): B moves 3.14% of claims (7.45% of control claims,
       16% in 2005), changes 2.84% of file (i) rows. Comparison and decision rule: agree with the user before any run.
 
-### 4. Predict: forecast inputs, losses and savings per city (also Known bugs: `flood_saving` support, city predictions, `CityZipcodes`)
+### 4. Predict: forecast inputs, losses and savings per city (also Known bugs: city predictions, `CityZipcodes`)
+- [ ] Out of support only **warns** (`flood_loss`, `CausalFlowA.CATE`), and Python shows a warning once per code location by default,
+      so in `run_floody`'s loops most out-of-support points pass unnoticed (reading of the default filter, not tested). With the
+      prediction-code rewrite: return / record in-or-out per point and arm in the city result files (with `rain_extrapolated`).
 - [ ] Modelling question: **how the forecast precipitation covariate is built**
       (`get_X`, `data.py:219-247`; notebook 03 §2c–2d, 2026-11-19). Points to decide:
       - **Decided** (record: `docs/plan_archive.md`): question = loss per claimed policy if a flood with claims happens around
@@ -210,8 +211,6 @@ Check his repo first; ask only what it does not answer.
       - Rebuild note: if any input comes as a flux (kg m⁻² s⁻¹), convert with the real
         days per month of the model's calendar (the old `× 30·86400`: Feb +7.1%, 31-day
         months −3.2%).
-- [ ] `flood_loss` / `flood_saving`: stop reloading flows on every call; take model
-      paths as arguments.
 
 ### Any time
 - [ ] CRS-specific subdirectory: choose its location (package submodule vs. project

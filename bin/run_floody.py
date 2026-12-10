@@ -24,7 +24,20 @@ if __name__ == "__main__":
     parser.add_argument("-t", "--tag", help="tag calculation", type=str, default='v0')
     parser.add_argument("-n", "--ncf", help="number of causalflow runs", type=int, default=11)
     parser.add_argument("-s", "--scenario", help='forecast scenario', type=str, default='average')
+    parser.add_argument("-d", "--study-dir", required=True, help="directory of the studies (train_causalflow.py -d)")
+    parser.add_argument("--flow-control", default='flow.control', help="study name of the control outcome flows")
+    parser.add_argument("--flow-treated", default='flow.treated', help="study name of the treated outcome flows")
+    parser.add_argument("--support-control", default='support.control', help="study name of the control support flow")
+    parser.add_argument("--support-treated", default='support.treated', help="study name of the treated support flow")
+    parser.add_argument("--n-ensemble", type=int, default=5, help="best trials per flow study")
+    parser.add_argument("-o", "--out", required=True, help="output directory")
     args = parser.parse_args()
+
+    # trained models, loaded once (studies checked for a shared data file and split)
+    models = F.load_models(args.study_dir,
+            flows={'control': args.flow_control, 'treated': args.flow_treated},
+            supports={'control': args.support_control, 'treated': args.support_treated},
+            n_ensemble=args.n_ensemble)
     
     # get zipcodes corresponding to city 
     zcodes = zipcodes(args.city)
@@ -53,8 +66,8 @@ if __name__ == "__main__":
             
             _med_losses = [] 
             for _i in range(args.ncf): 
-                _losses = F.flood_loss(_X[i,0], _X[i,1], _X[i,2], _X[i,3], _X[i,4], _X[i,5], _X[i,6],
-                                  Nsample=10000, support_threshold=0.99, device=None)
+                _losses = F.flood_loss(models, _X[i,0], _X[i,1], _X[i,2], _X[i,3], _X[i,4], _X[i,5], _X[i,6],
+                                  Nsample=10000, support_threshold=0.99)
                 _med_losses.append(np.median(_losses))
                 
             median_losses[j, i] = np.median(_med_losses)
@@ -69,8 +82,8 @@ if __name__ == "__main__":
 
             _savings = []
             for _i in range(args.ncf):
-                _saving = F.flood_saving(_X[i,0], _X[i,1], _X[i,2], _X[i,3], _X[i,4], _X[i,5], _X[i,6],
-                                  Nsample=10000, support_threshold=0.99, device=None)
+                _saving = F.flood_saving(models, _X[i,0], _X[i,1], _X[i,2], _X[i,3], _X[i,4], _X[i,5], _X[i,6],
+                                  Nsample=10000, support_threshold=0.99)
                 _savings.append(_saving)
 
             savings[j, i] = np.median(_savings)
@@ -91,5 +104,5 @@ if __name__ == "__main__":
         output['crs_saving.%i' % year] = savings[i,:]
         output['sig_crs_saving.%i' % year] = sig_savings[i,:]
 
-    output.write(os.path.join('/scratch/gpfs/chhahn/noah/floody/', "floody.%s.%s.hdf5" % (args.city, args.tag)), 
+    output.write(os.path.join(args.out, "floody.%s.%s.hdf5" % (args.city, args.tag)), 
             format='hdf5')

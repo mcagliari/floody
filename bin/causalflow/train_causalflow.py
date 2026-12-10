@@ -121,8 +121,11 @@ def main():
     for key, value in setup.items():
         study.set_user_attr(key, value)
 
-    study.optimize(objective, n_trials=args.n_trials)
-    print("  Number of finished trials: %i" % len(study.trials))
+    # a trial that raises ValueError (e.g. NaN validation loss of the support flow) is recorded as failed, with its parameters,
+    # and the search goes on (user, 2026-12-10); it counts toward --n-trials
+    study.optimize(objective, n_trials=args.n_trials, catch=(ValueError,))
+    failed = [t.number for t in study.trials if t.state == optuna.trial.TrialState.FAIL]
+    print("  Number of finished trials: %i (failed: %i %s)" % (len(study.trials), len(failed), failed))
 
 
 if __name__ == "__main__":

@@ -747,6 +747,21 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
       and a split whose training-row count differs from the study's; test rows from `FEMA.prepare`; `_validate(..., outcome_range)`;
       `N_REPEAT` TARP runs per arm (median and range; table of every run `tarp_<studies>.csv` + figure in `OUT`). Hahn's Della path,
       duplicated control cell and LaTeX fonts removed. Saved outputs = smoke run on workspace notebook 06's `test.flow` (control,
-      2 trials × 2 epochs, Hahn's file, 200 test units, 1,000 samples): runs in 24 s; near the diagonal (median ecp 0.481 at 0.5),
+      2 trials × 2 epochs, Hahn's file, 200 test units, 1,000 samples): runs in 24 s; near the diagonal (median ecp at 0.5: 0.481, rerun 0.500),
       which a 2-epoch flow should not earn: TARP with one outcome dimension is a weak check (inference, not tested).
       Not changed: `flow_valid.pdf` in the same folder is Hahn's old (reflected) plot; the notebook no longer writes it.
+
+## Known bug `flood_saving` support + model paths / reloading ("After the training file" §4), done 2026-12-10 (moved verbatim, with the result)
+- [ ] `flood_saving` loads `support.control` for **both** `support_control` and
+      `support_treated` (`src/floody/floody.py`) → treated support is never checked.
+- [ ] `flood_loss` / `flood_saving`: stop reloading flows on every call; take model
+      paths as arguments.
+      **Done 2026-12-10** (user chose "load once"): `floody.floody.load_models(study_dir, flows, supports, n_ensemble=5, device)`
+      → one `CausalFlowA` with `flow_<arm>` and `support_<arm>` (each support from its own arm's study: bug fixed), studies checked by
+      `study_setups` (recorded model / arm, shared data file + sha256 + split, flow studies' `outcome_range`); `flood_loss(models, ...)`
+      (control: loss without CRS, user 2026-12-10) and `flood_saving(models, ...)` (CATE, both arms) no longer load anything;
+      `covariates()` builds X (float32). `bin/run_floody.py`: `--study-dir`, study names (default `flow.control` ...),
+      `--n-ensemble`, `--out` instead of Della paths; loads once (its `get_X` / CMIP6 inputs unchanged: §4 rewrite). Smoke test
+      (scratchpad, not kept): notebook 06's control test studies + treated ones trained the same way (2 × 2 epochs) → ensembles load,
+      treated support distinct, loss and CATE return, swapped / mismatched arms refused. `validate_flow.ipynb` uses `study_setups`.
+      Hahn's `doc/nb/*.ipynb` still call the old signature (his Della files; not run here).
