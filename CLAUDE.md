@@ -163,13 +163,18 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`); ours: `build_fema_v3.ipynb` (2026-12-09) →
   `build/floody.fema.v3.{i,ii,iii}.hdf5`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
-  `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by` (default `event` = `FEMA.prepare`'s, user 2026-12-09, workspace Plan 3b; was `random`), `--split-seed` (default 1 = `FEMA.prepare`'s, chosen 2026-12-09 by the criterion of workspace notebook 06 §1e; was 42), `--n-trials`, `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
+  `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by` (default `event` = `FEMA.prepare`'s, user 2026-12-09, workspace Plan 3b; was `random`), `--split-seed` (default 1 = `FEMA.prepare`'s, chosen 2026-12-09 by the criterion of workspace notebook 06 §1e; was 42), `--n-trials` (trials in the study, all workers together: complete + failed, `MaxTrialsCallback`, 2026-12-10; each worker may overshoot by one), `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
   not restore the best weights when the cap stops training)); objective = loss on the
   external validation set, sbi's internal loss logged as trial attr `internal_loss`; flow studies also log `monitor_loss` /
   `seen_loss` (+ `_se`): loss on the validation rows whose zipcode the arm's training rows lack / the others, read after the
   search, never the objective (option B of workspace `docs/drafts/monitor_set_design.md`, user 2026-12-10; `n_monitor` in the setup);
   setup stored as study attrs and a resumed study with a different setup is refused;
-  `hpc.py` (Della SLURM), validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
+  `hpc.py` (Hahn's, Della SLURM); **`ls6.py` (2026-12-10, workspace Plan 3c)**: submits `train_causalflow.py` to Lonestar6, command line
+  `model sample study -d --partition --time [--workers --array --after --account --dry-run]`, other arguments passed through;
+  job script piped to `sbatch` (no file); one node per job, N workers on one study (one per GPU, else 16; `OMP_NUM_THREADS` =
+  cores / N), log `<dir>/<study>/<study>.%j.out` with `[wN]` prefixes; writes the arviz stamp before the workers. Checked locally (2 CPU
+  workers, 3-trial cap → 4 trials; resume of a full study runs none; other setup refused). The setup check tolerates a half-written setup
+  (workers starting together). Validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
   on the test rows; data file, split and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings
   cell at the top), `validate_support.ipynb` (still Hahn's). Training interactively without Optuna: `causalflow.ipynb` (still
   `prepare_train_test`). `bin/run_floody.py` (rewritten 2026-12-10): one city × climate × scenario per call (`city --climate --scenario -d -o`,

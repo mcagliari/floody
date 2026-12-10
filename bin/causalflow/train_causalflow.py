@@ -110,7 +110,8 @@ def main():
     # control losses at CRS zipcodes): hence `monitor_loss`. Another application may need another grouping.
     parser.add_argument("--split-by", default='event', choices=['random', 'zipcode', 'event'])
     parser.add_argument("--split-seed", type=int, default=1)  # chosen 2026-12-09, workspace notebook 06 §1e
-    parser.add_argument("--n-trials", type=int, default=1000)
+    parser.add_argument("--n-trials", type=int, default=1000,
+                        help="trials in the study, all workers together (finished: complete or failed)")
     parser.add_argument("--max-epochs", type=int, default=None, help="cap on training epochs (tests)")
     parser.add_argument("--inverse-cdf", action="store_true",
                         help="inverse-CDF transform of the data before training (not implemented yet in causalflow)")
@@ -152,17 +153,29 @@ def main():
     sampler = optuna.samplers.TPESampler(n_startup_trials=20, constant_liar=True)
     study = optuna.create_study(study_name=args.study, sampler=sampler, direction="minimize",
                                 storage=Study.storage(args.dir, args.study), load_if_exists=True)
-    # resuming is fine, mixing setups in one study is not
-    if study.user_attrs and study.user_attrs != setup:
-        raise ValueError('study %s exists with a different setup: %s' % (args.study, study.user_attrs))
+    # resuming is fine, mixing setups in one study is not. A worker started at the same moment (ls6.py) may find the setup
+    # half written: only a recorded key with another value, or a key this setup lacks, refuses.
+    recorded = study.user_attrs
+    if any(key not in setup or setup[key] != value for key, value in recorded.items()):
+        raise ValueError('study %s exists with a different setup: %s' % (args.study, recorded))
     for key, value in setup.items():
         study.set_user_attr(key, value)
 
-    # a trial that raises ValueError (e.g. NaN validation loss of the support flow) is recorded as failed, with its parameters,
-    # and the search goes on (user, 2026-12-10); it counts toward --n-trials
-    study.optimize(objective, n_trials=args.n_trials, catch=(ValueError,))
-    failed = [t.number for t in study.trials if t.state == optuna.trial.TrialState.FAIL]
-    print("  Number of finished trials: %i (failed: %i %s)" % (len(study.trials), len(failed), failed))
+    # --n-trials = trials in the study, all workers together (user, 2026-12-10): finished ones count, complete or failed; a
+    # trial killed at the job's time limit stays RUNNING and does not count. Each worker stops after its current trial once the
+    # study holds n_trials, so several workers may overshoot by one trial each.
+    finished = (optuna.trial.TrialState.COMPLETE, optuna.trial.TrialState.FAIL)
+    n_finished = len(study.get_trials(deepcopy=False, states=finished))
+    if n_finished < args.n_trials:
+        # a trial that raises ValueError (e.g. NaN validation loss of the support flow) is recorded as failed, with its
+        # parameters, and the search goes on (user, 2026-12-10)
+        study.optimize(objective, n_trials=args.n_trials - n_finished, catch=(ValueError,),
+                       callbacks=[optuna.study.MaxTrialsCallback(args.n_trials, states=finished)])
+    trials = study.get_trials(deepcopy=False)
+    failed = [t.number for t in trials if t.state == optuna.trial.TrialState.FAIL]
+    n_finished = sum(t.state in finished for t in trials)
+    print("  Number of finished trials: %i (failed: %i %s), other states: %i" % (n_finished, len(failed), failed,
+                                                                               len(trials) - n_finished))
 
 
 if __name__ == "__main__":
