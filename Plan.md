@@ -176,6 +176,15 @@ Check his repo first; ask only what it does not answer.
       16% in 2005), changes 2.84% of file (i) rows. Comparison and decision rule: agree with the user before any run.
 
 ### 4. Predict: forecast inputs, losses and savings per city (also Known bugs: city predictions, `CityZipcodes`)
+- [ ] **Replace `get_X` (`data.py:290`) with our forecast covariates** (noted 2026-12-10; the issue is `get_X` itself, which reads Hahn's
+      processed files; `run_floody.py` only calls it). Today: rain "2022" = max monthly PRISM of the single year 2022, rain 2052 = old
+      CMIP6 file (additive delta / 5-yr max, interpolation bug); `risk100` 2022 → 2052 interpolated from Hahn's FSF hdf5; census from
+      Hahn's `acs_census.hdf5` (release 2020, nominal income); keyed by zipcode with shapefile lat/lon (only for CMIP6). Ours: rain =
+      `raw-loca2/forecast_inputs_zcta.parquet` (per ZCTA × SSP: "average" = PRISM p50 × R, "worst" = p90 × R; present = p50 / p90 of
+      1991–2020); `flood_risk100` from `raw-fsf/Flood Risk Data.csv` (`build.read_fsf`; 2022 present, `risk100.2052` for 2052); census
+      from `raw-acs/` (`build.read_acs`) with **income in 2024 dollars** as in training; 2020 ZCTAs. To decide first: which ACS release
+      for present and 2052 (held fixed: an assumption to state), and what "present" is called (1991–2020 climate, not "2022").
+      `run_floody.py`: loop SSPs × {average, worst} (+ present) instead of years × one scenario; record support per point (next item).
 - [ ] Out of support only **warns** (`flood_loss`, `CausalFlowA.CATE`), and Python shows a warning once per code location by default,
       so in `run_floody`'s loops most out-of-support points pass unnoticed (reading of the default filter, not tested). With the
       prediction-code rewrite: return / record in-or-out per point and arm in the city result files (with `rain_extrapolated`).
@@ -192,7 +201,7 @@ Check his repo first; ask only what it does not answer.
         Denominator = LOCA2's own history, not PRISM: LOCA2 1990–2014 / PRISM = 0.89–0.97 (notebook 22), a dry bias that a LOCA2 / PRISM
         ratio would turn into a fake drying.
       - **Forecast inputs computed (2026-12-07)**: `raw-loca2/forecast_inputs_zcta.parquet` (611 city ZCTAs × 3 SSPs: PRISM p50 / p90, R,
-        average, worst; workspace notebook 24 §4). Next: make the prediction code (`get_X`, `run_floody.py`) read it instead of the CMIP6 file.
+        average, worst; workspace notebook 24 §4). Next: the `get_X` replacement below.
       - Open (2026-12-07, user's question): the PRISM p50 / p90 come from 30 points; bootstrap (notebook 24 §4f): 95% half-width p90 12–26%,
         2–7 × |R − 1|. Options not chosen: longer PRISM window (before 1991; R's baseline stays 1991–2020), GEV fit of the yearly maxima,
         or keep p90 and report its interval with the "worst" forecasts. Any change of the rule: criterion first.
