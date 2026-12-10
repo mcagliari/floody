@@ -73,3 +73,73 @@ def test_prepare_groups_and_arm_pairs_stay_together(split_by, seed):
         pairs += rows.sum() == 2
         assert len(set(where[rows])) == 1
     assert pairs > 0                               # the toy table does contain both-arm zipcode-months
+
+
+# ---- forecast_X, rain_share (toy inputs, no file) ----
+
+def _forecast_inputs():
+    ''' toy inputs of forecast_X: ZCTA 00001 complete, 00002 without FSF and census; release 2013 (also 2012, to be ignored) '''
+    import pandas as pd
+    idx = pd.MultiIndex.from_tuples([(z, s) for z in ('00001', '00002') for s in ('ssp245', 'ssp370', 'ssp585')],
+                                    names=['zcta', 'ssp'])
+    rain = pd.DataFrame({'prism_p50': [100.0] * 3 + [200.0] * 3, 'prism_p90': [150.0] * 3 + [300.0] * 3,
+                         'average': [110.0, 120.0, 130.0, 210.0, 220.0, 230.0],
+                         'worst': [165.0, 180.0, 195.0, 315.0, 330.0, 345.0]}, index=idx)
+    fsf = pd.DataFrame({'pct_fs_risk_2022_100': [10.0], 'pct_fs_risk_2052_100': [12.0], 'count_property': [50]},
+                       index=pd.Index(['00001'], name='zip5'))
+    cidx = pd.MultiIndex.from_tuples([(2012, '00001'), (2013, '00001')], names=['release', 'zcta'])
+    census = pd.DataFrame({'income': [999.0, 100.0], 'population': [1.0, 20.0], 'renter_fraction': [0.9, 0.1],
+                           'educated_fraction': [0.9, 0.2], 'white_fraction': [0.9, 0.3], 'acs_match_share': [1.0, 1.0]},
+                          index=cidx)
+    census['acs_same_code'] = pd.array([True, True], dtype='boolean')
+    cpi = pd.Series({2012: 110.0, 2013: 120.0, 2014: 132.0}, name='cpi')
+    return dict(rain=rain, fsf=fsf, census=census, cpi=cpi)
+
+
+def test_rain_share():
+    from floody.data import rain_share
+    t = [4.0, 1.0, 3.0, 2.0]
+    assert rain_share([0.5, 1.0, 2.5, 4.0, 5.0], t).tolist() == [1.0, 1.0, 0.5, 0.25, 0.0]   # share with rain >= value
+    with pytest.raises(ValueError):
+        rain_share([1.0], [])
+    with pytest.raises(ValueError):
+        rain_share([np.nan], t)
+
+
+def test_forecast_X():
+    from floody.data import forecast_X, FORECAST_FLAGS
+    inp = _forecast_inputs()
+    X = forecast_X([1, '00002'], release=2013, base=2014, train_rain=[100.0, 150.0, 200.0, 250.0], **inp)
+    assert X.index.names == ['climate', 'scenario', 'zcta'] and len(X) == 4 * 2 * 2
+    assert list(X.columns) == FEMA.COVARIATES + list(FORECAST_FLAGS) + ['rain_share', 'rain_extrapolated']
+    rain = X['mean_monthly_rainfall']
+    assert rain[('baseline', 'average', '00001')] == 100.0 and rain[('baseline', 'worst', '00002')] == 300.0   # p50 / p90
+    assert rain[('ssp370', 'average', '00001')] == 120.0 and rain[('ssp585', 'worst', '00002')] == 345.0
+    risk = X['flood_risk100']
+    assert risk[('baseline', 'worst', '00001')] == 10.0 and risk[('ssp245', 'average', '00001')] == 12.0      # FSF 2022 / 2052
+    a = X.xs('00001', level='zcta')
+    assert a['median_household_income'].tolist() == pytest.approx([100.0 * 132 / 120] * 8)   # release 2013, 2014 dollars
+    assert (a['population'] == 20.0).all() and (a['white_fraction'] == 0.3).all()
+    assert not a[list(FORECAST_FLAGS)].to_numpy().any()
+    b = X.xs('00002', level='zcta')                                             # kept, flagged, NaN
+    assert b['fsf_missing'].all() and b['acs_missing'].all() and b['acs_income_missing'].all()
+    assert b['flood_risk100'].isna().all() and b['median_household_income'].isna().all()
+    assert X.loc[('baseline', 'average', '00001'), 'rain_share'] == 1.0
+    assert X.loc[('baseline', 'worst', '00002'), 'rain_share'] == 0.0 and X.loc[('baseline', 'worst', '00002'), 'rain_extrapolated']
+    assert not X.loc[('baseline', 'average', '00002'), 'rain_extrapolated']    # 200 mm: 2 of 4 rows
+    assert set(X.attrs['periods']) == {'baseline', 'ssp'}
+    assert 'rain_share' not in forecast_X(['00001'], release=2013, base=2014, **inp).columns
+
+
+def test_forecast_X_raises():
+    from floody.data import forecast_X
+    inp = _forecast_inputs()
+    with pytest.raises(ValueError):                                             # repeated ZCTA
+        forecast_X(['00001', 1], release=2013, base=2014, **inp)
+    with pytest.raises(ValueError):                                             # no rain for this ZCTA
+        forecast_X(['00003'], release=2013, base=2014, **inp)
+    with pytest.raises(ValueError):                                             # release not in census
+        forecast_X(['00001'], release=2014, base=2014, **inp)
+    inp['rain'].loc[('00001', 'ssp370'), 'prism_p50'] = 101.0
+    with pytest.raises(ValueError):                                             # baseline rain differs between SSPs
+        forecast_X(['00001'], release=2013, base=2014, **inp)

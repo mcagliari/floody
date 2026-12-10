@@ -188,18 +188,11 @@ Check his repo first; ask only what it does not answer.
 Can be prepared now (user, 2026-12-10): code, decisions and decision rules in parallel with the training preparation; only the runs
 (last bullet), the joint support check and the §3 comparisons wait for the trained flows. Forecast X must keep the training X's
 definitions (names, order, log10 inside `FEMA.prepare`, income in 2024 dollars, 2020 ZCTAs).
-- [ ] **Replace `get_X` (`data.py:290`) with our forecast covariates** (noted 2026-12-10; the issue is `get_X` itself, which reads Hahn's
-      processed files; `run_floody.py` only calls it). Today: rain "2022" = max monthly PRISM of the single year 2022, rain 2052 = old
-      CMIP6 file (additive delta / 5-yr max, interpolation bug); `risk100` 2022 → 2052 interpolated from Hahn's FSF hdf5; census from
-      Hahn's `acs_census.hdf5` (release 2016–20, nominal income), the same values for every forecast year 2022–2052 and for all his
-      training rows (`docs/data.md`, notebook 03 §1): no separate forecast choice in his code; keyed by zipcode with shapefile lat/lon (only for CMIP6). Ours: rain =
-      `raw-loca2/forecast_inputs_zcta.parquet` (per ZCTA × SSP: "average" = PRISM p50 × R, "worst" = p90 × R; present = p50 / p90 of
-      1991–2020); `flood_risk100` from `raw-fsf/Flood Risk Data.csv` (`build.read_fsf`; 2022 present, `risk100.2052` for 2052); census
-      from `raw-acs/` (`build.read_acs`) with **income in 2024 dollars** as in training; 2020 ZCTAs. To decide first: which ACS release
-      for present and 2052 (held fixed: an assumption to state), and what "present" is called (1991–2020 climate, not "2022").
-      Options (inference, 2026-12-10, not decided): latest release 2020–24 (already in 2024 dollars, no adjustment), 2021–25 once
-      out (7a.3); the release a parameter of the new code, so the 7a.3 rebuild only changes an argument.
-      `run_floody.py`: loop SSPs × {average, worst} (+ present) instead of years × one scenario; record support per point (next item).
+- [ ] **(c) Prediction script** (`forecast_X` done 2026-12-10, archived): `run_floody.py` takes our covariates (`data.forecast_X`)
+      instead of Hahn's `get_X`; loop over climates `baseline` + SSPs × {average, worst}; record support and `rain_extrapolated` per point
+      (next item). User (2026-12-10): keep `run_floody.py` for one case and add a **second script that loops** over it; agreed in
+      principle with moving its body into a function called once per case with models loaded once (details when writing it).
+      Test end to end on throwaway flows (2-trial `--max-epochs 2` studies, numbers not read).
 - [ ] Out of support only **warns** (`flood_loss`, `CausalFlowA.CATE`), and Python shows a warning once per code location by default,
       so in `run_floody`'s loops most out-of-support points pass unnoticed (reading of the default filter, not tested). With the
       prediction-code rewrite: return / record in-or-out per point and arm in the city result files (with `rain_extrapolated`).

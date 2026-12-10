@@ -7,8 +7,16 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 ## Code
 - `src/floody/data.py`: loaders for FEMA (compiled), PRISM precipitation, CMIP6
   precipitation forecasts, First Street Foundation flood risk, ACS census, ZCTA
-  shapefiles; `get_X()` builds the 7 covariates per zipcode for 2022/2030/2040/2052;
-  `CityZipcodes()` hard-codes zipcode lists per city. `FEMA.prepare(split_by='event', val_fraction,
+  shapefiles (Hahn's processed files; the loader classes are still used by workspace notebooks 06, 22, 24, 31, 34 to compare with
+  them); `get_X()` = Hahn's forecast covariates (superseded, kept for the comparisons of notebooks 03 §2 and 24 §2);
+  `CityZipcodes()` hard-codes zipcode lists per city. **`forecast_X(zctas, release=2024, rain, fsf, census, cpi, train_rain)`
+  (2026-12-10)**: our forecast covariates, index (climate, scenario, zcta): climate `baseline` (rain PRISM 1991–2020 p50 / p90, FSF
+  2022) or an SSP (2052: rain × LOCA2 R, FSF 2052), scenario `average` / `worst`; census from ACS release `release` (2020–24, held
+  fixed; user 2026-12-10) in 2024 dollars, through `build.add_fsf` / `build.add_acs` (training file's definitions); columns
+  `FEMA.COVARIATES` (not in log10) + flags `FORECAST_FLAGS` (ZCTA kept, value NaN); with `train_rain`, `rain_share` (g = share of
+  training rows with rain ≥ the value, `rain_share()`) and `rain_extrapolated` (g < `RAIN_SHARE_MIN` = 1%, user 2026-12-07);
+  `attrs['periods']` = source and period per covariate. Rain from `read_forecast_rain()` (`raw-loca2/forecast_inputs_zcta.parquet`).
+  Checked against training file (i) in workspace notebook 24 §6 (exact, PASS). Tests in `tests/test_data.py`. `FEMA.prepare(split_by='event', val_fraction,
   test_fraction, seed=1)` (2026-11-20, skeleton of the single data-prep function): Y/X with
   log10 applied, split once on the full table (`causalflow.split.train_val_test`, groups
   from `FEMA.groups`: `random` | `zipcode` | `event` = year·100 + month) then by arm →
@@ -151,13 +159,15 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
   `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by` (default `event` = `FEMA.prepare`'s, user 2026-12-09, workspace Plan 3b; was `random`), `--split-seed` (default 1 = `FEMA.prepare`'s, chosen 2026-12-09 by the criterion of workspace notebook 06 §1e; was 42), `--n-trials`, `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
   not restore the best weights when the cap stops training)); objective = loss on the
-  external validation set, sbi's internal loss logged as trial attr `internal_loss`;
+  external validation set, sbi's internal loss logged as trial attr `internal_loss`; flow studies also log `monitor_loss` /
+  `seen_loss` (+ `_se`): loss on the validation rows whose zipcode the arm's training rows lack / the others, read after the
+  search, never the objective (option B of workspace `docs/drafts/monitor_set_design.md`, user 2026-12-10; `n_monitor` in the setup);
   setup stored as study attrs and a resumed study with a different setup is refused;
   `hpc.py` (Della SLURM), validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
   on the test rows; data file, split and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings
   cell at the top), `validate_support.ipynb` (still Hahn's). Training interactively without Optuna: `causalflow.ipynb` (still
   `prepare_train_test`). `bin/run_floody.py`: per-city loss/saving runs (`-d` study dir, study names, `--n-ensemble`, `-o` output dir;
-  models loaded once; forecast inputs still Hahn's `get_X`). `train_causalflow.py` records a trial raising `ValueError` as failed and
+  models loaded once; forecast inputs still Hahn's `get_X`, to move to `forecast_X` in the §4 rewrite). `train_causalflow.py` records a trial raising `ValueError` as failed and
   goes on (`catch=`, user 2026-12-10).
 - `doc/nb/`: per-city result notebooks (upstream author's; outputs depend on Della files).
 - Planned: a CRS-specific subdirectory (location decided in restructuring step), with its

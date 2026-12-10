@@ -765,3 +765,25 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
       (scratchpad, not kept): notebook 06's control test studies + treated ones trained the same way (2 × 2 epochs) → ensembles load,
       treated support distinct, loss and CATE return, swapped / mismatched arms refused. `validate_flow.ipynb` uses `study_setups`.
       Hahn's `doc/nb/*.ipynb` still call the old signature (his Della files; not run here).
+
+## Replace `get_X` with our forecast covariates ("After the training file" §4), done 2026-12-10 (moved verbatim, with the result)
+- [ ] **Replace `get_X` (`data.py:290`) with our forecast covariates** (noted 2026-12-10; the issue is `get_X` itself, which reads Hahn's
+      processed files; `run_floody.py` only calls it). Today: rain "2022" = max monthly PRISM of the single year 2022, rain 2052 = old
+      CMIP6 file (additive delta / 5-yr max, interpolation bug); `risk100` 2022 → 2052 interpolated from Hahn's FSF hdf5; census from
+      Hahn's `acs_census.hdf5` (release 2016–20, nominal income), the same values for every forecast year 2022–2052 and for all his
+      training rows (`docs/data.md`, notebook 03 §1): no separate forecast choice in his code; keyed by zipcode with shapefile lat/lon (only for CMIP6). Ours: rain =
+      `raw-loca2/forecast_inputs_zcta.parquet` (per ZCTA × SSP: "average" = PRISM p50 × R, "worst" = p90 × R; present = p50 / p90 of
+      1991–2020); `flood_risk100` from `raw-fsf/Flood Risk Data.csv` (`build.read_fsf`; 2022 present, `risk100.2052` for 2052); census
+      from `raw-acs/` (`build.read_acs`) with **income in 2024 dollars** as in training; 2020 ZCTAs. **Decided (user, 2026-12-10):** ACS release
+      **2020–24** for both the present and 2052 (held fixed: an assumption to state), a **parameter** of the new code (7a.3's 2021–25
+      only changes the argument; its income then × I(2024)/I(2025)); the present is called **`baseline`** (rain PRISM 1991–2020, FSF
+      2022, ACS 2020–24; each covariate's period recorded in the output metadata), the future `2052` × SSP × scenario.
+      `run_floody.py`: loop SSPs × {average, worst} (+ present) instead of years × one scenario; record support per point (next item).
+      **Done 2026-12-10:** `floody.data.forecast_X` (+ `read_forecast_rain`, `rain_share`, constants `FORECAST_*`, `RAIN_SHARE_MIN`):
+      index (climate, scenario, zcta), census / FSF 2022 through `build.add_acs` / `build.add_fsf`, flags kept (ZCTA kept, NaN),
+      `rain_extrapolated` with the training rain; tests `tests/test_data.py`. Not removed (unlike the plan): `get_X` and Hahn's loader
+      classes, still used by workspace notebooks 03, 06, 22, 24 (cell 1 feeds §4), 31, 34 (lesson 2026-12-10, tools). Check in workspace
+      notebook 24 §6, rule agreed before the numbers: **PASS** (0 mismatches; `flood_risk100` 8,504 rows / 547 ZCTAs, census 1,163 rows
+      / 409 ZCTAs with `acs_release` 2024, rain 8 climate × scenario columns). Descriptive: no ACS income in release 2024 for 33921
+      (Cape Coral), 90071 (Los Angeles), 33039 (Miami); `rain_extrapolated` on file (i) only New Orleans `worst` in the SSPs, 5–6 of 17
+      ZCTAs (g min 0.79%), as notebook 31 §7; `run_floody.py` still calls `get_X` until (c).

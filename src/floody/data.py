@@ -5,6 +5,7 @@ module to interface with different datasets
 '''
 import os
 import numpy as np 
+import pandas as pd
 import geopandas as gpd
 from astropy.table import Table
 
@@ -289,6 +290,9 @@ def read_zipshape(zipcodes):
 
 def get_X(zipcodes, latitude, longitude, year, scenario='average'): 
     ''' get compiled covariates X for specified year 
+
+    Hahn's forecast covariates (old CMIP6 file, PRISM 2022, ACS 2016-20 nominal): superseded by `forecast_X` (2026-12-10),
+    kept only for the notebooks that compare with it (workspace 03 §2, 24 §2; Hahn's doc/nb).
     '''
     # check inputs
     if year not in [2022, 2030, 2040, 2052]: raise ValueError 
@@ -360,6 +364,113 @@ def get_X(zipcodes, latitude, longitude, year, scenario='average'):
         X_20XX[i,6] = acs._find_zipcode(zcode, 'white_fraction')[0]
 
     return X_20XX
+
+
+# Forecast covariates per ZCTA (user, 2026-12-10; floody Plan "After the training file" §4). Climates: 'baseline' = rain of the
+# 1991-2020 climate (PRISM), FSF 2022, ACS release FORECAST_RELEASE; each SSP = around 2052: baseline rain x LOCA2 ratio R
+# (2038-2067 / 1991-2020), FSF 2052, the same ACS release (census held fixed: an assumption). Scenarios: 'average' = PRISM p50,
+# 'worst' = PRISM p90 of the 30 yearly wettest months (workspace notebooks 24 §4, 31).
+FORECAST_RELEASE = 2024
+FORECAST_SSPS = ('ssp245', 'ssp370', 'ssp585')
+FORECAST_CLIMATES = ('baseline',) + FORECAST_SSPS
+FORECAST_SCENARIOS = ('average', 'worst')
+# column of `forecast_inputs_zcta.parquet` with the rain of each (climate, scenario)
+FORECAST_RAIN = {**{('baseline', 'average'): 'prism_p50', ('baseline', 'worst'): 'prism_p90'},
+                 **{(ssp, s): s for ssp in FORECAST_SSPS for s in FORECAST_SCENARIOS}}
+FORECAST_FLAGS = ('fsf_missing', 'fsf_no_properties', 'acs_missing', 'acs_income_missing')
+# `rain_extrapolated` = share of training rows with rain >= the forecast value below this (user, 2026-12-07; notebook 31 §7)
+RAIN_SHARE_MIN = 0.01
+
+
+def read_forecast_rain(path=None):
+    ''' forecast rain per city ZCTA and SSP, `raw-loca2/forecast_inputs_zcta.parquet` in FLOODY_DATA (or the file `path`; built in
+    workspace notebook 24 §4) -> DataFrame indexed by (zcta, ssp) with prism_p50, prism_p90, R, average (= prism_p50 x R), worst
+    (= prism_p90 x R), ... (mm; columns as in the file's README entry).
+    '''
+    path = path or os.path.join(data_dir(), 'raw-loca2', 'forecast_inputs_zcta.parquet')
+    out = pd.read_parquet(path).astype({'zcta': str, 'ssp': str}).set_index(['zcta', 'ssp'])
+    if not out.index.is_unique:
+        raise ValueError('ZCTA-SSPs repeated in the forecast rain file')
+    return out
+
+
+def rain_share(values, train_rain):
+    ''' share of the training rows whose rain is >= each value (g of workspace notebook 31 §7; `rain_extrapolated` = g <
+    `RAIN_SHARE_MIN`). `train_rain`: the loss-month rain of the training rows (`mean_monthly_rainfall` of the training file).
+    Raises ValueError if `train_rain` is empty or not finite, or a value is not finite.
+    '''
+    t = np.sort(np.asarray(train_rain, dtype=np.float64))
+    v = np.asarray(values, dtype=np.float64)
+    if len(t) == 0 or not np.isfinite(t).all():
+        raise ValueError('training rain empty or not finite')
+    if not np.isfinite(v).all():
+        raise ValueError('forecast rain not finite')
+    return (len(t) - np.searchsorted(t, v, side='left')) / len(t)
+
+
+def forecast_X(zctas, release=FORECAST_RELEASE, rain=None, fsf=None, census=None, cpi=None, train_rain=None, base=None):
+    ''' forecast covariates X of the given 2020 ZCTAs, with the definitions of the training file (`floody.build`; names and order of
+    `FEMA.COVARIATES`, values not in log10: `floody.covariates` takes the log10 as `FEMA.prepare` does).
+
+    args:
+        zctas: 2020 ZCTAs, 5-digit strings or ints; no repeats
+    kwargs:
+        release: ACS 5-year release (last year) of the census covariates, for every climate (user, 2026-12-10: 2024 = 2020-24)
+        rain, fsf, census, cpi: inputs as returned by `read_forecast_rain`, `build.read_fsf`, `build.read_acs`, `build.read_cpi`
+            (default: read from FLOODY_DATA; `census` needs `release` among its releases)
+        train_rain: loss-month rain of the training rows; if given, adds `rain_share` and `rain_extrapolated`
+        base: dollars of the income (default `build.CPI_BASE` = 2024, as the training file)
+
+    returns:
+        DataFrame indexed by (climate, scenario, zcta), climate in `FORECAST_CLIMATES`, scenario in `FORECAST_SCENARIOS`, with
+        `FEMA.COVARIATES` and the flags `FORECAST_FLAGS` of `build.add_fsf` / `build.add_acs`, whose meaning is the training
+        file's; a ZCTA with a flag keeps its row, the missing value NaN (`fsf_no_properties`: the file's 0). `attrs['periods']`:
+        source and period of each covariate per climate. Raises ValueError if a ZCTA repeats or lacks rain for a climate.
+    '''
+    from floody import build
+    base = build.CPI_BASE if base is None else base
+    zctas = pd.Index([z if isinstance(z, str) else '%05d' % z for z in zctas], name='zcta')
+    if not zctas.is_unique:
+        raise ValueError('ZCTAs repeated: %s' % sorted(set(zctas[zctas.duplicated()])))
+    rain = read_forecast_rain() if rain is None else rain
+    fsf = build.read_fsf() if fsf is None else fsf
+    census = build.read_acs(releases=(release,)) if census is None else census
+    cpi = build.read_cpi() if cpi is None else cpi
+    census = census[census.index.get_level_values('release') == release]
+    if len(census) == 0:
+        raise ValueError('no ACS release %d in census' % release)
+
+    # census and FSF 2022 through the training file's own joins (no row left out), loss year = release - 2 -> that release
+    static = build.add_acs(build.add_fsf(pd.DataFrame({'zcta': zctas, 'year': release - 2}), fsf, exclude=()),
+                           census, cpi, exclude=(), base=base).set_index('zcta')
+    risk2052 = fsf['pct_fs_risk_2052_100'].reindex(zctas).to_numpy()
+
+    parts = {}
+    for climate in FORECAST_CLIMATES:
+        ssp = FORECAST_SSPS[0] if climate == 'baseline' else climate        # baseline rain: the same in every SSP row (checked)
+        for scenario in FORECAST_SCENARIOS:
+            col = FORECAST_RAIN[(climate, scenario)]
+            r = rain[col].xs(ssp, level='ssp').reindex(zctas)
+            if climate == 'baseline' and (rain[col].groupby(level='zcta').nunique() > 1).any():
+                raise ValueError('%s differs between SSPs' % col)
+            if r.isna().any():
+                raise ValueError('no %s rain (%s) for %s' % (climate, scenario, sorted(r.index[r.isna()])))
+            t = static[FEMA.COVARIATES[1:] + list(FORECAST_FLAGS)].copy()
+            t.insert(0, 'mean_monthly_rainfall', r.to_numpy())
+            if climate != 'baseline':
+                t['flood_risk100'] = risk2052
+            if train_rain is not None:
+                t['rain_share'] = rain_share(t['mean_monthly_rainfall'], train_rain)
+                t['rain_extrapolated'] = t['rain_share'] < RAIN_SHARE_MIN
+            parts[(climate, scenario)] = t
+    out = pd.concat(parts, names=['climate', 'scenario', 'zcta'])
+    acs_period = 'census: ACS 5-year %d-%d, income in %d dollars (R-CPI-U-RS)' % (release - 4, release, base)
+    out.attrs['periods'] = {
+        'baseline': 'rain: PRISM 1991-2020, p50 (average) / p90 (worst) of the yearly wettest month; flood_risk100: FSF 2022; '
+                    + acs_period,
+        'ssp': 'rain: baseline x LOCA2 ratio R of the SSP (2038-2067 / 1991-2020, 21-model mean); flood_risk100: FSF 2052; '
+               + acs_period + ' (held fixed)'}
+    return out
 
 
 def CityZipcodes(city):
