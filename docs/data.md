@@ -23,7 +23,8 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   `data/floody/`; v2 has 4 extra white-fraction columns; compared in workspace notebook 04): `CRS_SCORE` = Cano's
   `communityRatingSystemDiscount` (looks like the CRS class, 11 = not in CRS, non-integer
   values = averaged); `CRS_TREAT` = that CSV's `crs_treat` cast to bool. It differs from
-  Cano's "treated = score ≠ 11" on 2,083 rows (all with score in [10, 11)).
+  Cano's "treated = score ≠ 11" on 2,083 rows (all with score in [10, 11)). "Cano's" rule = the one in Hahn's upstream CausalFlow
+  scripts on the Cano file (`bin/flow_optuna.py`), not read from the paper (checked 2026-12-10).
   **`crs_treat` rule (notebook 04 §4, pre-registered, supported):** mean over the row's
   claims of "CRS class ≤ 9" (a real discount; class 10 = in CRS, no discount); 4,052 rows
   (5.5%) are fractional = mixed rows, holding 462,972 of the 844,194 claims behind the file's rows (54.84%; workspace notebook 34 §5c,

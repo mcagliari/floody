@@ -705,3 +705,16 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
       median largest-month share 11–14% per arm and part, max 28%). Consistency: seed 42, `event`, validation fails S1 (2004-09 = 19.9%
       treated / 21.5% control). Seed 1: `event` largest group 7.8% / 14.0% (2011-04) in validation (treated / control), 10.4% / 11.3%
       in test; `zipcode` ≤ 1.8%; each arm holds out 9.5–10.6% of its rows per part. File (iii), seed 1: passes too.
+
+## Treatment definition ("After the training file" §1), decided 2026-12-10 (moved verbatim, with the result)
+- [ ] **Treatment definition** (decision for the user): built today = binary `treated` (class ≤ 9 on the date of loss, dated
+      history), rows per arm (2026-12-04); alternatives: class as continuous treatment (scenario C), Cano's "in CRS" (class 10 included; entry
+      dates known). History of the question: `docs/plan_archive.md`.
+      **Decided (user, 2026-12-10): A, treated = class ≤ 9 on the date of loss** (as built; files unchanged). The "Cano" rule above
+      is the rule of Hahn's upstream CausalFlow scripts (`bin/flow_optuna.py`, `support_optuna.py`: control =
+      `communityRatingSystemDiscount == 11`), not read from the paper (arXiv:2312.03843 not checked for it).
+      Size of B against A (workspace notebook 19 §6, run 2026-12-10, descriptive; tables `notebooks/out/19_b_vs_a_{by_year,communities}.csv`):
+      37,482 of 1,194,819 build claims (3.14%) are class 10 but in CRS (7.45% of control claims, 2.12% of paid; 2005: 16.28% of
+      control); 219 communities, 15 hold 67%; 10,444 after a discount, 27,038 without one in the history (lists from 2003-10 only);
+      file (i) grouping: B changes 3,076 of 108,500 rows (2.84%, 6.78% of claims): 2,352 control rows move whole, 441 split, 283
+      treated rows gain claims. Scenario C not taken now. A sensitivity check with B: optional, Plan §3.

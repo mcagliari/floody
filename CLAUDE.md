@@ -177,7 +177,8 @@ CRS lists + Status Book (`floody.crs`); zipcodes checked against the census bloc
   `median_household_income` (**log10**), `population` (**log10**), `renter_fraction`,
   `educated_fraction`, `white_fraction`. log10 applied inside `FEMA.prepare`; the old
   `prepare_train_test` leaves it to the caller (copy-pasted in several places).
-- Treatment: `CRS_TREAT` boolean.
+- Treatment: `CRS_TREAT` boolean = CRS class ≤ 9 on the date of loss (dated history, `floody.crs`); **decided (user, 2026-12-10)**
+  over "in CRS" (class 10 included; B moves 3.1% of claims, workspace notebook 19 §6) and class as continuous treatment (scenario C).
 - `outcome_range` for log10 claims: **`[[0.], [6.5]]`** (user, 2026-12-09) in `train_causalflow.py` (`OUTCOME_RANGE`, recorded in the
   study) and `bin/causalflow/causalflow.ipynb`. Upper above the NFIP limit of 1,000,000 per insured unit × the largest factor to 2024
   dollars (log10 6.2226, workspace notebook 34 §15c, confirmed); sbi trains on every row whatever the box but rejects samples outside it.

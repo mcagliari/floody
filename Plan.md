@@ -4,8 +4,8 @@ Workspace-level tasks: `../Plan.md`.
 
 **Next session (written 2026-12-09, wrap-up; replace at each wrap-up):** split decided: **`event`, seed 1** (both defaults of
 `FEMA.prepare` and `train_causalflow.py` since 2026-12-09; grouping: workspace Plan 3b). `made` only (no `nsf` comparison).
-Left before the first run (local = the LS6 job, smaller): (1) confirm the two choices already in the files, treatment = class ≤ 9 and
-flood risk = `flood_risk100` ("After the training file" §1); (2) fix `bin/causalflow/validate_flow.ipynb` (§3); (3) the intermittent
+Left before the first run (local = the LS6 job, smaller): (1) confirm flood risk = `flood_risk100` ("After the training file" §1;
+treatment = class ≤ 9 confirmed 2026-12-10); (2) fix `bin/causalflow/validate_flow.ipynb` (§3); (3) the intermittent
 `Support` NaN (workspace Plan 3b: hypothesis and rule to the user first); (4) decide whether the real search carries a clean monitor
 set (workspace Plan 3b). Then LS6 env + launcher (workspace Plan 2, 3c). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change
 the training file. Read first: "After the training file" below, workspace Plan 3b.
@@ -101,7 +101,8 @@ Check his repo first; ask only what it does not answer.
 3. `prism_zipcode_20240911.csv`: source/tool, swapped `lat`/`long`, centroids or ZCTA
    internal points.
 4. (Settled by us 2026-12-09, no need to ask: `outcome_range` = [0, 6.5], `docs/plan_archive.md`.)
-5. Treatment: why `CRS_TREAT` (class ≤ 9) rather than Cano's score ≠ 11?
+5. Treatment: why `CRS_TREAT` (class ≤ 9) rather than score ≠ 11 (the rule of his upstream CausalFlow scripts on the Cano file,
+   `bin/flow_optuna.py`; the paper's own definition not read yet)? Not blocking: class ≤ 9 kept (user, 2026-12-10).
 6. sbi version of the Della flows (old `made` and `num_blocks`)?
 7. Bugs found, for upstream: `flood_saving` loads `support.control` twice; swapped
    bilinear weights in `forecast_latlon`; `_validate` swapped tarp outputs;
@@ -160,9 +161,6 @@ Check his repo first; ask only what it does not answer.
 ## After the training file: decide, read, train, predict (files written 2026-12-07; `FEMA(file)` reads them, 2026-12-08)
 
 ### 1. Decide first (they fix Y, T and X of the training file)
-- [ ] **Treatment definition** (decision for the user): built today = binary `treated` (class ≤ 9 on the date of loss, dated
-      history), rows per arm (2026-12-04); alternatives: class as continuous treatment (scenario C), Cano's "in CRS" (class 10 included; entry
-      dates known). History of the question: `docs/plan_archive.md`.
 - [ ] **Flood-risk covariate**: Cano `avg_risk_score_all` vs floody `flood_risk100`
       (static FSF 2022 per zipcode) — choose and document. `risk100` labels checked
       (notebook 05: nesting and future > current hold); the avg score differs from Cano's
@@ -183,6 +181,9 @@ Check his repo first; ask only what it does not answer.
 - [ ] **Multi-unit files (i) / (ii) / (iii)** (user, 2026-12-09; gated: only if OpenFEMA gives no damaged-unit count, item 9 / 7b): train
       the same configuration (split, seed, search) on the three files and compare the city losses and savings. What to compare and the
       decision rule: agree with the user before any run. Cities with many multi-unit claims (FL coasts) are where they should differ.
+- [ ] Optional, not decided (offered 2026-12-10): sensitivity check with treatment B, "in CRS" (class 10 included; dated by entry
+      date), same configuration as the main run. Size (workspace notebook 19 §6): B moves 3.14% of claims (7.45% of control claims,
+      16% in 2005), changes 2.84% of file (i) rows. Comparison and decision rule: agree with the user before any run.
 - [ ] `bin/causalflow/validate_flow.ipynb`: `_validate` now needs `outcome_range` and
       returns `(alpha, ecp)` correctly (workspace Plan §3a); update the calls. Its old
       plots were reflected about the diagonal (swapped TARP outputs).
