@@ -6,6 +6,12 @@ The objective is the loss on an external validation set, split from the
 training data by `--split-by` (random rows, zipcode or event); the flows'
 internal early-stopping split stays random. Study files: `causalflow.study`.
 
+Outcome flows also log, per trial, the loss on the validation rows whose
+zipcode has no row in the arm's training rows (`monitor_loss`, a place new to
+the flow) and on the others (`seen_loss`), with their standard errors: a
+monitor read after the search, never the objective (workspace
+docs/drafts/monitor_set_design.md, option B, user 2026-12-10).
+
 example:
     python train_causalflow.py flow control flow.control.zipcode -d $SCRATCH/floody/flow --split-by zipcode \
         --data build/floody.fema.v3.i.hdf5
@@ -13,6 +19,7 @@ example:
 import argparse
 from importlib.metadata import version
 
+import numpy as np
 import torch
 import optuna
 from floody import data as D
@@ -20,16 +27,28 @@ from floody.prism import sha256_file
 from causalflow import causalflow
 from causalflow import support as Support
 from causalflow import study as Study
+from causalflow.split import unseen
 
 # log10 claim range (user, 2026-12-09): upper above the NFIP limit of 1,000,000 per insured unit x the largest factor to 2024
 # dollars (log10 6.2226, workspace notebook 34 §15c); sbi trains on every row but rejects samples outside the box
 OUTCOME_RANGE = [[0.], [6.5]]
 
 
-def flow_objective(train, val, device, study_dir, study_name, max_epochs=None, inverse_cdf=False):
+def subset_losses(loss, rows):
+    ''' mean and standard error of the per-row losses `loss[rows]` (None if too few rows) '''
+    n = int(rows.sum())
+    mean = float(loss[rows].mean()) if n > 0 else None
+    se = float(loss[rows].std(ddof=1) / np.sqrt(n)) if n > 1 else None
+    return mean, se
+
+
+def flow_objective(train, val, device, study_dir, study_name, max_epochs=None, inverse_cdf=False, monitor=None):
     ''' objective for the outcome flow; `made` (sbi 0.25) only uses the number
     of hidden features and of mixture components among its architecture
     arguments, so only those are searched (plus the learning rate).
+
+    monitor: bool per validation row (True = zipcode unseen in the arm's training
+        rows); logs `monitor_loss` / `seen_loss` and their `_se`. Not the objective.
     '''
     (Y, X, _), (Y_val, X_val, _) = train, val
     train_kwargs = {} if max_epochs is None else {'max_num_epochs': max_epochs}
@@ -46,7 +65,13 @@ def flow_objective(train, val, device, study_dir, study_name, max_epochs=None, i
 
         trial.set_user_attr('internal_loss', float(internal_loss))
         torch.save(flow, Study.trial_file(study_dir, study_name, trial.number))
-        return cflow.validation_loss(flow, Y_val, X_val)
+        loss = cflow.validation_loss(flow, Y_val, X_val, per_row=True)
+        if monitor is not None:
+            for name, rows in (('monitor', monitor), ('seen', ~monitor)):
+                mean, se = subset_losses(loss, rows)
+                trial.set_user_attr(name + '_loss', mean)
+                trial.set_user_attr(name + '_loss_se', se)
+        return float(loss.mean())
     return objective
 
 
@@ -79,7 +104,11 @@ def main():
     parser.add_argument("-d", "--dir", required=True, help="directory of the studies")
     parser.add_argument("--data", default='floody.fema.compiled.hdf5',
                         help="compiled FEMA file, relative to FLOODY_DATA or absolute (default: Hahn's)")
-    parser.add_argument("--split-by", default='event', choices=['random', 'zipcode', 'event'])  # chosen 2026-12-09, workspace Plan 3b
+    # `event` (user, 2026-12-09, workspace Plan 3b): the forecast asks for losses at known places (city ZCTAs) under future rain,
+    # so validation holds out storms (calendar months) and keeps places. It scores new storms within the observed rain range, not
+    # heavier rain (`rain_extrapolated` flags that), nor drift in time; the other arm's flow meets places it never saw (savings,
+    # control losses at CRS zipcodes): hence `monitor_loss`. Another application may need another grouping.
+    parser.add_argument("--split-by", default='event', choices=['random', 'zipcode', 'event'])
     parser.add_argument("--split-seed", type=int, default=1)  # chosen 2026-12-09, workspace notebook 06 §1e
     parser.add_argument("--n-trials", type=int, default=1000)
     parser.add_argument("--max-epochs", type=int, default=None, help="cap on training epochs (tests)")
@@ -99,14 +128,22 @@ def main():
     train, val = parts['train'][args.sample], parts['val'][args.sample]
     if args.verbose: print('Ntrain = %i, Nval = %i' % (len(train[0]), len(val[0])))
 
-    make = flow_objective if args.model == 'flow' else support_objective
-    objective = make(train, val, device, args.dir, args.study, max_epochs=args.max_epochs,
-                     inverse_cdf=args.inverse_cdf)
+    if args.model == 'flow':
+        monitor = unseen(fema.groups('zipcode'), train[2], val[2])
+        objective = flow_objective(train, val, device, args.dir, args.study, max_epochs=args.max_epochs,
+                                   inverse_cdf=args.inverse_cdf, monitor=monitor)
+    else:
+        monitor = None
+        objective = support_objective(train, val, device, args.dir, args.study, max_epochs=args.max_epochs,
+                                      inverse_cdf=args.inverse_cdf)
+    if args.verbose and monitor is not None: print('Nmonitor = %i' % monitor.sum())
 
     setup = {'model': args.model, 'sample': args.sample, 'data': args.data,
              'data_sha256': sha256_file(fema.path), 'split_by': args.split_by,
              'split_seed': args.split_seed, 'val_fraction': val_fraction,
              'test_fraction': test_fraction, 'n_train': len(train[0]), 'n_val': len(val[0]),
+             'monitor': None if monitor is None else 'val rows, zipcode not in the arm training rows',
+             'n_monitor': None if monitor is None else int(monitor.sum()),
              'arch': 'sbi made' if args.model == 'flow' else 'nflows MAF',
              'outcome_range': OUTCOME_RANGE if args.model == 'flow' else None,
              'max_epochs': args.max_epochs, 'inverse_cdf': args.inverse_cdf,
