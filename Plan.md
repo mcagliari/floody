@@ -4,8 +4,8 @@ Workspace-level tasks: `../Plan.md`.
 
 **Next session (written 2026-12-09, wrap-up; replace at each wrap-up):** split decided: **`event`, seed 1** (both defaults of
 `FEMA.prepare` and `train_causalflow.py` since 2026-12-09; grouping: workspace Plan 3b). `made` only (no `nsf` comparison).
-Left before the first run (local = the LS6 job, smaller): (1) confirm flood risk = `flood_risk100` ("After the training file" §1;
-treatment = class ≤ 9 confirmed 2026-12-10); (2) fix `bin/causalflow/validate_flow.ipynb` (§3); (3) the intermittent
+Left before the first run (local = the LS6 job, smaller): (1) done 2026-12-10: treatment = class ≤ 9, flood risk = `flood_risk100`
+(both kept as built; the user writes to Hahn to confirm); (2) fix `bin/causalflow/validate_flow.ipynb` (§3); (3) the intermittent
 `Support` NaN (workspace Plan 3b: hypothesis and rule to the user first); (4) decide whether the real search carries a clean monitor
 set (workspace Plan 3b). Then LS6 env + launcher (workspace Plan 2, 3c). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change
 the training file. Read first: "After the training file" below, workspace Plan 3b.
@@ -103,6 +103,8 @@ Check his repo first; ask only what it does not answer.
 4. (Settled by us 2026-12-09, no need to ask: `outcome_range` = [0, 6.5], `docs/plan_archive.md`.)
 5. Treatment: why `CRS_TREAT` (class ≤ 9) rather than score ≠ 11 (the rule of his upstream CausalFlow scripts on the Cano file,
    `bin/flow_optuna.py`; the paper's own definition not read yet)? Not blocking: class ≤ 9 kept (user, 2026-12-10).
+   Flood risk: was the switch to `risk100` (`data.py:134`, "proxy for flood risk average score") made because only `risk100`
+   has a 2052 value for the forecast? Not blocking: `flood_risk100` kept (user, 2026-12-10).
 6. sbi version of the Della flows (old `made` and `num_blocks`)?
 7. Bugs found, for upstream: `flood_saving` loads `support.control` twice; swapped
    bilinear weights in `forecast_latlon`; `_validate` swapped tarp outputs;
@@ -140,12 +142,6 @@ Check his repo first; ask only what it does not answer.
       (ref. [9]); LOCA2 per-model CMIP6 licences (CC BY-SA / BY-NC-SA). State what can be shared
       (zipcode × month aggregates?) after checking the OpenFEMA terms.
 
-## Data
-- [ ] FSF `avg_risk.2022` ≠ Cano `avg_risk_score_all` (notebook 05 §4, 89.6% of training
-      zipcodes differ, mostly by < 0.1, extremes up to ±10). Find out why (rounding /
-      different FSF release / zero = missing) — matters only if the avg score is chosen as
-      the flood-risk covariate; Questions for Hahn (2).
-
 ## Known bugs (found by reading the code; not yet reproduced)
 - [ ] `flood_saving` loads `support.control` for **both** `support_control` and
       `support_treated` (`src/floody/floody.py`) → treated support is never checked.
@@ -161,10 +157,6 @@ Check his repo first; ask only what it does not answer.
 ## After the training file: decide, read, train, predict (files written 2026-12-07; `FEMA(file)` reads them, 2026-12-08)
 
 ### 1. Decide first (they fix Y, T and X of the training file)
-- [ ] **Flood-risk covariate**: Cano `avg_risk_score_all` vs floody `flood_risk100`
-      (static FSF 2022 per zipcode) — choose and document. `risk100` labels checked
-      (notebook 05: nesting and future > current hold); the avg score differs from Cano's
-      (see Data).
 - [ ] Gated on training file (ii): it has no physical upper limit (per claim); check its rows stay inside `outcome_range` [0, 6.5]
       (max 6.21 today; decision record: `docs/plan_archive.md` § Reconcile `outcome_range`).
 

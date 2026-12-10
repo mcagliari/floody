@@ -220,7 +220,8 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   and NYC +66% (additive 105 vs multiplicative 176 mm/month, because the models' baseline
   max 484 > future max 341): 5-yr pooled maxima are noisy (future max below baseline max).
   `flood_risk100` = First Street 2022 `risk100` per zipcode (one static value per zipcode),
-  whereas Cano uses `avg_risk_score_all` (= `flood_risk_avg_score`).
+  whereas Cano uses `avg_risk_score_all` (= `flood_risk_avg_score`). **Decided (user, 2026-12-10): `flood_risk100`** for the build
+  (only it has a 2052 value in `Flood Risk Data.csv`; record: `docs/plan_archive.md` § Flood-risk covariate).
   **FSF file (workspace notebook 05, 2026-11-20, pre-registered):** 31,977 zipcodes, no
   NaN/duplicates, all 14,729 training zipcodes present (25 with `risk100.2022` = 0).
   `risk{5,100,500}` = percent (0–100) of properties flooded in the 5/100/500-yr flood.

@@ -718,3 +718,22 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
       control); 219 communities, 15 hold 67%; 10,444 after a discount, 27,038 without one in the history (lists from 2003-10 only);
       file (i) grouping: B changes 3,076 of 108,500 rows (2.84%, 6.78% of claims): 2,352 control rows move whole, 441 split, 283
       treated rows gain claims. Scenario C not taken now. A sensitivity check with B: optional, Plan §3.
+
+## Flood-risk covariate ("After the training file" §1), decided 2026-12-10 (moved verbatim, with the result)
+- [ ] **Flood-risk covariate**: Cano `avg_risk_score_all` vs floody `flood_risk100`
+      (static FSF 2022 per zipcode) — choose and document. `risk100` labels checked
+      (notebook 05: nesting and future > current hold); the avg score differs from Cano's
+      (see Data).
+      **Decided (user, 2026-12-10): `flood_risk100`** (`pct_fs_risk_2022_100` of `raw-fsf/Flood Risk Data.csv`, as built; files
+      unchanged). Reasons: it is the only one of the two with a 2052 value in the file (`build.FSF_NAMES`: no 2052 average score), so
+      the forecast for ~2052 can move flood risk as well as rain (Hahn's `get_X` interpolates `risk100` 2022 → 2052); already in the
+      three files (no rebuild); Hahn's floody chose it too (`data.py:134`, "proxy for flood risk average score"). Given up (inference,
+      not tested): one return period and an exposure share, not depth; the Flood Factor average summarises more but has no future
+      value. Agreement of the two on our rows not measured (offered, not asked). Hahn's reason: asked in Open questions 5.
+
+## Data: FSF `avg_risk.2022` vs Cano `avg_risk_score_all` (dropped 2026-12-10: the avg score is not the covariate)
+- [ ] FSF `avg_risk.2022` ≠ Cano `avg_risk_score_all` (notebook 05 §4, 89.6% of training
+      zipcodes differ, mostly by < 0.1, extremes up to ±10). Find out why (rounding /
+      different FSF release / zero = missing) — matters only if the avg score is chosen as
+      the flood-risk covariate; Questions for Hahn (2).
+      Not pursued: `flood_risk100` chosen (2026-12-10), so the difference no longer affects the build.

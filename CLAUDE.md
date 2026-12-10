@@ -173,7 +173,8 @@ CRS lists + Status Book (`floody.crs`); zipcodes checked against the census bloc
 - Outcome Y: `paid_claim_per_policy`, trained in **log10**; paid (building + contents), not net (user, 2026-12-07). `policyCount` = units
   *insured* (a condominium master policy counts all units of the building, = `numberOfUnits`), so for multi-unit claims Y is a loss
   per insured unit, not per damaged unit (`docs/data.md`; files (i) / (ii) / (iii)). File (ii) (2026-12-09): outcome per claim (multi-unit claim = one).
-- Covariates X (order matters, 7 dims): `mean_monthly_rainfall`, `flood_risk100`,
+- Covariates X (order matters, 7 dims): `mean_monthly_rainfall`, `flood_risk100` (FSF % of properties in the 100-yr flood, 2022;
+  **decided over `avg_risk_score_all`, user 2026-12-10**: the only one with a 2052 value for the forecast),
   `median_household_income` (**log10**), `population` (**log10**), `renter_fraction`,
   `educated_fraction`, `white_fraction`. log10 applied inside `FEMA.prepare`; the old
   `prepare_train_test` leaves it to the caller (copy-pasted in several places).
