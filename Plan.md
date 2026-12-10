@@ -8,13 +8,16 @@ again right before editing (the other session may have changed them), small targ
 
 *Training track (this note's session; updated 2026-12-10, wrap-up):* settled: split `event`, seed 1 (why, scope and caveats:
 workspace `docs/plan_archive.md` § 3b grouping); `made` only; treatment class ≤ 9, `flood_risk100` (the user writes to Hahn to
-confirm); X z-scored inside `Support` (support studies trained before lack it, retrain any that are reused); failed trials recorded.
-**Monitor set done 2026-12-10:** option B, flow studies log `monitor_loss` / `seen_loss` per trial (not the objective); reading
-criterion agreed (workspace `docs/drafts/monitor_set_design.md` §4; studies made before it are refused on resume). Next: (1) LS6 env
-(workspace Plan 2: CUDA torch, `FLOODY_DATA`, pytest, `cflow.ls6.lock.txt` + diff); (2) LS6 launcher, port of `hpc.py` (workspace
-Plan 3c, simbig2 `ls6.py` defects to avoid); (3) before the first read at ~100 trials: the monitor reading code (function + cell in
-`validate_flow.ipynb`, criterion verbatim). Small, open: `sbi-logs/` in floody's `.gitignore` (user's call). 7a.3 (ACS 2021–25) and
-OpenFEMA's reply (item 9) may change the training file. Read first: workspace Plan 2 and 3c.
+confirm); X z-scored inside `Support` (support studies trained before lack it, retrain any that are reused); failed trials recorded;
+monitor set option B with its reading criterion (workspace `docs/drafts/monitor_set_design.md` §4). **Done 2026-12-10: LS6 env
+`cflow`** (cu124, GPU node check and pytest passed; record: workspace `docs/plan_archive.md` § 2. Lonestar6 install; facts: workspace
+`CLAUDE.md` § Environment) and **launcher `bin/causalflow/ls6.py`** (+ `--n-trials` = whole study; checked locally on CPU).
+**Next (user: start tomorrow with the errors of the first LS6 test, workspace Plan 3c):** (1) outcome flows fail on GPU (sbi 0.25.0
+`MADEMoGWrapper._log_prob` makes a CPU tensor): choose (a) CPU `normal` or (b) patch in causalflow; (2) `nproc` thread count in
+`ls6.py` (check on a node first); (3) support flow on GPU, untested; then one short real `sbatch` job and loading a GPU/LS6-trained
+trial on CPU here. After: (4) the monitor reading code (function + cell in `validate_flow.ipynb`, criterion verbatim) before the
+first read at ~100 trials, counting COMPLETE trials only. 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training
+file. Read first: workspace Plan 3c.
 
 *Prediction track (parallel session; updated 2026-12-10, wrap-up):* (a)–(c) done 2026-12-10 (record: `docs/plan_archive.md`, two
 sections "Replace get_X…" and "Prediction script…"): ACS 2020–24 for baseline and 2052, held fixed (`--acs-release`); present =
