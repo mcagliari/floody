@@ -6,13 +6,15 @@ Workspace-level tasks: `../Plan.md`.
 track; each edits only its own track below and its own files. Shared files (this `Plan.md`, workspace `Plan.md`, `docs/lessons*`): read
 again right before editing (the other session may have changed them), small targeted edits, never rewrite a whole section.
 
-*Training track (this note's session):* settled: split `event`, seed 1; `made` only; treatment class ≤ 9, `flood_risk100` (the user
-writes to Hahn to confirm); `Support` NaN test AMBIGUOUS (workspace notebook 06 §5); X z-scored inside `Support` since 2026-12-10
-(sbi's `standardizing_transform`; support studies trained before lack it, retrain any that are reused); `train_causalflow.py` records
-failed trials (`catch=(ValueError,)`). Next: (1) decide whether the real search carries a clean monitor set (user decision; workspace
-Plan 3b); (2) LS6 env + launcher (workspace Plan 2, 3c). Small, open: `sbi-logs/` in floody's `.gitignore` (user's call); workspace
-`docs/lessons/tools.md` near 15 KB (agree a split before the next tools lesson). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may
-change the training file. Read first: workspace Plan 3b.
+*Training track (this note's session; updated 2026-12-10, wrap-up):* settled: split `event`, seed 1 (why, scope and caveats:
+workspace `docs/plan_archive.md` § 3b grouping); `made` only; treatment class ≤ 9, `flood_risk100` (the user writes to Hahn to
+confirm); X z-scored inside `Support` (support studies trained before lack it, retrain any that are reused); failed trials recorded.
+**Monitor set done 2026-12-10:** option B, flow studies log `monitor_loss` / `seen_loss` per trial (not the objective); reading
+criterion agreed (workspace `docs/drafts/monitor_set_design.md` §4; studies made before it are refused on resume). Next: (1) LS6 env
+(workspace Plan 2: CUDA torch, `FLOODY_DATA`, pytest, `cflow.ls6.lock.txt` + diff); (2) LS6 launcher, port of `hpc.py` (workspace
+Plan 3c, simbig2 `ls6.py` defects to avoid); (3) before the first read at ~100 trials: the monitor reading code (function + cell in
+`validate_flow.ipynb`, criterion verbatim). Small, open: `sbi-logs/` in floody's `.gitignore` (user's call). 7a.3 (ACS 2021–25) and
+OpenFEMA's reply (item 9) may change the training file. Read first: workspace Plan 2 and 3c.
 
 *Prediction track (parallel session, the after-training actions):* start the **prediction preparations** ("After the training
 file" §4), in parallel with the training preparation (user, 2026-12-10: only the runs wait for the trained flows). Proposed order:
