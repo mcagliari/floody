@@ -160,6 +160,12 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   mean control), each with `_mc_se` (Hahn's `ncf` repeats: SD over the repeats / √n_repeat) and `_member_sd` (SD over the ensemble
   members; CATE over all treated × control member pairs); estimates from all draws pooled (user, 2026-12-10). Non-finite X →
   `predicted` False, NaN. Test `tests/test_floody.py` (fake flows).
+  **Monitor (2026-12-11)**: `monitor_read(trials, n_first=None)` reads one flow study (trials = `causalflow.study.trials`, in order of
+  completion; the first `n_first` only, so a read can be repeated from the final journal) against the criterion of workspace
+  `docs/drafts/monitor_set_design.md` §4: top `MONITOR_TOP` = 5 by objective (= `best_trials`), `q` over `MONITOR_SETS` random 5-trial sets
+  (seed 0), Spearman `rho`, reported `q_gap`, `overlap`, `rho_drift`, `rho_seen` (ρ(`seen_loss`, `monitor_loss`), no shared rows; user 2026-12-11); raises on a missing / non-finite loss (optuna records an infinite
+  objective as COMPLETE). `monitor_rule({'treated', 'control'})` → Exploit / None / Ambiguous (`MONITOR_Q_EXPLOIT`, `MONITOR_Q_NONE`,
+  `MONITOR_RHO_NONE`). Tests in `tests/test_floody.py` (toy tables, exact rule boundaries, top = `best_trials` on a real study).
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`); ours: `build_fema_v3.ipynb` (2026-12-09) →
   `build/floody.fema.v3.{i,ii,iii}.hdf5`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
@@ -176,7 +182,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   workers, 3-trial cap → 4 trials; resume of a full study runs none; other setup refused). The setup check tolerates a half-written setup
   (workers starting together). Validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
   on the test rows; data file, split and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings
-  cell at the top), `validate_support.ipynb` (still Hahn's). Training interactively without Optuna: `causalflow.ipynb` (still
+  cell at the top; **§2 monitor read** (2026-12-11, journals only, `MONITOR_N_FIRST`; criterion copied there from the draft's §4); saved
+  outputs = smoke run on `studies-test/t.cpu.flow.control`, outputs in workspace `notebooks/out/validate_flow/`), `validate_support.ipynb` (still Hahn's). Training interactively without Optuna: `causalflow.ipynb` (still
   `prepare_train_test`). `bin/run_floody.py` (rewritten 2026-12-10): one city × climate × scenario per call (`city --climate --scenario -d -o`,
   study names, `--n-ensemble`, `--nsample`, `--n-repeat`, `--nsupport`, `--acs-release`, `--seed`, `--tag`); `run(models, X, zctas, ...)`
   = one case → `floody.<city>.<climate>.<scenario>.<tag>.hdf5` (one row per ZCTA: `forecast_X` columns + `predict` columns; meta:

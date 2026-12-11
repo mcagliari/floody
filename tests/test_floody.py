@@ -72,3 +72,85 @@ def test_predict_mc_error():
     expected = L.std() / np.sqrt(2000 * 20)                                   # SE of the mean of all draws
     assert 0.5 * expected < p.loc['00000', 'loss_mean_mc_se'] < 1.5 * expected
     assert np.isnan(p.loc['00000', 'loss_mean_member_sd'])                    # one member: no spread
+
+
+# monitor read and rule (workspace docs/drafts/monitor_set_design.md §4) on toy trial tables, in order of completion
+def _trials(value, monitor, seen=None, number=None):
+    n = len(value)
+    return pd.DataFrame({'number': np.arange(n) if number is None else np.asarray(number),
+                         'value': np.asarray(value, float),
+                         'datetime_complete': pd.date_range('2026-12-11', periods=n, freq='min'),
+                         'user_attrs_monitor_loss': np.asarray(monitor, float),
+                         'user_attrs_seen_loss': 0.5 * np.arange(n) if seen is None else np.asarray(seen, float)})
+
+
+def test_monitor_read_top_worst_on_monitor():
+    from floody.floody import monitor_read
+    v = np.arange(20.)
+    r = monitor_read(_trials(v, -v))
+    assert r['top'] == [0, 1, 2, 3, 4]
+    assert r['q'] < 0.001 and r['rho'] == -1 and r['overlap'] == 0 and r['rho_seen'] == -1
+
+
+def test_monitor_read_top_best_on_monitor():
+    from floody.floody import monitor_read
+    v = np.arange(20.)
+    r = monitor_read(_trials(v, v, seen=2 * v))
+    # every random set is >= the top, the one equal to it included
+    assert r['q'] == 1 and r['rho'] == 1 and r['overlap'] == 5 and r['rho_seen'] == 1
+    # gap = -v: the top has the largest gaps; the gap falls with the trial number
+    assert r['q_gap'] < 0.001 and r['rho_drift'] == -1
+
+
+def test_monitor_read_first_n_ties_and_errors():
+    from floody.floody import monitor_read
+    t = _trials(np.arange(30.)[::-1], np.arange(30.))                       # later trials better
+    r = monitor_read(t, n_first=10)
+    assert r['n'] == 10 and r['top'] == [5, 6, 7, 8, 9]
+    assert r['last_complete'] == t['datetime_complete'].iloc[9]
+    # equal objectives across the cut: lowest numbers first (as best_trials), whatever the completion order
+    ties = _trials([1, 1, 1, 1, 1, 1, 0], np.arange(7.), number=[3, 1, 0, 2, 5, 4, 6])
+    assert monitor_read(ties)['top'] == [0, 1, 2, 3, 6]
+    with pytest.raises(ValueError):
+        monitor_read(t, n_first=31)
+    with pytest.raises(ValueError):
+        monitor_read(t, n_first=5)
+    for column, bad in (('value', np.inf), ('user_attrs_seen_loss', np.nan)):  # optuna records an infinite objective as COMPLETE
+        b = t.copy()
+        b.loc[3, column] = bad
+        with pytest.raises(ValueError):
+            monitor_read(b)
+
+
+def test_monitor_read_top_is_best_trials(tmp_path):
+    import optuna
+    from causalflow import study as Study
+    from floody.floody import monitor_read
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    st = optuna.create_study(study_name='s', storage=Study.storage(str(tmp_path), 's'))
+    rng = np.random.default_rng(1)
+    for k in range(12):
+        t = st.ask()
+        t.set_user_attr('monitor_loss', float(rng.normal()))
+        t.set_user_attr('seen_loss', float(rng.normal()))
+        if k == 4:
+            st.tell(t, state=optuna.trial.TrialState.FAIL)
+        else:
+            st.tell(t, float(rng.normal()))
+    r = monitor_read(Study.trials(str(tmp_path), 's'))
+    assert r['n'] == 11
+    assert r['top'] == sorted(Study.best_trials(str(tmp_path), 's', n=5))
+
+
+def test_monitor_rule():
+    from floody.floody import monitor_rule
+
+    def arms(treated, control):
+        return {'treated': dict(zip(('q', 'rho'), treated)), 'control': dict(zip(('q', 'rho'), control))}
+    assert monitor_rule(arms((0.0499, 1.), (1., 1.))) == 'Exploit'
+    assert monitor_rule(arms((0.05, 0.), (0.05, 0.))) == 'Ambiguous'
+    assert monitor_rule(arms((0.5, 0.5), (0.5, 0.5))) == 'None'
+    assert monitor_rule(arms((0.5, 0.5), (0.5, 0.4999))) == 'Ambiguous'
+    assert monitor_rule(arms((0.4999, 0.9), (0.9, 0.9))) == 'Ambiguous'
+    with pytest.raises(ValueError):
+        monitor_rule({'control': {'q': 0.9, 'rho': 0.9}})

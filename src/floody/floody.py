@@ -47,6 +47,82 @@ def study_setups(study_dir, studies):
     return setups
 
 
+# reading the monitor of the flow studies (`monitor_loss`, `seen_loss` logged per trial by `train_causalflow.py`): criterion agreed
+# with the user 2026-12-10, not to be re-cut (workspace docs/drafts/monitor_set_design.md §4)
+MONITOR_TOP = 5             # Optuna's top 5 by objective = the ensemble `load_models` loads (n_ensemble=5)
+MONITOR_SETS = 10000        # random sets of MONITOR_TOP completed trials
+MONITOR_Q_EXPLOIT = 0.05    # Exploit if q < this in either arm
+MONITOR_Q_NONE = 0.5        # None if q >= this and rho >= MONITOR_RHO_NONE in both arms
+MONITOR_RHO_NONE = 0.5
+
+
+def monitor_read(trials, n_first=None, n_top=MONITOR_TOP, n_sets=MONITOR_SETS, seed=0):
+    ''' the monitor of one flow study (one arm), read as agreed (workspace docs/drafts/monitor_set_design.md §4).
+
+    args:
+        trials: the study's completed trials in order of completion, as `causalflow.study.trials` returns them (columns `number`,
+            `value`, `datetime_complete`, `user_attrs_monitor_loss`, `user_attrs_seen_loss`)
+        n_first: read the first n_first completed trials only (None = all), e.g. 100 for the read at ~100 trials: the read can be
+            repeated from the final journal
+
+    returns:
+        dict: `n` trials read and `last_complete` (completion time of the last one); `top` = numbers of the n_top trials with the
+        lowest objective among them (= `causalflow.study.best_trials` on the same trials); deciding: `q` = share of n_sets random
+        sets of n_top trials (numpy `default_rng(seed)`) whose mean monitor_loss is >= the top's, `rho` = Spearman correlation of
+        objective and monitor_loss; reported only: `q_gap` (the same share for the gap monitor_loss - seen_loss, same sets),
+        `overlap` (top trials also among the n_top with the lowest monitor_loss), `rho_drift` (Spearman, gap vs trial number),
+        `rho_seen` (Spearman, seen_loss vs monitor_loss: the monitor rows are part of the objective's rows, which pushes `rho` and
+        `q` toward None; seen and monitor rows share none; user 2026-12-11).
+        Raises ValueError with fewer than n_first or than n_top + 1 trials, or if an objective, monitor_loss or seen_loss is
+        missing or not finite (optuna records an infinite objective as COMPLETE).
+    '''
+    from scipy.stats import spearmanr
+
+    t = trials if n_first is None else trials.iloc[:n_first]
+    n = len(t)
+    if n_first is not None and n < n_first:
+        raise ValueError(f'{n} completed trials, {n_first} requested')
+    if n <= n_top:
+        raise ValueError(f'{n} completed trials: the read needs more than {n_top}')
+    value = t['value'].to_numpy(float)
+    monitor = t['user_attrs_monitor_loss'].to_numpy(float)
+    seen = t['user_attrs_seen_loss'].to_numpy(float)
+    gap = monitor - seen
+    number = t['number'].to_numpy()
+    bad = ~(np.isfinite(value) & np.isfinite(gap))
+    if bad.any():
+        raise ValueError(f'trials {list(number[bad])}: objective, monitor_loss or seen_loss missing or not finite')
+
+    # top by objective, ties by number (as best_trials); positions sorted, so a random set equal to the top gives the same mean
+    top = np.sort(np.lexsort((number, value))[:n_top])
+    rng = np.random.default_rng(seed)
+    sets = np.sort([rng.choice(n, n_top, replace=False) for _ in range(n_sets)], axis=1)
+    by_monitor = np.lexsort((number, monitor))[:n_top]
+    return {'n': n,
+            'last_complete': t['datetime_complete'].iloc[-1],
+            'top': sorted(number[top].tolist()),
+            'q': float(np.mean(monitor[sets].mean(axis=1) >= monitor[top].mean())),
+            'rho': float(spearmanr(value, monitor).statistic),
+            'q_gap': float(np.mean(gap[sets].mean(axis=1) >= gap[top].mean())),
+            'overlap': len(set(top) & set(by_monitor)),
+            'rho_drift': float(spearmanr(gap, number).statistic),
+            'rho_seen': float(spearmanr(seen, monitor).statistic)}
+
+
+def monitor_rule(reads):
+    ''' verdict of the agreed rule (workspace docs/drafts/monitor_set_design.md §4) from `monitor_read` of both arms,
+    reads = {'treated': read, 'control': read}: 'Exploit' if q < MONITOR_Q_EXPLOIT in either arm; 'None' if q >= MONITOR_Q_NONE and
+    rho >= MONITOR_RHO_NONE in both arms; 'Ambiguous' otherwise. Raises ValueError for another set of arms.
+    '''
+    if set(reads) != {'treated', 'control'}:
+        raise ValueError(f'the rule reads both arms, got {sorted(reads)}')
+    if any(r['q'] < MONITOR_Q_EXPLOIT for r in reads.values()):
+        return 'Exploit'
+    if all(r['q'] >= MONITOR_Q_NONE and r['rho'] >= MONITOR_RHO_NONE for r in reads.values()):
+        return 'None'
+    return 'Ambiguous'
+
+
 def load_models(study_dir, flows, supports, n_ensemble=5, device=None):
     ''' load the trained flows and support flows once, for `flood_loss` / `flood_saving`.
 

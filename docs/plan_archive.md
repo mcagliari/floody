@@ -806,3 +806,16 @@ Result (2026-12-07; workspace notebook 24 §5, notebook 31 §7; verdicts there, 
       file (i) → one case, existing file refused, loop over 2 cities × 2 cases with one skip, rerun all skipped, files complete
       (33921 not predicted), sha256 mismatch refused; numbers not read. Default sizes (2 × 110,000 draws per point): 8 s for 27 points
       on the local CPU with 2-epoch flows. `flood_loss` / `flood_saving` still only warn (interactive use).
+
+## Monitor reading code (training track, "Next session" note), done 2026-12-11 (moved verbatim, with the result)
+(4) the monitor reading code (function + cell in `validate_flow.ipynb`, criterion verbatim from workspace
+`docs/drafts/monitor_set_design.md` §4, before the first read at ~100 trials, COMPLETE trials only).
+- Result (2026-12-11, choices of the user: points 1, 2, 3, 5 of the proposal): `causalflow.study.trials` (completed trials in order of
+  completion), `floody.floody.monitor_read` (one arm, the first `n_first` completed trials, so a read is repeatable from the final journal;
+  raises on a missing / non-finite loss) and `monitor_rule` (both arms); `validate_flow.ipynb` §2 (journals only, runs before the data and
+  TARP sections; §4 text copied by script, containment asserted; trial table CSV + figure). Tests: `CausalFlow/tests/test_study.py`,
+  `tests/test_floody.py` (31 passed with the CausalFlow tests). Smoke run on `studies-test/t.cpu.flow.control` (control only, 7 trials ×
+  2 epochs; numbers mean nothing): q = 0.903 against the exact 19/21 = 0.905 over all 5-of-7 sets, ρ equal to pandas' Spearman, top =
+  `best_trials`. Open: point 4 (an extra reported ρ(`seen_loss`, `monitor_loss`)), workspace Plan 3b.
+- Point 4, 2026-12-11 (user: yes, reported only): `rho_seen` = Spearman ρ(`seen_loss`, `monitor_loss`) in `monitor_read`, the notebook's
+  table and figure title; the rule unchanged.
