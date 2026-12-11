@@ -189,7 +189,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   cell at the top; **§2 monitor read** (2026-12-11, journals only, `MONITOR_N_FIRST`; criterion copied there from the draft's §4; also
   the read on the first 100 trials when the main read covers more); TARP on a 101-level α grid; saved outputs = the look at
   `studies-test/t.normal.flow.control` (user 2026-12-11: control only, validation rows, TARP criterion of workspace Plan 3c verbatim
-  in the settings text, verdict cell at the end; **§5 marginal-domination check** (2026-12-11, needs §1 and §3 only: information gain G
+  in the settings text, verdict cell at the end; §4 rerun 2026-12-11 with causalflow's patched `made` sampler; **§5 marginal-domination check** (2026-12-11, needs §1 and §3 only: information gain G
   of the ensemble over a KDE of the arm's training Y and slope b of y on the predicted mean, month bootstrap, rule of workspace
   `docs/drafts/marginal_domination_check.md` copied in; all validation rows of `DOM_ARM`, ~17 min locally; first read: Ambiguous)),
   outputs in workspace `notebooks/out/validate_flow/`), `validate_support.ipynb` (rewritten 2026-12-11 like `validate_flow.ipynb`: best support trial per arm, `ROWS`
