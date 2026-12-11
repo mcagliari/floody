@@ -13,9 +13,11 @@ monitor set option B with its reading criterion (workspace `docs/drafts/monitor_
 `cflow`** (cu124, GPU node check and pytest passed; record: workspace `docs/plan_archive.md` § 2. Lonestar6 install; facts: workspace
 `CLAUDE.md` § Environment) and **launcher `bin/causalflow/ls6.py`** (+ `--n-trials` = whole study; checked locally on CPU).
 **2026-12-11: all training on CPU `normal`** (user; outcome flows fail on GPU), `nproc` fixed in `ls6.py` (workspace Plan 3c).
-**Next:** the 2-trial test in `idev -p development`, one short real `sbatch` job on `normal`, loading an LS6-trained trial here;
-then (user) back to the GPU problem, to understand it. After: (4) the monitor reading code (function + cell in `validate_flow.ipynb`, criterion verbatim) before the
-first read at ~100 trials, counting COMPLETE trials only. 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training
+2-trial LS6 test passed and an LS6-trained trial loads here (PASS, workspace notebook 00, last section). **Running:** short
+real jobs `t.normal.{flow,support}.control` (2 h, `normal`); next in this session: copy them here, read the time per complete
+trial. **Moved to separate sessions (user, 2026-12-11):** the GPU problem (understand it; workspace Plan 3c) and (4) the monitor
+reading code (function + cell in `validate_flow.ipynb`, criterion verbatim from workspace `docs/drafts/monitor_set_design.md` §4,
+before the first read at ~100 trials, COMPLETE trials only). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training
 file. Read first: workspace Plan 3c.
 
 *Prediction track (parallel session; updated 2026-12-10, wrap-up):* (a)–(c) done 2026-12-10 (record: `docs/plan_archive.md`, two
