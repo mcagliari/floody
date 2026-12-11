@@ -5,6 +5,7 @@ Workspace-level tasks: `../Plan.md`.
 **Next session (written 2026-12-10, wrap-up; replace at each wrap-up). Two sessions run in parallel (user, 2026-12-10)**, one per
 track; each edits only its own track below and its own files. Shared files (this `Plan.md`, workspace `Plan.md`, `docs/lessons*`): read
 again right before editing (the other session may have changed them), small targeted edits, never rewrite a whole section.
+**Priorities (user, 2026-12-11; workspace `Plan.md`):** GPU problem (ongoing), then prediction track (d), then `inverse_cdf`.
 
 *Training track (this note's session; updated 2026-12-10, wrap-up):* settled: split `event`, seed 1 (why, scope and caveats:
 workspace `docs/plan_archive.md` § 3b grouping); `made` only; treatment class ≤ 9, `flood_risk100` (the user writes to Hahn to
