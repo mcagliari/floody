@@ -55,7 +55,8 @@ def flow_objective(train, val, device, study_dir, study_name, max_epochs=None, i
 
     def objective(trial):
         n_hidden = trial.suggest_int("n_hidden", 32, 128, log=True)
-        n_comp = trial.suggest_int("n_comp", 1, 5)
+        # 1-5 until 2026-12-11; widened (user) as the best trials sat at 5
+        n_comp = trial.suggest_int("n_comp", 1, 10)
         lr = trial.suggest_float("lr", 5e-6, 1e-3, log=True)
 
         cflow = causalflow.CausalFlowA(device=device)
@@ -64,6 +65,9 @@ def flow_objective(train, val, device, study_dir, study_name, max_epochs=None, i
                 training_batch_size=50, learning_rate=lr, seed=trial.number, **train_kwargs)
 
         trial.set_user_attr('internal_loss', float(internal_loss))
+        # loss per epoch (training batches, sbi's internal validation rows): the learning curve of the trial
+        trial.set_user_attr('training_loss_epochs', cflow.train_history['training_loss'])
+        trial.set_user_attr('internal_loss_epochs', cflow.train_history['validation_loss'])
         torch.save(flow, Study.trial_file(study_dir, study_name, trial.number))
         loss = cflow.validation_loss(flow, Y_val, X_val, per_row=True)
         if monitor is not None:
@@ -80,9 +84,10 @@ def support_objective(train, val, device, study_dir, study_name, max_epochs=None
     (_, X, _), (_, X_val, _) = train, val
 
     def objective(trial):
-        n_blocks = trial.suggest_int("n_blocks", 2, 5)
-        n_hidden = trial.suggest_int("n_hidden", 32, 128, log=True)
-        lr = trial.suggest_float("lr", 5e-6, 1e-3, log=True)
+        # until 2026-12-11: n_blocks 2-5, n_hidden 32-128, lr up to 1e-3; widened (user) as the best trials sat at or near the tops
+        n_blocks = trial.suggest_int("n_blocks", 2, 10)
+        n_hidden = trial.suggest_int("n_hidden", 32, 256, log=True)
+        lr = trial.suggest_float("lr", 5e-6, 1e-2, log=True)
 
         torch.manual_seed(trial.number)     # weight initialization
         sup = Support.Support(device=device)
@@ -91,6 +96,9 @@ def support_objective(train, val, device, study_dir, study_name, max_epochs=None
                 num_iter=300 if max_epochs is None else max_epochs, clip_max_norm=1)
 
         trial.set_user_attr('internal_loss', float(internal_loss))
+        # loss per epoch (training batches, the internal 10%): the learning curve of the trial
+        trial.set_user_attr('training_loss_epochs', sup.train_history['training_loss'])
+        trial.set_user_attr('internal_loss_epochs', sup.train_history['validation_loss'])
         torch.save(flow, Study.trial_file(study_dir, study_name, trial.number))
         return sup.validation_loss(flow, X_val)
     return objective

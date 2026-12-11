@@ -171,19 +171,31 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
   `-d`, `--data` (compiled file, default Hahn's; name and sha256 in the setup since 2026-12-08), `--split-by` (default `event` = `FEMA.prepare`'s, user 2026-12-09, workspace Plan 3b; was `random`), `--split-seed` (default 1 = `FEMA.prepare`'s, chosen 2026-12-09 by the criterion of workspace notebook 06 §1e; was 42), `--n-trials` (trials in the study, all workers together: complete + failed, `MaxTrialsCallback`, 2026-12-10; each worker may overshoot by one), `--inverse-cdf` (refused until causalflow implements it), `--max-epochs` (tests only: sbi does
   not restore the best weights when the cap stops training)); objective = loss on the
-  external validation set, sbi's internal loss logged as trial attr `internal_loss`; flow studies also log `monitor_loss` /
+  external validation set, sbi's internal loss logged as trial attr `internal_loss`, and per epoch `training_loss_epochs` /
+  `internal_loss_epochs` (learning curves, both models, 2026-12-11); search ranges widened 2026-12-11 (user): flow `n_comp` 1–10,
+  support `n_blocks` 2–10, `n_hidden` 32–256, `lr` 5e-6–1e-2 (studies before: 1–5; 2–5, 32–128, up to 1e-3); flow studies also log `monitor_loss` /
   `seen_loss` (+ `_se`): loss on the validation rows whose zipcode the arm's training rows lack / the others, read after the
   search, never the objective (option B of workspace `docs/drafts/monitor_set_design.md`, user 2026-12-10; `n_monitor` in the setup);
   setup stored as study attrs and a resumed study with a different setup is refused;
   `hpc.py` (Hahn's, Della SLURM); **`ls6.py` (2026-12-10, workspace Plan 3c)**: submits `train_causalflow.py` to Lonestar6, command line
   `model sample study -d --partition --time [--workers --array --after --account --dry-run]`, other arguments passed through;
   job script piped to `sbatch` (no file); one node per job, N workers on one study (one per GPU, else 16; `OMP_NUM_THREADS` =
-  cores / N; cores counted without a preset `OMP_NUM_THREADS`, which GNU `nproc` obeys, 2026-12-11), log `<dir>/<study>/<study>.%j.out` with `[wN]` prefixes; **train on CPU `normal`** (user 2026-12-11: outcome flows fail on GPU, workspace Plan 3c); writes the arviz stamp before the workers. Checked locally (2 CPU
+  cores / N; cores counted without a preset `OMP_NUM_THREADS`, which GNU `nproc` obeys, 2026-12-11; a preset `OMP_THREAD_LIMIT` printed and
+  unset before the workers, 2026-12-11), log `<dir>/<study>/<study>.%j.out` with `[wN]` prefixes; **train on CPU `normal`** (user 2026-12-11: outcome flows fail on GPU, workspace Plan 3c); writes the arviz stamp before the workers. Checked locally (2 CPU
   workers, 3-trial cap → 4 trials; resume of a full study runs none; other setup refused). The setup check tolerates a half-written setup
   (workers starting together). Validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
-  on the test rows; data file, split and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings
-  cell at the top; **§2 monitor read** (2026-12-11, journals only, `MONITOR_N_FIRST`; criterion copied there from the draft's §4); saved
-  outputs = smoke run on `studies-test/t.cpu.flow.control`, outputs in workspace `notebooks/out/validate_flow/`), `validate_support.ipynb` (still Hahn's). Training interactively without Optuna: `causalflow.ipynb` (still
+  on the test rows, or the validation rows with `ROWS = 'val'` (2026-12-11, a look that keeps the test rows untouched); data file, split
+  and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings
+  cell at the top; **§2 monitor read** (2026-12-11, journals only, `MONITOR_N_FIRST`; criterion copied there from the draft's §4; also
+  the read on the first 100 trials when the main read covers more); TARP on a 101-level α grid; saved outputs = the look at
+  `studies-test/t.normal.flow.control` (user 2026-12-11: control only, validation rows, TARP criterion of workspace Plan 3c verbatim
+  in the settings text, verdict cell at the end; **§5 marginal-domination check** (2026-12-11, needs §1 and §3 only: information gain G
+  of the ensemble over a KDE of the arm's training Y and slope b of y on the predicted mean, month bootstrap, rule of workspace
+  `docs/drafts/marginal_domination_check.md` copied in; all validation rows of `DOM_ARM`, ~17 min locally; first read: Ambiguous)),
+  outputs in workspace `notebooks/out/validate_flow/`), `validate_support.ipynb` (rewritten 2026-12-11 like `validate_flow.ipynb`: best support trial per arm, `ROWS`
+  test or val; coverage of `check_support`'s percentile s (share of rows with s ≤ u vs u, 101 levels; uniform if the flow matches the
+  data), share flagged at 0.95, marginals of the rows, the arm's training rows and the flow samples (+ medians); saved outputs = look at `studies-test/t.normal.support.control` on the
+  validation rows, criterion of workspace Plan 3c verbatim; outputs in workspace `notebooks/out/validate_support/`). Training interactively without Optuna: `causalflow.ipynb` (still
   `prepare_train_test`). `bin/run_floody.py` (rewritten 2026-12-10): one city × climate × scenario per call (`city --climate --scenario -d -o`,
   study names, `--n-ensemble`, `--nsample`, `--n-repeat`, `--nsupport`, `--acs-release`, `--seed`, `--tag`); `run(models, X, zctas, ...)`
   = one case → `floody.<city>.<climate>.<scenario>.<tag>.hdf5` (one row per ZCTA: `forecast_X` columns + `predict` columns; meta:

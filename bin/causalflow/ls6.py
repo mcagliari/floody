@@ -72,7 +72,9 @@ if [ -z "$NW" ]; then
 fi
 # cores this job may use: GNU nproc obeys a preset OMP_NUM_THREADS / OMP_THREAD_LIMIT, so count without them
 NCORE=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc)
-echo "cores $NCORE (nproc --all $(nproc --all), SLURM_CPUS_ON_NODE ${{SLURM_CPUS_ON_NODE:-unset}}, preset OMP_NUM_THREADS ${{OMP_NUM_THREADS:-unset}})"
+echo "cores $NCORE (nproc --all $(nproc --all), SLURM_CPUS_ON_NODE ${{SLURM_CPUS_ON_NODE:-unset}}, preset OMP_NUM_THREADS ${{OMP_NUM_THREADS:-unset}}, preset OMP_THREAD_LIMIT ${{OMP_THREAD_LIMIT:-unset}})"
+# a preset thread limit would cap each worker's OpenMP threads below OMP_NUM_THREADS (user, 2026-12-11)
+unset OMP_THREAD_LIMIT
 export OMP_NUM_THREADS=$(( NCORE / NW ))
 if [ $OMP_NUM_THREADS -lt 1 ]; then export OMP_NUM_THREADS=1; fi
 echo "workers $NW, GPUs $NGPU, threads per worker $OMP_NUM_THREADS"
