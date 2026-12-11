@@ -172,7 +172,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `hpc.py` (Hahn's, Della SLURM); **`ls6.py` (2026-12-10, workspace Plan 3c)**: submits `train_causalflow.py` to Lonestar6, command line
   `model sample study -d --partition --time [--workers --array --after --account --dry-run]`, other arguments passed through;
   job script piped to `sbatch` (no file); one node per job, N workers on one study (one per GPU, else 16; `OMP_NUM_THREADS` =
-  cores / N), log `<dir>/<study>/<study>.%j.out` with `[wN]` prefixes; writes the arviz stamp before the workers. Checked locally (2 CPU
+  cores / N; cores counted without a preset `OMP_NUM_THREADS`, which GNU `nproc` obeys, 2026-12-11), log `<dir>/<study>/<study>.%j.out` with `[wN]` prefixes; **train on CPU `normal`** (user 2026-12-11: outcome flows fail on GPU, workspace Plan 3c); writes the arviz stamp before the workers. Checked locally (2 CPU
   workers, 3-trial cap → 4 trials; resume of a full study runs none; other setup refused). The setup check tolerates a half-written setup
   (workers starting together). Validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
   on the test rows; data file, split and `outcome_range` read from the studies' setup, sha256 and training-row count checked; settings

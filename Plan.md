@@ -12,10 +12,9 @@ confirm); X z-scored inside `Support` (support studies trained before lack it, r
 monitor set option B with its reading criterion (workspace `docs/drafts/monitor_set_design.md` §4). **Done 2026-12-10: LS6 env
 `cflow`** (cu124, GPU node check and pytest passed; record: workspace `docs/plan_archive.md` § 2. Lonestar6 install; facts: workspace
 `CLAUDE.md` § Environment) and **launcher `bin/causalflow/ls6.py`** (+ `--n-trials` = whole study; checked locally on CPU).
-**Next (user: start tomorrow with the errors of the first LS6 test, workspace Plan 3c):** (1) outcome flows fail on GPU (sbi 0.25.0
-`MADEMoGWrapper._log_prob` makes a CPU tensor): choose (a) CPU `normal` or (b) patch in causalflow; (2) `nproc` thread count in
-`ls6.py` (check on a node first); (3) support flow on GPU, untested; then one short real `sbatch` job and loading a GPU/LS6-trained
-trial on CPU here. After: (4) the monitor reading code (function + cell in `validate_flow.ipynb`, criterion verbatim) before the
+**2026-12-11: all training on CPU `normal`** (user; outcome flows fail on GPU), `nproc` fixed in `ls6.py` (workspace Plan 3c).
+**Next:** the 2-trial test in `idev -p development`, one short real `sbatch` job on `normal`, loading an LS6-trained trial here;
+then (user) back to the GPU problem, to understand it. After: (4) the monitor reading code (function + cell in `validate_flow.ipynb`, criterion verbatim) before the
 first read at ~100 trials, counting COMPLETE trials only. 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training
 file. Read first: workspace Plan 3c.
 

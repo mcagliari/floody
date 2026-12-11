@@ -6,6 +6,7 @@ CPU_WORKERS on CPU nodes, unless --workers is given; each worker gets cores / N 
 nodes, so a job never runs a single worker. More nodes on the same study: --array K (K identical jobs). Longer than one job's
 time limit: submit again with --after JOBID (starts when that job ends, whatever its exit) or later by hand; a study can be
 continued on any partition. --n-trials (passed to train_causalflow.py) counts the trials of the whole study.
+Train on CPU (`normal`, user 2026-12-11): outcome flows (sbi 0.25.0 `made`) fail on GPU (workspace Plan 3c).
 
 The job script is piped to sbatch (no file kept). One log per job, next to the study files:
     <dir>/<study>/<study>.<jobid>.out          (<arrayid>_<task> with --array)
@@ -15,7 +16,7 @@ Any argument not listed below goes to train_causalflow.py unchanged (--data, --n
 
 examples (LS6 login node, env cflow active):
     python ls6.py flow treated v3i.flow.treated -d $WORK/CausalFlow-flood-policies/data/floody/studies \
-        --partition gpu-a100 --time 24:00:00 --account AST25023 --data build/floody.fema.v3.i.hdf5 -v
+        --partition normal --time 24:00:00 --account AST25023 --data build/floody.fema.v3.i.hdf5 -v
     python ls6.py support control v3i.support.control -d ... --partition normal --time 12:00:00 --array 2 --data ...
     python ls6.py ... --dry-run          # print the job script, submit nothing
 '''
@@ -69,7 +70,10 @@ NW={workers}
 if [ -z "$NW" ]; then
     if [ $NGPU -gt 0 ]; then NW=$NGPU; else NW={cpu_workers}; fi
 fi
-export OMP_NUM_THREADS=$(( $(nproc) / NW ))
+# cores this job may use: GNU nproc obeys a preset OMP_NUM_THREADS / OMP_THREAD_LIMIT, so count without them
+NCORE=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc)
+echo "cores $NCORE (nproc --all $(nproc --all), SLURM_CPUS_ON_NODE ${{SLURM_CPUS_ON_NODE:-unset}}, preset OMP_NUM_THREADS ${{OMP_NUM_THREADS:-unset}})"
+export OMP_NUM_THREADS=$(( NCORE / NW ))
 if [ $OMP_NUM_THREADS -lt 1 ]; then export OMP_NUM_THREADS=1; fi
 echo "workers $NW, GPUs $NGPU, threads per worker $OMP_NUM_THREADS"
 
