@@ -191,7 +191,10 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `studies-test/t.normal.flow.control` (user 2026-12-11: control only, validation rows, TARP criterion of workspace Plan 3c verbatim
   in the settings text, verdict cell at the end; §4 rerun 2026-12-11 with causalflow's patched `made` sampler; **§5 marginal-domination check** (2026-12-11, needs §1 and §3 only: information gain G
   of the ensemble over a KDE of the arm's training Y and slope b of y on the predicted mean, month bootstrap, rule of workspace
-  `docs/drafts/marginal_domination_check.md` copied in; all validation rows of `DOM_ARM`, ~17 min locally; first read: Ambiguous)),
+  `docs/drafts/marginal_domination_check.md` copied in; all validation rows of `DOM_ARM`, ~2 min locally with the patched sampler;
+  read: Ambiguous, also after the sampler patch); **§6 tail check** (2026-12-11, needs §1, §3 and §5's settings and rows cells: each
+  row's percentile u in its own predicted density, `causalflow` `ensemble_pit`, no samples; shares beyond the 1% / 99% points, month
+  bootstrap, rule of workspace `docs/drafts/tail_check.md`; ~4 min; read: Tails as predicted)),
   outputs in workspace `notebooks/out/validate_flow/`), `validate_support.ipynb` (rewritten 2026-12-11 like `validate_flow.ipynb`: best support trial per arm, `ROWS`
   test or val; coverage of `check_support`'s percentile s (share of rows with s ≤ u vs u, 101 levels; uniform if the flow matches the
   data), share flagged at 0.95, marginals of the rows, the arm's training rows and the flow samples (+ medians); saved outputs = look at `studies-test/t.normal.support.control` on the
