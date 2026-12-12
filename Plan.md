@@ -17,7 +17,7 @@ monitor set option B with its reading criterion (workspace `docs/drafts/monitor_
 2-trial LS6 test passed and an LS6-trained trial loads here (PASS, workspace notebook 00, last section). **Done 2026-12-11:**
 short real jobs `t.normal.{flow,support}.control` (2 h, `normal`; workspace notebook 36): 4.0 / 13.6 min per trial (median), 212 / 55
 complete trials per node-hour, none failed. Open before the real searches (workspace Plan 3c): ranges widened 2026-12-11 (jobs
-`t.wide.{flow,support}.control` submitted; first check that LS6 ran the new code, then read by the agreed rule), learning curves saved
+`t.wide.{flow,support}.control` ran the old code: resubmit as `t.wide2.*` after `git pull` on LS6, then read by the agreed rule), learning curves saved
 per trial (to plot), patience deferred, `--n-trials` (100 trials enough on the short flow study, workspace notebook 36; repeat on the
 wide one). Look at the short flow
 study (`validate_flow.ipynb`, saved outputs; 2026-12-11): TARP on validation rows calibrated (0.013 with causalflow's patched
