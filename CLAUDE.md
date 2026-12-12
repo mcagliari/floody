@@ -181,7 +181,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   `model sample study -d --partition --time [--workers --array --after --account --dry-run]`, other arguments passed through;
   job script piped to `sbatch` (no file); one node per job, N workers on one study (one per GPU, else 16; `OMP_NUM_THREADS` =
   cores / N; cores counted without a preset `OMP_NUM_THREADS`, which GNU `nproc` obeys, 2026-12-11; a preset `OMP_THREAD_LIMIT` printed and
-  unset before the workers, 2026-12-11), log `<dir>/<study>/<study>.%j.out` with `[wN]` prefixes; **train on CPU `normal`** (user 2026-12-11: outcome flows fail on GPU, workspace Plan 3c); writes the arviz stamp before the workers. Checked locally (2 CPU
+  unset before the workers, 2026-12-11), log `<dir>/<study>/<study>.%j.out` with `[wN]` prefixes; **train on CPU `normal`** (user 2026-12-11: outcome flows fail on GPU, workspace Plan 3c; the support runs on GPU, but an A100 worker
+  is only 1.27× an 8-thread CPU worker where 16× would break even in SU: timed 2026-12-11, workspace notebook 36); writes the arviz stamp before the workers. Checked locally (2 CPU
   workers, 3-trial cap → 4 trials; resume of a full study runs none; other setup refused). The setup check tolerates a half-written setup
   (workers starting together). Validation notebooks: `validate_flow.ipynb` (2026-12-10: TARP of the best trials of one flow study per arm
   on the test rows, or the validation rows with `ROWS = 'val'` (2026-12-11, a look that keeps the test rows untouched); data file, split
