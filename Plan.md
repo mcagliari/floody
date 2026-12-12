@@ -7,7 +7,7 @@ track; each edits only its own track below and its own files. Shared files (this
 again right before editing (the other session may have changed them), small targeted edits, never rewrite a whole section.
 **Priorities (user, 2026-12-11; workspace `Plan.md`):** GPU problem (ongoing), then prediction track (d), then `inverse_cdf`.
 
-*Training track (this note's session; updated 2026-12-10, wrap-up):* settled: split `event`, seed 1 (why, scope and caveats:
+*Training track (this note's session; updated 2026-12-11, wrap-up):* settled: split `event`, seed 1 (why, scope and caveats:
 workspace `docs/plan_archive.md` § 3b grouping); `made` only; treatment class ≤ 9, `flood_risk100` (the user writes to Hahn to
 confirm); X z-scored inside `Support` (support studies trained before lack it, retrain any that are reused); failed trials recorded;
 monitor set option B with its reading criterion (workspace `docs/drafts/monitor_set_design.md` §4). **Done 2026-12-10: LS6 env
@@ -16,8 +16,10 @@ monitor set option B with its reading criterion (workspace `docs/drafts/monitor_
 **2026-12-11: all training on CPU `normal`** (user; outcome flows fail on GPU), `nproc` fixed in `ls6.py` (workspace Plan 3c).
 2-trial LS6 test passed and an LS6-trained trial loads here (PASS, workspace notebook 00, last section). **Done 2026-12-11:**
 short real jobs `t.normal.{flow,support}.control` (2 h, `normal`; workspace notebook 36): 4.0 / 13.6 min per trial (median), 212 / 55
-complete trials per node-hour, none failed. Open before the real searches (workspace Plan 3c): search ranges (best trials at the
-tops of `n_comp` / `n_blocks`), epochs (flow patience check proposed; support epochs unknown), job length. Look at the short flow
+complete trials per node-hour, none failed. Open before the real searches (workspace Plan 3c): ranges widened 2026-12-11 (jobs
+`t.wide.{flow,support}.control` submitted; first check that LS6 ran the new code, then read by the agreed rule), learning curves saved
+per trial (to plot), patience deferred, `--n-trials` (100 trials enough on the short flow study, workspace notebook 36; repeat on the
+wide one). Look at the short flow
 study (`validate_flow.ipynb`, saved outputs; 2026-12-11): TARP on validation rows calibrated (0.013 with causalflow's patched
 `made` sampler; 0.022 with sbi 0.25's own, whose samples do not follow the trained density: workspace Plan 3a); monitor control q 0.883, ρ 0.21
 (no Exploit sign; None out of reach). Support (`validate_support.ipynb`, reworked): calibrated on validation rows (gap 0.016; 6.5%
