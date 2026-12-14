@@ -8,7 +8,7 @@ again right before editing (the other session may have changed them), small targ
 **Priorities (user, 2026-12-11; workspace `Plan.md`):** GPU problem (understood 2026-12-11: H1/H2 confirmed, support
 timed: GPU doesn't pay; open, user's call: `_log_prob` patch + outcome-flow timing; workspace Plan 3c), then prediction track (d), then `inverse_cdf`.
 
-*Training track (this note's session; updated 2026-12-11, wrap-up):* settled: split `event`, seed 1 (why, scope and caveats:
+*Training track (this note's session; updated 2026-12-14, wrap-up):* settled: split `event`, seed 2 (2026-12-14, workspace notebook 06 §1h; why, scope and caveats:
 workspace `docs/plan_archive.md` § 3b grouping); `made` only; treatment class ≤ 9, `flood_risk100` (the user writes to Hahn to
 confirm); X z-scored inside `Support` (support studies trained before lack it, retrain any that are reused); failed trials recorded;
 monitor set option B with its reading criterion (workspace `docs/drafts/monitor_set_design.md` §4). **Done 2026-12-10: LS6 env
@@ -18,10 +18,10 @@ monitor set option B with its reading criterion (workspace `docs/drafts/monitor_
 timed 2026-12-11), `nproc` fixed in `ls6.py` (workspace Plan 3c).
 2-trial LS6 test passed and an LS6-trained trial loads here (PASS, workspace notebook 00, last section). **Done 2026-12-11:**
 short real jobs `t.normal.{flow,support}.control` (2 h, `normal`; workspace notebook 36): 4.0 / 13.6 min per trial (median), 212 / 55
-complete trials per node-hour, none failed. Open before the real searches (workspace Plan 3c): ranges widened 2026-12-11 (jobs
-`t.wide.{flow,support}.control` ran the old code; resubmitted 2026-12-11 as `t.wide2.*` after `git pull` on LS6; read by the agreed rule when back), learning curves saved
-per trial (to plot), patience deferred, `--n-trials` (100 trials enough on the short flow study, workspace notebook 36; repeat on the
-wide one). Look at the short flow
+complete trials per node-hour, none failed. Open before the real searches (workspace Plan 3c): `t.wide2.*` **read 2026-12-14** (workspace notebook 36:
+flow `n_comp` 1–10 kept; support ranges open, after the unseen-ZIP effect, drafted, not agreed; learning curves plotted); split seed
+**2** since 2026-12-14 (S3 rain balance, workspace notebook 06 §1g–§1h; push floody and pull on LS6 before the real searches); patience
+deferred, `--n-trials` (100 trials enough on the short flow study, workspace notebook 36; repeat on the wide one). Look at the short flow
 study (`validate_flow.ipynb`, saved outputs; 2026-12-11): TARP on validation rows calibrated (0.013 with causalflow's patched
 `made` sampler; 0.022 with sbi 0.25's own, whose samples do not follow the trained density: workspace Plan 3a); monitor control q 0.883, ρ 0.21
 (no Exploit sign; None out of reach). Support (`validate_support.ipynb`, reworked): calibrated on validation rows (gap 0.016; 6.5%
@@ -191,8 +191,9 @@ Check his repo first; ask only what it does not answer.
       (`causalflow.study`); Hahn's SQLite studies hold old-sbi pickles anyway.
 
 ### 3. Train and validate (split grouping: workspace Plan 3b; launcher on LS6: workspace Plan 3c)
-- [ ] **Split seed = 1** (chosen 2026-12-09, workspace notebook 06 §1e; criterion and result: `docs/plan_archive.md` § Split seed).
-      Default since 2026-12-09 (`train_causalflow.py --split-seed`, `FEMA.prepare(seed=...)`; was 42). All studies combined into one
+- [ ] **Split seed = 2** (user, 2026-12-14: S3 rain balance added to S1–S2, workspace notebook 06 §1g–§1h, Plan 3c; seed 1 chosen
+      2026-12-09 by S1–S2, criterion and result: `docs/plan_archive.md` § Split seed). Default since 2026-12-14
+      (`train_causalflow.py --split-seed`, `FEMA.prepare(seed=...)`; 1 before, the `t.*` test studies; was 42). All studies combined into one
       CATE must share file, `split_by` and seed.
 - [ ] **Multi-unit files (i) / (ii) / (iii)** (user, 2026-12-09; gated: only if OpenFEMA gives no damaged-unit count, item 9 / 7b): train
       the same configuration (split, seed, search) on the three files and compare the city losses and savings. What to compare and the

@@ -117,7 +117,7 @@ def main():
     # heavier rain (`rain_extrapolated` flags that), nor drift in time; the other arm's flow meets places it never saw (savings,
     # control losses at CRS zipcodes): hence `monitor_loss`. Another application may need another grouping.
     parser.add_argument("--split-by", default='event', choices=['random', 'zipcode', 'event'])
-    parser.add_argument("--split-seed", type=int, default=1)  # chosen 2026-12-09, workspace notebook 06 §1e
+    parser.add_argument("--split-seed", type=int, default=2)  # chosen 2026-12-14 (S1–S3), workspace notebook 06 §1e, §1h; 1 before
     parser.add_argument("--n-trials", type=int, default=1000,
                         help="trials in the study, all workers together (finished: complete or failed)")
     parser.add_argument("--max-epochs", type=int, default=None, help="cap on training epochs (tests)")

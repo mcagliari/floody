@@ -70,7 +70,7 @@ class FEMA(ZipData):
                     np.asarray(self._data['MONTHOFLOSS']).astype(int))
         raise ValueError("split_by must be 'random', 'zipcode' or 'event'")
 
-    def prepare(self, split_by='event', val_fraction=0.1, test_fraction=0.1, seed=1):
+    def prepare(self, split_by='event', val_fraction=0.1, test_fraction=0.1, seed=2):
         ''' training data for CausalFlow, split once on the full table and then
         by treatment arm, so held-out groups are unseen by both arms.
 
@@ -81,7 +81,8 @@ class FEMA(ZipData):
             split_by: see `groups` (default 'event': chosen 2026-12-09, workspace Plan 3b).
             val_fraction, test_fraction: fractions of all rows (see
                 `causalflow.split.train_val_test`).
-            seed: int, seed of the split (default 1: chosen 2026-12-09 by the criterion of workspace notebook 06 §1e).
+            seed: int, seed of the split (default 2: chosen 2026-12-14 by S1–S3 of workspace notebook 06 §1e and §1h;
+                1 from 2026-12-09, the `t.*` test studies).
 
         returns:
             dict {'train'|'val'|'test': {'treated'|'control': (Y, X, index)}}
