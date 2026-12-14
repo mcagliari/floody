@@ -126,6 +126,8 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
   `floody.build` in workspace notebook 34 (full run, §15), reproduced byte for byte by floody `bin/data/build_fema_v3.ipynb` (2026-12-09,
   the build notebook since); `.ii.hdf5` (file ii, 2026-12-09) has the rows of (i); columns, inputs and checksums: `build/README.md`. Control rows have class 10
   (`cls_*`), not Hahn's 11; ACS 5-year 2021–25 not in the API on 2026-12-07 (rebuild once out).
+  Scale of the rain covariate: `mean_monthly_rainfall` 0–1,456 mm, mean 214, SD 113 (file (i), control arm, training part of the
+  event split with seed 1, 54,229 rows; workspace notebook 06 §5, cell output).
   `floody.prism.precip.hdf5`: `ZIPCODE` + one point per zipcode (33,791, all FEMA zipcodes;
   ≈ ZCTA points, median 0.004° from the internal points, 6,654 > 0.01°) — **labels swapped
   in the file (from the raw PRISM CSV): `lat` holds longitudes, `long` latitudes**. Fixed on
@@ -282,7 +284,9 @@ touches the task. New facts about inputs go here; code facts stay in `CLAUDE.md`
     from `crsClassCode`. `nfipCommunityNumberCurrent` is mostly empty before 2017 (11% of 2004 claims, ≥ 98% from
     2017); `nfipRatedCommunityNumber` is present for all but 48 claims (6 digits in v3), and its state prefix matches
     the claim's `state` for 99.994% of 2004–2026 claims (notebook 19 §4, pre-registered PASS; `countyCode` matches
-    `state` 100%, probably not independent).
+    `state` 100%, probably not independent). Recovery fields (2026-12-02): OpenFEMA describes `totalContentsClaimPmtRecovery` as
+    the salvage value of contents; the TRRP Plan that defines the reported field (workspace `docs/references.md` [17]) says "for
+    reasons other than salvage or subrogation" (both have their own fields). Quote both when the meaning matters.
   - **v3 `crsClassCode` is not dated** (workspace notebook 13, 2026-11-24, pre-registered): in NFIP policies v3
     (`raw-fema/NfipPoliciesV3.parquet`, 74.8 M records, effective 2009–2026) and v3 claims it is the community's
     *current* class (= OpenFEMA Community Status Book, 99.9%) written onto every record, also before the date that
