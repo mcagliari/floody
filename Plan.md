@@ -19,7 +19,10 @@ timed 2026-12-11), `nproc` fixed in `ls6.py` (workspace Plan 3c).
 2-trial LS6 test passed and an LS6-trained trial loads here (PASS, workspace notebook 00, last section). **Done 2026-12-11:**
 short real jobs `t.normal.{flow,support}.control` (2 h, `normal`; workspace notebook 36): 4.0 / 13.6 min per trial (median), 212 / 55
 complete trials per node-hour, none failed. Open before the real searches (workspace Plan 3c): `t.wide2.*` **read 2026-12-14** (workspace notebook 36:
-flow `n_comp` 1–10 kept; support ranges open, after the unseen-ZIP effect, drafted, not agreed; learning curves plotted); split seed
+flow `n_comp` 1–10 kept; learning curves plotted); **support: wide ranges, best by objective; s ≥ 0.95 a warning label, not a
+cut** (user, 2026-12-14, after `validate_support.ipynb` §6–§11: city ZCTAs flagged 37–51% from where the data are, both arms; outcome
+calibration +3 points of misses in the s tail; workspace Plan 3c and `docs/plan_archive.md`); treated studies read early at ~100 trials
+(workspace Plan 3c); split seed
 **2** since 2026-12-14 (S3 rain balance, workspace notebook 06 §1g–§1h; push floody and pull on LS6 before the real searches); patience
 deferred, `--n-trials` (100 trials enough on the short flow study, workspace notebook 36; repeat on the wide one). Look at the short flow
 study (`validate_flow.ipynb`, saved outputs; 2026-12-11): TARP on validation rows calibrated (0.013 with causalflow's patched
@@ -35,7 +38,8 @@ sections "Replace get_X…" and "Prediction script…"): ACS 2020–24 for basel
 "baseline"; `data.forecast_X` (PASS against file (i), workspace notebook 24 §6); `floody.predict` (support percentiles stored, no
 cut; loss mean / median and CATE, MC error over 11 repeats + member spread); `bin/run_floody.py` one case, `bin/run_cities.py` the
 loop; end to end on throwaway flows OK. **Next: (d)**, text only, before any number (§3 and §4 below): 1. joint support check (threshold
-on `support_pct_*`, share of a city's ZCTAs out of support that flags or drops a result, how it combines with `rain_extrapolated`);
+on `support_pct_*`: **decided 2026-12-14 (user), 0.95 as a warning label, no cut, nothing dropped**: workspace Plan 3c, step (d),
+`validate_support.ipynb` §11; left: how a city's share of flagged ZCTAs is reported, how it combines with `rain_extrapolated`);
 2. files (i)/(ii)/(iii) (gated on OpenFEMA, item 9); 3. treatment B (optional). Open each with the plain question (lessons, criteria).
 Any code (d) needs waits until the LS6 install is done (user, 2026-12-10). Read first: §3–§4 below, `floody/CLAUDE.md` (`predict`).
 

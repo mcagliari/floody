@@ -156,7 +156,8 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   support checked; `flood_saving(models, ...)` = `CATE` (treated − control, dollars), both supports checked. Out of support only warns.
   **`predict(models, X, Nsample=10000, n_repeat=11, Nsupport=10000)` (2026-12-10)**: many points at once (X = `data.forecast_X` rows;
   `covariate_matrix` takes the log10 as `FEMA.prepare`): `support_pct_<arm>` (percentile of `check_support(return_support=True)`,
-  **no threshold applied**: the cut is decided apart), `loss_mean`, `loss_median` (control: loss without CRS), `cate` (mean treated −
+  **no threshold applied**: s ≥ 0.95 is a warning label, not a cut, decided 2026-12-14 by the user from `validate_support.ipynb` §11:
+  flagged results are reported, never dropped), `loss_mean`, `loss_median` (control: loss without CRS), `cate` (mean treated −
   mean control), each with `_mc_se` (Hahn's `ncf` repeats: SD over the repeats / √n_repeat) and `_member_sd` (SD over the ensemble
   members; CATE over all treated × control member pairs); estimates from all draws pooled (user, 2026-12-10). Non-finite X →
   `predicted` False, NaN. Test `tests/test_floody.py` (fake flows).
@@ -201,7 +202,18 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   data), share flagged at 0.95, marginals of the rows, the arm's training rows and the flow samples (+ medians); saved outputs = look at `studies-test/t.normal.support.control` on the
   validation rows, criterion of workspace Plan 3c verbatim; **§5 unseen-ZIP monitor of the support studies** (2026-12-14: per trial, from the saved
   trial files, `Support.validation_loss` on the validation rows whose ZIP code the arm's training rows lack and on the others; read
-  with `monitor_read` and its rule, as the flow studies; objective recomputed as a check; `support_monitor_<study>.csv`); outputs in
+  with `monitor_read` and its rule, as the flow studies; objective recomputed as a check; `support_monitor_<study>.csv`); **§6 unseen-ZIP effect on the flags** (2026-12-14: all treated
+  rows and the control validation rows under control supports, share flagged at 0.95 by unseen / seen ZIP code, Δ of two supports with a
+  ZIP-block bootstrap; criterion of workspace Plan 3c; `support_unseen_effect_{rows,summary,curve}.csv`; premise wrong: floody never asks the control
+  support about treated rows); **§7 flags at the city ZCTAs** (2026-12-14: `run_floody.city_zctas` → `forecast_X` →
+  `covariate_matrix` → `check_support`, as `predict`; control supports, 8 cases, by city / training rows at the ZCTA;
+  `support_city_{zctas,cases,groups}.csv`); **§8** (2026-12-14) covariate histograms of the treated / control training rows and
+  the city ZCTAs, with overlaps (`covariates_arms_city*.csv`); **§9 single-covariate repairs** (2026-12-14: per flagged city
+  ZCTA and covariate, smallest s over the control training percentiles of that covariate; repair shares, per city, shifts in SDs,
+  s slices in covariate planes; `support_repair_*.csv`); **§10 treated support at the city ZCTAs** (2026-12-14: one treated
+  support trained with trial 96's hyperparameters, saved as `support_treated_t96params_seed1.pt` and reloaded; flags of both arms'
+  supports per ZCTA, group, city; `support_treated_*.csv`); **§11 step (d)** (2026-12-14: outcome-flow calibration against s on the
+  control validation rows, `ensemble_pit` per row, miss share outside the 90% interval per bin of s; `stepd_*.csv`); outputs in
   workspace `notebooks/out/validate_support/`). Training interactively without Optuna: `causalflow.ipynb` (still
   `prepare_train_test`). `bin/run_floody.py` (rewritten 2026-12-10): one city × climate × scenario per call (`city --climate --scenario -d -o`,
   study names, `--n-ensemble`, `--nsample`, `--n-repeat`, `--nsupport`, `--acs-release`, `--seed`, `--tag`); `run(models, X, zctas, ...)`
