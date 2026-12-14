@@ -6,6 +6,8 @@ CPU_WORKERS on CPU nodes, unless --workers is given; each worker gets cores / N 
 nodes, so a job never runs a single worker. More nodes on the same study: --array K (K identical jobs). Longer than one job's
 time limit: submit again with --after JOBID (starts when that job ends, whatever its exit) or later by hand; a study can be
 continued on any partition. --n-trials (passed to train_causalflow.py) counts the trials of the whole study.
+Each worker gets --stop-at = job start + --time (2026-12-14): it starts no trial that would likely not finish before the job ends
+(p90 of the study's complete trial lengths, train_causalflow.py), so a job ends with (almost) no trial killed.
 Train on CPU (`normal`, user 2026-12-11): outcome flows (sbi 0.25.0 `made`) fail on GPU (workspace Plan 3c).
 
 The job script is piped to sbatch (no file kept). One log per job, next to the study files:
@@ -34,6 +36,14 @@ CPU_WORKERS = 16        # on a 128-core node: 8 threads each
 STAGGER = 10            # seconds between worker starts
 
 
+def seconds(time):
+    ''' SLURM wall time [D-]HH:MM:SS → seconds (the only formats accepted here) '''
+    m = re.fullmatch(r'(?:(\d+)-)?(\d+):(\d\d):(\d\d)', time)
+    if m is None: raise ValueError('--time %r: use HH:MM:SS or D-HH:MM:SS' % time)
+    d, h, mi, s = (int(x) if x else 0 for x in m.groups())
+    return ((d * 24 + h) * 60 + mi) * 60 + s
+
+
 def job_script(train_args, log, partition, time, workers=None, array=None, after=None, account=None, launch=''):
     ''' text of the SLURM job script: `train_args` = arguments of train_causalflow.py (list), `log` = output path pattern '''
     head = ['#!/bin/bash',
@@ -47,6 +57,8 @@ def job_script(train_args, log, partition, time, workers=None, array=None, after
     if array: head.append('#SBATCH --array=1-%i' % array)
     if after: head.append('#SBATCH --dependency=afterany:%s' % after)
     body = r'''
+# SLURM counts the time limit from the job start: taken first, before the env is loaded
+STOP_AT=$(( $(date +%s) + {limit} ))
 set -o pipefail
 unset PYTHONPATH                     # a module-set PYTHONPATH must not shadow the env
 source {conda_sh}
@@ -57,6 +69,7 @@ launcher: {launch}
 LAUNCH
 echo "job $SLURM_JOB_ID${{SLURM_ARRAY_TASK_ID:+ (array task $SLURM_ARRAY_TASK_ID)}} on $(hostname), start $(date -Is)"
 echo "FLOODY_DATA=${{FLOODY_DATA:-unset}}"
+echo "stop-at $STOP_AT ($(date -Is -d @$STOP_AT)): no trial started that would likely end later"
 nvidia-smi -L 2>/dev/null
 
 # arviz 0.23.4 writes its once-a-day warning stamp through a fixed tmp file, so workers importing sbi at the same time race on
@@ -84,7 +97,7 @@ for i in $(seq 0 $((NW - 1))); do
     GPU=""
     if [ $NGPU -gt 0 ]; then GPU=$((i % NGPU)); fi
     ( sleep $((i * {stagger}))
-      env ${{GPU:+CUDA_VISIBLE_DEVICES=$GPU}} python -u {train} {args} 2>&1 | sed -u "s/^/[w$i] /" ) &
+      env ${{GPU:+CUDA_VISIBLE_DEVICES=$GPU}} python -u {train} {args} --stop-at $STOP_AT 2>&1 | sed -u "s/^/[w$i] /" ) &
     pids+=($!)
 done
 status=0
@@ -92,7 +105,7 @@ for p in "${{pids[@]}}"; do wait $p || status=1; done
 echo "end $(date -Is), exit status $status"
 exit $status
 '''.format(conda_sh=CONDA_SH, env=ENV, launch=launch, workers='' if workers is None else int(workers),
-           cpu_workers=CPU_WORKERS, stagger=STAGGER, train=shlex.quote(TRAIN), args=shlex.join(train_args))
+           cpu_workers=CPU_WORKERS, stagger=STAGGER, limit=seconds(time), train=shlex.quote(TRAIN), args=shlex.join(train_args))
     return '\n'.join(head) + '\n' + body
 
 

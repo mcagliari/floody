@@ -20,6 +20,7 @@ import argparse
 import hashlib
 import os
 import subprocess
+import time
 from importlib.metadata import version
 
 import numpy as np
@@ -74,6 +75,42 @@ def suggest(trial, space):
         else:
             values[name] = trial.suggest_float(name, r['low'], r['high'], log=r['log'])
     return values
+
+
+# --stop-at (user, 2026-12-14): a worker does not start a trial when less time is left before the job's end than the GUARD_QUANTILE
+# of the study's complete trial lengths, so a job ends with (almost) no trial killed and left RUNNING (TPE's constant_liar treats
+# RUNNING trials as bad points forever). It saves no allocation (the node is charged until its last worker ends): a stopped worker
+# idles at most one such length. Below GUARD_MIN_COMPLETE complete trials the quantile is not trusted and workers always start.
+GUARD_QUANTILE = 0.9
+GUARD_MIN_COMPLETE = 10
+
+
+def trial_length(study):
+    ''' GUARD_QUANTILE of the complete trials' lengths (s), or None below GUARD_MIN_COMPLETE complete trials '''
+    done = study.get_trials(deepcopy=False, states=(optuna.trial.TrialState.COMPLETE,))
+    if len(done) < GUARD_MIN_COMPLETE: return None
+    return float(np.quantile([(t.datetime_complete - t.datetime_start).total_seconds() for t in done], GUARD_QUANTILE))
+
+
+def out_of_time(study, stop_at):
+    ''' message if a new trial would likely not finish before `stop_at` (epoch seconds; None = no limit), else None '''
+    if stop_at is None: return None
+    left = stop_at - time.time()
+    length = trial_length(study)
+    if left <= 0 or (length is not None and left < length):
+        return 'stop: %.0f s left before the job ends, p%i of complete trial lengths %s s' % (
+            left, round(100 * GUARD_QUANTILE), 'n/a' if length is None else '%.0f' % length)
+    return None
+
+
+def time_guard(stop_at):
+    ''' optuna callback: after each trial, stop this worker if the next one would likely not finish (`out_of_time`) '''
+    def callback(study, trial):
+        message = out_of_time(study, stop_at)
+        if message:
+            print(message, flush=True)
+            study.stop()
+    return callback
 
 
 def subset_losses(loss, rows):
@@ -158,6 +195,8 @@ def main():
     parser.add_argument("--n-trials", type=int, default=1000,
                         help="trials in the study, all workers together (finished: complete or failed)")
     parser.add_argument("--max-epochs", type=int, default=None, help="cap on training epochs (tests)")
+    parser.add_argument("--stop-at", type=float, default=None,
+                        help="job end, epoch seconds (ls6.py sets it): no new trial when one would likely not finish before")
     parser.add_argument("--inverse-cdf", action="store_true",
                         help="inverse-CDF transform of the data before training (not implemented yet in causalflow)")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -219,12 +258,17 @@ def main():
     # trial killed at the job's time limit stays RUNNING and does not count. Each worker stops after its current trial once the
     # study holds n_trials, so several workers may overshoot by one trial each.
     finished = (optuna.trial.TrialState.COMPLETE, optuna.trial.TrialState.FAIL)
+    # --stop-at is a property of the job, not of the study: kept out of the setup.
     n_finished = len(study.get_trials(deepcopy=False, states=finished))
-    if n_finished < args.n_trials:
+    message = out_of_time(study, args.stop_at)
+    if message:
+        print(message, flush=True)
+    elif n_finished < args.n_trials:
         # a trial that raises ValueError (e.g. NaN validation loss of the support flow) is recorded as failed, with its
         # parameters, and the search goes on (user, 2026-12-10)
         study.optimize(objective, n_trials=args.n_trials - n_finished, catch=(ValueError,),
-                       callbacks=[optuna.study.MaxTrialsCallback(args.n_trials, states=finished)])
+                       callbacks=[optuna.study.MaxTrialsCallback(args.n_trials, states=finished),
+                                  time_guard(args.stop_at)])
     trials = study.get_trials(deepcopy=False)
     failed = [t.number for t in trials if t.state == optuna.trial.TrialState.FAIL]
     n_finished = sum(t.state in finished for t in trials)

@@ -188,9 +188,14 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   key is refused (older studies, e.g. `t.*`, cannot be resumed; checked on scratch studies: resume OK, changed range and old setup refused);
   also `code` (2026-12-14, user): per repo (floody, causalflow) the commit and the sha256 of `git diff HEAD` (`code_version`; untracked
   files not covered), so a resume under other code is refused, a doc-only commit or local edit of a tracked file included;
+  `--stop-at` (epoch s, 2026-12-14, user; job property, not in the setup): a worker starts no trial when less time is left than
+  the p90 of the study's complete trial lengths (`GUARD_QUANTILE`; from `GUARD_MIN_COMPLETE` = 10 complete trials, below that it
+  always starts), so jobs end with no trial left RUNNING; saves no SU (node charged until its last worker ends); a worker idles at
+  most one p90 length; checked locally on scratch studies (stop below p90, no RUNNING left, past stop-at starts none);
   `hpc.py` (Hahn's, Della SLURM); **`ls6.py` (2026-12-10, workspace Plan 3c)**: submits `train_causalflow.py` to Lonestar6, command line
   `model sample study -d --partition --time [--workers --array --after --account --dry-run]`, other arguments passed through;
-  job script piped to `sbatch` (no file); one node per job, N workers on one study (one per GPU, else 16; `OMP_NUM_THREADS` =
+  job script piped to `sbatch` (no file); `STOP_AT` = job start + `--time` (`[D-]HH:MM:SS`) passed as `--stop-at` to every
+  worker (2026-12-14); one node per job, N workers on one study (one per GPU, else 16; `OMP_NUM_THREADS` =
   cores / N; cores counted without a preset `OMP_NUM_THREADS`, which GNU `nproc` obeys, 2026-12-11; a preset `OMP_THREAD_LIMIT` printed and
   unset before the workers, 2026-12-11), log `<dir>/<study>/<study>.%j.out` with `[wN]` prefixes; **train on CPU `normal`** (user 2026-12-11: outcome flows fail on GPU, workspace Plan 3c; the support runs on GPU, but an A100 worker
   is only 1.27× an 8-thread CPU worker where 16× would break even in SU: timed 2026-12-11, workspace notebook 36); writes the arviz stamp before the workers. Checked locally (2 CPU
