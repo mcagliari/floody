@@ -5,7 +5,7 @@ Workspace-level tasks: `../Plan.md`.
 **Next session (written 2026-12-10, wrap-up; replace at each wrap-up). Two sessions run in parallel (user, 2026-12-10)**, one per
 track; each edits only its own track below and its own files. Shared files (this `Plan.md`, workspace `Plan.md`, `docs/lessons*`): read
 again right before editing (the other session may have changed them), small targeted edits, never rewrite a whole section.
-**Priorities (user, 2026-12-14; workspace `Plan.md`):** the real searches (workspace Plan 3c, "Before the real searches"
+**Priorities (user, 2026-12-14; workspace `Plan.md`):** the real searches (r1 running since 2026-12-14, workspace Plan 3c; settings: "Before the real searches"
 checklist: file (ii), seed 2, flow patience 50, names `r1.ii.s2.<model>.<arm>`), then prediction track (d), then `inverse_cdf`.
 
 *Training track (updated 2026-12-14, wrap-up):* settled: split `event`, seed 2 (workspace notebook 06 §1h; why, scope and caveats:
@@ -15,8 +15,8 @@ confirm); X z-scored inside `Support`; failed trials recorded; monitor set optio
 s ≥ 0.95 a warning label, not a cut (user 2026-12-14). **Everything before the real searches is settled (2026-12-14; workspace
 Plan 3c checklist):** file (ii), flow patience 50, `--n-trials 300`, names `r1.ii.s2.<model>.<arm>` in `$FLOODY_DATA/studies/`,
 setup guard (ranges, patience, code commits), time guard `--stop-at`, flow one 4 h job per arm, support three chained 4 h jobs per
-arm; run record `docs/runs.md`. **Next: the launch** (user; workspace Plan 3c "Last, right before the launch": push, pull on LS6,
-hashes, `sha256sum -c`, dry run, r1 row), then the early read of the treated studies at ~100 trials (workspace Plan 3c). **The
+arm; run record `docs/runs.md`. **r1 launched 2026-12-14** (8 jobs, ids in `docs/runs.md`; no `git pull` on LS6
+until the last chained support job has started). **Next:** the early read of the treated studies at ~100 trials (workspace Plan 3c). **The
 monitor reads (at ~100 trials and at the end) go to the post-training checks session** (user, 2026-12-11; steps: workspace Plan 3b).
 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training file: new build number and a new run `r<k>`.
 Read first: workspace Plan 3c.
