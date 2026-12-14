@@ -14,7 +14,8 @@ confirm); X z-scored inside `Support` (support studies trained before lack it, r
 monitor set option B with its reading criterion (workspace `docs/drafts/monitor_set_design.md` §4). **Done 2026-12-10: LS6 env
 `cflow`** (cu124, GPU node check and pytest passed; record: workspace `docs/plan_archive.md` § 2. Lonestar6 install; facts: workspace
 `CLAUDE.md` § Environment) and **launcher `bin/causalflow/ls6.py`** (+ `--n-trials` = whole study; checked locally on CPU).
-**2026-12-11: all training on CPU `normal`** (user; outcome flows fail on GPU), `nproc` fixed in `ls6.py` (workspace Plan 3c).
+**2026-12-11: all training on CPU `normal`** (user; outcome flows fail on GPU unpatched; the support is no faster per SU on an A100,
+timed 2026-12-11), `nproc` fixed in `ls6.py` (workspace Plan 3c).
 2-trial LS6 test passed and an LS6-trained trial loads here (PASS, workspace notebook 00, last section). **Done 2026-12-11:**
 short real jobs `t.normal.{flow,support}.control` (2 h, `normal`; workspace notebook 36): 4.0 / 13.6 min per trial (median), 212 / 55
 complete trials per node-hour, none failed. Open before the real searches (workspace Plan 3c): ranges widened 2026-12-11 (jobs
@@ -24,7 +25,7 @@ wide one). Look at the short flow
 study (`validate_flow.ipynb`, saved outputs; 2026-12-11): TARP on validation rows calibrated (0.013 with causalflow's patched
 `made` sampler; 0.022 with sbi 0.25's own, whose samples do not follow the trained density: workspace Plan 3a); monitor control q 0.883, ρ 0.21
 (no Exploit sign; None out of reach). Support (`validate_support.ipynb`, reworked): calibrated on validation rows (gap 0.016; 6.5%
-flagged at 0.95); validation months drier than training (rain), the flow follows the training rows. **Moved to separate sessions (user, 2026-12-11):** the GPU problem (understand it; workspace Plan 3c) and (4) the monitor
+flagged at 0.95); validation months drier than training (rain), the flow follows the training rows. **Moved to separate sessions (user, 2026-12-11):** the GPU problem (understood 2026-12-11; workspace Plan 3c) and (4) the monitor
 reading code (**done 2026-12-11**, record: `docs/plan_archive.md`). **The monitor reads (at ~100 trials and at the end) go to the
 post-training checks session** (user, 2026-12-11; steps: workspace Plan 3b). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training
 file. Read first: workspace Plan 3c.
