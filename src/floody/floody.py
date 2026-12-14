@@ -123,6 +123,105 @@ def monitor_rule(reads):
     return 'Ambiguous'
 
 
+def study_rows(study_dir, study, model, arm, part='val'):
+    ''' the rows of one arm that a study's setup defines, rebuilt from the setup (data file, split), with its checks.
+
+    args:
+        part: 'train' | 'val' | 'test'
+
+    returns:
+        dict: `setup` (the study's attributes), `Y`, `X`, `index` (rows of the compiled file), `month` (`event` group per row),
+        `monitor` (bool per row: zipcode not in the arm's training rows, as `train_causalflow.py` defines its monitor rows).
+        Raises ValueError if the data file's sha256 or the training-row count differ from the setup's, or, for the validation rows
+        of a flow study, the monitor-row count.
+    '''
+    from floody import data as D
+    from floody.prism import sha256_file
+    from causalflow.split import unseen
+
+    setup = study_setups(study_dir, {(model, arm): study})[(model, arm)]
+    fema = D.FEMA(setup['data'])
+    if sha256_file(fema.path) != setup['data_sha256']:
+        raise ValueError(f'{fema.path}: sha256 differs from the one recorded in {study}')
+    parts = fema.prepare(split_by=setup['split_by'], val_fraction=setup['val_fraction'],
+                         test_fraction=setup['test_fraction'], seed=setup['split_seed'])
+    if len(parts['train'][arm][0]) != setup['n_train']:
+        raise ValueError(f'{len(parts["train"][arm][0])} training rows, {study} recorded {setup["n_train"]}')
+    Y, X, index = parts[part][arm]
+    monitor = unseen(fema.groups('zipcode'), parts['train'][arm][2], index)
+    if part == 'val' and setup.get('n_monitor') is not None and monitor.sum() != setup['n_monitor']:
+        raise ValueError(f'{monitor.sum()} monitor rows, {study} recorded {setup["n_monitor"]}')
+    return {'setup': setup, 'Y': Y, 'X': X, 'index': index, 'month': fema.groups('event')[index], 'monitor': monitor}
+
+
+def grid_mean_dollars(flow, X, outcome_range, step=0.005, chunk=200, cflow=None):
+    ''' mean loss in dollars, E[10^y | x], per row of X under one outcome flow: its density of y = log10 loss on a grid over
+    `outcome_range` (1-D), normalised on the range (sbi keeps only samples inside it), trapezoid rule. No sampling error; grid
+    error checked in workspace notebook 36 (step 0.005 vs 0.00125: 5e-7 relative).
+
+    args:
+        cflow: object whose `validation_loss(flow, Y, X, batch_size, per_row=True)` gives -log q(y | x) (default: a CPU
+            `CausalFlowA`)
+    '''
+    if cflow is None:
+        cflow = causalflow.CausalFlowA(device='cpu')
+    lo, hi = float(np.ravel(outcome_range[0])[0]), float(np.ravel(outcome_range[1])[0])
+    grid = np.linspace(lo, hi, int(round((hi - lo) / step)) + 1)
+    means = np.empty(len(X))
+    for i in range(0, len(X), chunk):
+        x = X[i:i + chunk]
+        nll = cflow.validation_loss(flow, np.tile(grid, len(x)), np.repeat(x, len(grid), axis=0), batch_size=100000,
+                                    per_row=True)
+        logp = -nll.reshape(len(x), len(grid))
+        # scaled per row before exp (the scale cancels in the ratio)
+        w = np.exp(logp - logp.max(axis=1, keepdims=True))
+        means[i:i + chunk] = np.trapezoid(w * 10 ** grid, grid, axis=1) / np.trapezoid(w, grid, axis=1)
+    return means
+
+
+def compare_top(study_dir, study, rows, n_first=100, n_ensemble=5, step=0.005):
+    ''' how much the answer moves if a flow search stops early: ensemble of the n_ensemble best of the first n_first completed
+    trials ('early') vs of all completed trials ('all'), equal weights as `predict` (criterion agreed 2026-12-11, workspace
+    notebook 36 "Top 5 at 100 trials vs at 426").
+
+    args:
+        rows: `study_rows` of the study (the rows to compare on)
+
+    returns:
+        dict: `top` {'early', 'all'}: trial numbers; `flows` {number: flow}; `rows`: DataFrame, one row per row of `rows`, with
+        `mean_early` / `mean_all` (ensemble mean loss in dollars, `grid_mean_dollars` averaged over members), `member_sd_all`
+        (SD of the 'all' members' means, ddof 1, as `predict`'s member spread), `r` = |mean_early - mean_all| / member_sd_all,
+        `nll_early` / `nll_all` (loss of the equal-weight mixture at the observed y), and `mean_trial<n>` per flow.
+        Raises ValueError if the top of all trials differs from `causalflow.study.best_trials` (the ensemble `load_models` loads).
+    '''
+    import pandas as pd
+    from scipy.special import logsumexp
+    from causalflow import study as Study
+
+    trials = Study.trials(study_dir, study)
+    top = {'early': monitor_read(trials, n_first=n_first, n_top=n_ensemble)['top'],
+           'all': monitor_read(trials, n_top=n_ensemble)['top']}
+    if sorted(top['all']) != sorted(Study.best_trials(study_dir, study, n=n_ensemble)):
+        raise ValueError(f'{study}: top {n_ensemble} of all trials differs from best_trials')
+    cflow = causalflow.CausalFlowA(device='cpu')
+    flows = {n: cflow._torch_load_flow(Study.trial_file(study_dir, study, n)) for n in sorted(set(top['early']) | set(top['all']))}
+
+    Y, X, outcome_range = rows['Y'], rows['X'], rows['setup']['outcome_range']
+    member_mean = {n: grid_mean_dollars(f, X, outcome_range, step=step, cflow=cflow) for n, f in flows.items()}
+    member_nll = {n: cflow.validation_loss(f, Y, X, per_row=True) for n, f in flows.items()}
+    ens_mean = {k: np.mean([member_mean[n] for n in top[k]], axis=0) for k in top}
+    ens_nll = {k: -(logsumexp(-np.array([member_nll[n] for n in top[k]]), axis=0) - np.log(len(top[k]))) for k in top}
+    member_sd = np.std([member_mean[n] for n in top['all']], axis=0, ddof=1)
+
+    table = pd.DataFrame({'row_index': rows['index'], 'month': rows['month'], 'monitor': rows['monitor'], 'y': Y,
+                          'mean_early': ens_mean['early'], 'mean_all': ens_mean['all'], 'member_sd_all': member_sd,
+                          'r': np.abs(ens_mean['early'] - ens_mean['all']) / member_sd,
+                          'nll_early': ens_nll['early'], 'nll_all': ens_nll['all']})
+    for n in flows:
+        table[f'mean_trial{n}'] = member_mean[n]
+    return {'top': top, 'flows': flows, 'rows': table}
+
+
 def load_models(study_dir, flows, supports, n_ensemble=5, device=None):
     ''' load the trained flows and support flows once, for `flood_loss` / `flood_saving`.
 

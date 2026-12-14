@@ -17,6 +17,9 @@ example:
         --data build/floody.fema.v3.i.hdf5
 '''
 import argparse
+import hashlib
+import os
+import subprocess
 from importlib.metadata import version
 
 import numpy as np
@@ -32,6 +35,45 @@ from causalflow.split import unseen
 # log10 claim range (user, 2026-12-09): upper above the NFIP limit of 1,000,000 per insured unit x the largest factor to 2024
 # dollars (log10 6.2226, workspace notebook 34 §15c); sbi trains on every row but rejects samples outside the box
 OUTCOME_RANGE = [[0.], [6.5]]
+# search ranges, recorded in the study setup: optuna accepts a changed low / high for a parameter name without a word (it refuses
+# only another kind, log flag or categorical choices; optuna 4.8 `check_distribution_compatibility`), so the setup check is
+# what refuses a resume with other ranges (user, 2026-12-14). Until 2026-12-11: flow n_comp 1-5; support n_blocks 2-5, n_hidden
+# 32-128, lr up to 1e-3 (widened by the user as the best trials sat at or near the tops)
+SEARCH_SPACE = {
+    'flow': {'n_hidden': {'low': 32, 'high': 128, 'log': True},
+             'n_comp': {'low': 1, 'high': 10, 'log': False},
+             'lr': {'low': 5e-6, 'high': 1e-3, 'log': True}},
+    'support': {'n_blocks': {'low': 2, 'high': 10, 'log': False},
+                'n_hidden': {'low': 32, 'high': 256, 'log': True},
+                'lr': {'low': 5e-6, 'high': 1e-2, 'log': True}}}
+# early-stopping patience in epochs: flow 50 (user, 2026-12-14: its internal loss is noisy; 20 before, sbi's default), passed to
+# sbi's `train`; the support's is fixed at 20 inside `causalflow.support` (not a setting)
+PATIENCE = {'flow': 50, 'support': None}
+
+
+def code_version(module):
+    ''' the code a worker runs, for the study setup (user, 2026-12-14): commit of the git repository holding `module` and sha256 of
+    `git diff HEAD` (uncommitted changes to tracked files; None if there are none), so a resume under other code is refused. Untracked
+    files are not covered. None for both if the module is not in a git checkout (e.g. a non-editable install).
+    '''
+    where = os.path.dirname(os.path.abspath(module.__file__))
+    try:
+        commit = subprocess.run(['git', '-C', where, 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip()
+        diff = subprocess.run(['git', '-C', where, 'diff', 'HEAD'], capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return {'commit': None, 'diff_sha256': None}
+    return {'commit': commit, 'diff_sha256': hashlib.sha256(diff).hexdigest() if diff else None}
+
+
+def suggest(trial, space):
+    ''' one value per hyperparameter of `space` (SEARCH_SPACE entry): integers if both bounds are int, else floats '''
+    values = {}
+    for name, r in space.items():
+        if isinstance(r['low'], int) and isinstance(r['high'], int):
+            values[name] = trial.suggest_int(name, r['low'], r['high'], log=r['log'])
+        else:
+            values[name] = trial.suggest_float(name, r['low'], r['high'], log=r['log'])
+    return values
 
 
 def subset_losses(loss, rows):
@@ -51,18 +93,16 @@ def flow_objective(train, val, device, study_dir, study_name, max_epochs=None, i
         rows); logs `monitor_loss` / `seen_loss` and their `_se`. Not the objective.
     '''
     (Y, X, _), (Y_val, X_val, _) = train, val
-    train_kwargs = {} if max_epochs is None else {'max_num_epochs': max_epochs}
+    train_kwargs = {'stop_after_epochs': PATIENCE['flow']}
+    if max_epochs is not None: train_kwargs['max_num_epochs'] = max_epochs
 
     def objective(trial):
-        n_hidden = trial.suggest_int("n_hidden", 32, 128, log=True)
-        # 1-5 until 2026-12-11; widened (user) as the best trials sat at 5
-        n_comp = trial.suggest_int("n_comp", 1, 10)
-        lr = trial.suggest_float("lr", 5e-6, 1e-3, log=True)
+        p = suggest(trial, SEARCH_SPACE['flow'])
 
         cflow = causalflow.CausalFlowA(device=device)
-        cflow.set_architecture(arch='made', nhidden=n_hidden, num_mixture_components=n_comp)
+        cflow.set_architecture(arch='made', nhidden=p['n_hidden'], num_mixture_components=p['n_comp'])
         flow, internal_loss = cflow._train_flow(Y, X, outcome_range=OUTCOME_RANGE, inverse_cdf=inverse_cdf,
-                training_batch_size=50, learning_rate=lr, seed=trial.number, **train_kwargs)
+                training_batch_size=50, learning_rate=p['lr'], seed=trial.number, **train_kwargs)
 
         trial.set_user_attr('internal_loss', float(internal_loss))
         # loss per epoch (training batches, sbi's internal validation rows): the learning curve of the trial
@@ -84,15 +124,12 @@ def support_objective(train, val, device, study_dir, study_name, max_epochs=None
     (_, X, _), (_, X_val, _) = train, val
 
     def objective(trial):
-        # until 2026-12-11: n_blocks 2-5, n_hidden 32-128, lr up to 1e-3; widened (user) as the best trials sat at or near the tops
-        n_blocks = trial.suggest_int("n_blocks", 2, 10)
-        n_hidden = trial.suggest_int("n_hidden", 32, 256, log=True)
-        lr = trial.suggest_float("lr", 5e-6, 1e-2, log=True)
+        p = suggest(trial, SEARCH_SPACE['support'])
 
         torch.manual_seed(trial.number)     # weight initialization
         sup = Support.Support(device=device)
-        sup.set_architecture(X.shape[1], nhidden=n_hidden, nblock=n_blocks)
-        flow, internal_loss = sup._train(X, inverse_cdf=inverse_cdf, batch_size=50, learning_rate=lr,
+        sup.set_architecture(X.shape[1], nhidden=p['n_hidden'], nblock=p['n_blocks'])
+        flow, internal_loss = sup._train(X, inverse_cdf=inverse_cdf, batch_size=50, learning_rate=p['lr'],
                 num_iter=300 if max_epochs is None else max_epochs, clip_max_norm=1)
 
         trial.set_user_attr('internal_loss', float(internal_loss))
@@ -156,16 +193,25 @@ def main():
              'arch': 'sbi made' if args.model == 'flow' else 'nflows MAF',
              'outcome_range': OUTCOME_RANGE if args.model == 'flow' else None,
              'max_epochs': args.max_epochs, 'inverse_cdf': args.inverse_cdf,
+             'search_space': SEARCH_SPACE[args.model], 'patience': PATIENCE[args.model],
+             'code': {'floody': code_version(D), 'causalflow': code_version(causalflow)},
              'versions': {p: version(p) for p in ('torch', 'sbi', 'nflows', 'optuna')}}
 
     sampler = optuna.samplers.TPESampler(n_startup_trials=20, constant_liar=True)
     study = optuna.create_study(study_name=args.study, sampler=sampler, direction="minimize",
                                 storage=Study.storage(args.dir, args.study), load_if_exists=True)
     # resuming is fine, mixing setups in one study is not. A worker started at the same moment (ls6.py) may find the setup
-    # half written: only a recorded key with another value, or a key this setup lacks, refuses.
+    # half written: a recorded key with another value, or a key this setup lacks, refuses. A study that already holds trials
+    # has its whole setup written (each worker writes it before its first trial), so there a missing key refuses too: studies
+    # made before a key existed (e.g. `search_space`, 2026-12-14) cannot be resumed with code that records it. Trials are
+    # read before the setup: trials seen now mean the setup was complete before this read.
+    has_trials = len(study.get_trials(deepcopy=False)) > 0
     recorded = study.user_attrs
     if any(key not in setup or setup[key] != value for key, value in recorded.items()):
         raise ValueError('study %s exists with a different setup: %s' % (args.study, recorded))
+    missing = [key for key in setup if key not in recorded]
+    if missing and has_trials:
+        raise ValueError('study %s holds trials but its setup lacks %s (made by older code)' % (args.study, missing))
     for key, value in setup.items():
         study.set_user_attr(key, value)
 

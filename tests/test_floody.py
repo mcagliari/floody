@@ -154,3 +154,32 @@ def test_monitor_rule():
     assert monitor_rule(arms((0.4999, 0.9), (0.9, 0.9))) == 'Ambiguous'
     with pytest.raises(ValueError):
         monitor_rule({'control': {'q': 0.9, 'rho': 0.9}})
+
+
+class _GaussNet:
+    ''' fake sbi density estimator: y ~ N(mu = x[:, 0], sd) in log10 dollars; `loss` = -log density per row, as sbi's '''
+    def __init__(self, sd):
+        self.sd = sd
+
+    def eval(self):
+        return self
+
+    def loss(self, y, x):
+        z = (y[:, 0] - x[:, 0]) / self.sd
+        return 0.5 * z ** 2 + np.log(self.sd) + 0.5 * np.log(2 * np.pi)
+
+
+class _GaussFlow:
+    def __init__(self, sd):
+        self.posterior_estimator = _GaussNet(sd)
+
+
+def test_grid_mean_dollars_gaussian():
+    from floody.floody import grid_mean_dollars
+    # mean of 10^y for y ~ N(mu, sd): exp(mu ln10 + (sd ln10)^2 / 2); the range [0, 6.5] cuts < 1e-9 of the mass here
+    mu = np.array([2.0, 3.0, 4.5])
+    sd = 0.3
+    X = np.column_stack([mu, np.zeros(3)])
+    got = grid_mean_dollars(_GaussFlow(sd), X, [[0.], [6.5]], step=0.005, chunk=2)
+    want = np.exp(mu * np.log(10) + (sd * np.log(10)) ** 2 / 2)
+    assert np.allclose(got, want, rtol=1e-4)

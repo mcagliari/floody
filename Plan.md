@@ -5,8 +5,8 @@ Workspace-level tasks: `../Plan.md`.
 **Next session (written 2026-12-10, wrap-up; replace at each wrap-up). Two sessions run in parallel (user, 2026-12-10)**, one per
 track; each edits only its own track below and its own files. Shared files (this `Plan.md`, workspace `Plan.md`, `docs/lessons*`): read
 again right before editing (the other session may have changed them), small targeted edits, never rewrite a whole section.
-**Priorities (user, 2026-12-11; workspace `Plan.md`):** GPU problem (understood 2026-12-11: H1/H2 confirmed, support
-timed: GPU doesn't pay; open, user's call: `_log_prob` patch + outcome-flow timing; workspace Plan 3c), then prediction track (d), then `inverse_cdf`.
+**Priorities (user, 2026-12-14; workspace `Plan.md`):** the real searches (workspace Plan 3c, "Before the real searches"
+checklist: file (ii), seed 2, flow patience 50, names `r1.ii.s2.<model>.<arm>`), then prediction track (d), then `inverse_cdf`.
 
 *Training track (this note's session; updated 2026-12-14, wrap-up):* settled: split `event`, seed 2 (2026-12-14, workspace notebook 06 §1h; why, scope and caveats:
 workspace `docs/plan_archive.md` § 3b grouping); `made` only; treatment class ≤ 9, `flood_risk100` (the user writes to Hahn to
@@ -96,9 +96,14 @@ Items 2–3 below were written for the snapshot and need re-scoping to v3.
        a. Done 2026-12-07: `add_covariates`, `write_compiled` → `FLOODY_DATA/build/floody.fema.v3.{i,iii}.hdf5` (notebook 34 §14–§15;
           record: `docs/plan_archive.md` § Item 7 a). 7a.1 done 2026-12-08 (`FEMA(file)`, `train_causalflow.py --data`; § Item 7 a.1).
           7a.2 done 2026-12-09 (review of notebook 34, build notebook `bin/data/build_fema_v3.ipynb`; § Item 7 a.2). Left:
-          3. ACS 5-year 2021–25: check the API again in the coming weeks (usually out in December; 404 on 2026-12-07); once out,
-             download (confirm first), add to `ACS_RELEASES` (`INPUTS` follows; its line into `raw-acs/SHA256SUMS`), rebuild with `bin/data/build_fema_v3.ipynb`
-             (`REPLACE = True`; losses 2023–2025 move to it; new sha256 into `build/`), rerun notebook 34 for the checks.
+          3. ACS 5-year 2021–25: check the API regularly (usually out in December; 404 on 2026-12-07 and 2026-12-14; the real searches
+             do not wait for it, user 2026-12-14); once out, download (confirm first), add to `ACS_RELEASES` (`INPUTS` follows; its line
+             into `raw-acs/SHA256SUMS`), rebuild with `bin/data/build_fema_v3.ipynb` as **build 2** (losses 2023–2025 move to it), rerun
+             notebook 34 for the checks, then a new run (`docs/runs.md`). **Build numbers (user, 2026-12-14):** a file a study was trained on
+             is never replaced (studies record its path and sha256, and their readers check it); the current files are build 1 and keep
+             their names; a new build writes all three as `floody.fema.v3.b<k>.{i,ii,iii}.hdf5` (build number in `build.COMPILED_FILES` /
+             `compiled_meta`: code change at the first rebuild), one row per build in `build/README.md` (what changed, inputs, date,
+             sha256). The same for changes after OpenFEMA's answer (item 9).
        b. Multi-unit files (i)/(ii)/(iii): three files since 2026-12-09 ((ii) = a multi-unit claim counts as one claim; user after the talk
           with Hahn and Cano: leaving the multi-unit claims out may bias the city predictions; `build.rows(units='claim')`, notebook 34
           §7, §15, plot §15b; facts `docs/data.md`). Choice: OpenFEMA's answer on damaged units (item 9) if it comes; otherwise train on the
@@ -199,8 +204,9 @@ Check his repo first; ask only what it does not answer.
       2026-12-09 by S1–S2, criterion and result: `docs/plan_archive.md` § Split seed). Default since 2026-12-14
       (`train_causalflow.py --split-seed`, `FEMA.prepare(seed=...)`; 1 before, the `t.*` test studies; was 42). All studies combined into one
       CATE must share file, `split_by` and seed.
-- [ ] **Multi-unit files (i) / (ii) / (iii)** (user, 2026-12-09; gated: only if OpenFEMA gives no damaged-unit count, item 9 / 7b): train
-      the same configuration (split, seed, search) on the three files and compare the city losses and savings. What to compare and the
+- [ ] **Multi-unit files (i) / (ii) / (iii)** (user, 2026-12-09): **the first real run is on (ii)** (user, 2026-12-14: OpenFEMA's answer,
+      item 9 / 7b, not awaited); then train the same configuration (split, seed, search) on (i) and (iii) and compare the city losses
+      and savings (a support may be shared by (i) and (ii): workspace Plan 3c). What to compare and the
       decision rule: agree with the user before any run. Cities with many multi-unit claims (FL coasts) are where they should differ.
 - [ ] Optional, not decided (offered 2026-12-10): sensitivity check with treatment B, "in CRS" (class 10 included; dated by entry
       date), same configuration as the main run. Size (workspace notebook 19 §6): B moves 3.14% of claims (7.45% of control claims,

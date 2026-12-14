@@ -122,7 +122,7 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   **2026-12-09:** `COMPILED_FILES` (units → file name, label), `compiled_meta(units)` (the file metadata, one definition, so every
   notebook writing the files gives the same bytes; `code` names `BUILD_NOTEBOOK`), `INPUTS` + `check_inputs()` (sha256 of every input
   against its folder's `SHA256SUMS`). **Build notebook: `bin/data/build_fema_v3.ipynb`** (the build cells of workspace notebook 34
-  only, inputs checked first; writes `<name>.new.hdf5` and keeps the recorded file unless `REPLACE = True`): reproduces the three
+  only, inputs checked first; writes `<name>.new.hdf5` and keeps the recorded file unless `REPLACE = True`, which is only for a file no study was trained on: a new build gets a build number, `floody.fema.v3.b<k>.*`, user 2026-12-14, Plan 7a.3): reproduces the three
   files byte for byte (2026-12-09). Workspace notebook 34 keeps the checks and analysis of every step. Rebuilt 2026-12-09 without the
   all-zero `fully_recovered` share (33 columns, new sha256): written by notebook 34 §15, reproduced by the build notebook.
 - `src/floody/prism.py` (2026-12-04): PRISM monthly 4 km precipitation zips (`an` dataset, server
@@ -167,6 +167,11 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   (seed 0), Spearman `rho`, reported `q_gap`, `overlap`, `rho_drift`, `rho_seen` (ρ(`seen_loss`, `monitor_loss`), no shared rows; user 2026-12-11); raises on a missing / non-finite loss (optuna records an infinite
   objective as COMPLETE). `monitor_rule({'treated', 'control'})` → Exploit / None / Ambiguous (`MONITOR_Q_EXPLOIT`, `MONITOR_Q_NONE`,
   `MONITOR_RHO_NONE`). Tests in `tests/test_floody.py` (toy tables, exact rule boundaries, top = `best_trials` on a real study).
+  **Early stop vs all (2026-12-14, from workspace notebook 36)**: `study_rows(study_dir, study, model, arm, part)` (a study's rows
+  rebuilt from its setup: sha256, training-row and monitor-row counts checked; `Y`, `X`, `index`, `month`, `monitor`),
+  `grid_mean_dollars(flow, X, outcome_range, step)` (E[10^y | x] from the flow's density on a grid, normalised on the range; test
+  against a Gaussian), `compare_top(study_dir, study, rows, n_first=100)` (ensemble of the 5 best of the first n_first trials vs of
+  all: per-row means, member SD, r, mixture losses; the 2026-12-11 criterion of notebook 36).
 - `bin/data/*.ipynb`: raw → processed data notebooks (provenance of every `floody.*.hdf5`); ours: `build_fema_v3.ipynb` (2026-12-09) →
   `build/floody.fema.v3.{i,ii,iii}.hdf5`.
 - `bin/causalflow/`: `train_causalflow.py` (Optuna training: `flow|support`, arm, study,
@@ -177,7 +182,12 @@ General project rules: `../CLAUDE.md`. Tasks: `Plan.md` (here) and `../Plan.md`.
   support `n_blocks` 2–10, `n_hidden` 32–256, `lr` 5e-6–1e-2 (studies before: 1–5; 2–5, 32–128, up to 1e-3); flow studies also log `monitor_loss` /
   `seen_loss` (+ `_se`): loss on the validation rows whose zipcode the arm's training rows lack / the others, read after the
   search, never the objective (option B of workspace `docs/drafts/monitor_set_design.md`, user 2026-12-10; `n_monitor` in the setup);
-  setup stored as study attrs and a resumed study with a different setup is refused;
+  setup stored as study attrs and a resumed study with a different setup is refused; since 2026-12-14 (user) the setup also records
+  `search_space` (`SEARCH_SPACE`: optuna itself accepts changed low / high silently) and `patience` (flow 50, passed to sbi as
+  `stop_after_epochs`, 20 before; support `None` = fixed 20 in `causalflow.support`), and a study holding trials whose setup lacks a
+  key is refused (older studies, e.g. `t.*`, cannot be resumed; checked on scratch studies: resume OK, changed range and old setup refused);
+  also `code` (2026-12-14, user): per repo (floody, causalflow) the commit and the sha256 of `git diff HEAD` (`code_version`; untracked
+  files not covered), so a resume under other code is refused, a doc-only commit or local edit of a tracked file included;
   `hpc.py` (Hahn's, Della SLURM); **`ls6.py` (2026-12-10, workspace Plan 3c)**: submits `train_causalflow.py` to Lonestar6, command line
   `model sample study -d --partition --time [--workers --array --after --account --dry-run]`, other arguments passed through;
   job script piped to `sbatch` (no file); one node per job, N workers on one study (one per GPU, else 16; `OMP_NUM_THREADS` =
