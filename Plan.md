@@ -8,30 +8,18 @@ again right before editing (the other session may have changed them), small targ
 **Priorities (user, 2026-12-14; workspace `Plan.md`):** the real searches (workspace Plan 3c, "Before the real searches"
 checklist: file (ii), seed 2, flow patience 50, names `r1.ii.s2.<model>.<arm>`), then prediction track (d), then `inverse_cdf`.
 
-*Training track (this note's session; updated 2026-12-14, wrap-up):* settled: split `event`, seed 2 (2026-12-14, workspace notebook 06 §1h; why, scope and caveats:
+*Training track (updated 2026-12-14, wrap-up):* settled: split `event`, seed 2 (workspace notebook 06 §1h; why, scope and caveats:
 workspace `docs/plan_archive.md` § 3b grouping); `made` only; treatment class ≤ 9, `flood_risk100` (the user writes to Hahn to
-confirm); X z-scored inside `Support` (support studies trained before lack it, retrain any that are reused); failed trials recorded;
-monitor set option B with its reading criterion (workspace `docs/drafts/monitor_set_design.md` §4). **Done 2026-12-10: LS6 env
-`cflow`** (cu124, GPU node check and pytest passed; record: workspace `docs/plan_archive.md` § 2. Lonestar6 install; facts: workspace
-`CLAUDE.md` § Environment) and **launcher `bin/causalflow/ls6.py`** (+ `--n-trials` = whole study; checked locally on CPU).
-**2026-12-11: all training on CPU `normal`** (user; outcome flows fail on GPU unpatched; the support is no faster per SU on an A100,
-timed 2026-12-11), `nproc` fixed in `ls6.py` (workspace Plan 3c).
-2-trial LS6 test passed and an LS6-trained trial loads here (PASS, workspace notebook 00, last section). **Done 2026-12-11:**
-short real jobs `t.normal.{flow,support}.control` (2 h, `normal`; workspace notebook 36): 4.0 / 13.6 min per trial (median), 212 / 55
-complete trials per node-hour, none failed. Open before the real searches (workspace Plan 3c): `t.wide2.*` **read 2026-12-14** (workspace notebook 36:
-flow `n_comp` 1–10 kept; learning curves plotted); **support: wide ranges, best by objective; s ≥ 0.95 a warning label, not a
-cut** (user, 2026-12-14, after `validate_support.ipynb` §6–§11: city ZCTAs flagged 37–51% from where the data are, both arms; outcome
-calibration +3 points of misses in the s tail; workspace Plan 3c and `docs/plan_archive.md`); treated studies read early at ~100 trials
-(workspace Plan 3c); split seed
-**2** since 2026-12-14 (S3 rain balance, workspace notebook 06 §1g–§1h; push floody and pull on LS6 before the real searches); patience
-deferred, `--n-trials` (100 trials enough on the short flow study, workspace notebook 36; repeat on the wide one). Look at the short flow
-study (`validate_flow.ipynb`, saved outputs; 2026-12-11): TARP on validation rows calibrated (0.013 with causalflow's patched
-`made` sampler; 0.022 with sbi 0.25's own, whose samples do not follow the trained density: workspace Plan 3a); monitor control q 0.883, ρ 0.21
-(no Exploit sign; None out of reach). Support (`validate_support.ipynb`, reworked): calibrated on validation rows (gap 0.016; 6.5%
-flagged at 0.95); validation months drier than training (rain), the flow follows the training rows. **Moved to separate sessions (user, 2026-12-11):** the GPU problem (understood 2026-12-11; workspace Plan 3c) and (4) the monitor
-reading code (**done 2026-12-11**, record: `docs/plan_archive.md`). **The monitor reads (at ~100 trials and at the end) go to the
-post-training checks session** (user, 2026-12-11; steps: workspace Plan 3b). 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training
-file. Read first: workspace Plan 3c.
+confirm); X z-scored inside `Support`; failed trials recorded; monitor set option B with its reading criterion (workspace
+`docs/drafts/monitor_set_design.md` §4); all training on CPU `normal` (user 2026-12-11); support: wide ranges, best by objective,
+s ≥ 0.95 a warning label, not a cut (user 2026-12-14). **Everything before the real searches is settled (2026-12-14; workspace
+Plan 3c checklist):** file (ii), flow patience 50, `--n-trials 300`, names `r1.ii.s2.<model>.<arm>` in `$FLOODY_DATA/studies/`,
+setup guard (ranges, patience, code commits), time guard `--stop-at`, flow one 4 h job per arm, support three chained 4 h jobs per
+arm; run record `docs/runs.md`. **Next: the launch** (user; workspace Plan 3c "Last, right before the launch": push, pull on LS6,
+hashes, `sha256sum -c`, dry run, r1 row), then the early read of the treated studies at ~100 trials (workspace Plan 3c). **The
+monitor reads (at ~100 trials and at the end) go to the post-training checks session** (user, 2026-12-11; steps: workspace Plan 3b).
+7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training file: new build number and a new run `r<k>`.
+Read first: workspace Plan 3c.
 
 *Prediction track (parallel session; updated 2026-12-10, wrap-up):* (a)–(c) done 2026-12-10 (record: `docs/plan_archive.md`, two
 sections "Replace get_X…" and "Prediction script…"): ACS 2020–24 for baseline and 2052, held fixed (`--acs-release`); present =

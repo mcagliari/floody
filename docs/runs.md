@@ -16,3 +16,5 @@ Test studies (`studies-test/t.*`: file (i), seed 1, flow patience 20) are not ru
 Notes per run:
 - **r1**: settings and the checks behind them in workspace `Plan.md` § 3c, "Before the real searches"; flow ranges `n_hidden`
   32–128, `n_comp` 1–10, `lr` 5e-6–1e-3; support `n_blocks` 2–10, `n_hidden` 32–256, `lr` 5e-6–1e-2 (`SEARCH_SPACE`, recorded in each study).
+  Jobs (`ls6.py`, `normal`, 16 workers, `--stop-at` time guard): flow one 4 h job per arm; support three chained 4 h jobs per arm
+  (job ids added here at launch).
