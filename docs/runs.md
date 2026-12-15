@@ -22,3 +22,14 @@ Notes per run:
   `c7a80b32c9918126348f3cc1dde25f3e57417b12`; file (ii) `sha256sum -c` OK. Job ids (names checked with `squeue`):
   flow treated 3678710, flow control 3678711; support treated 3678714 → 3678715 → 3678716; support control 3678718 → 3678719 →
   3678720 (`--after`, afterany).
+  Ended (job logs and journals, read 2026-12-15; times CST):
+  - flow treated: 3678710 ended 2026-12-14 17:29 (1.3 h), 315 complete; flow control: 3678711 ended 18:32 (2.3 h), 315 complete.
+  - support treated: 314 complete + 1 failed (trial 284, `n_blocks` 9, `n_hidden` 98, `lr` 4.6e-3: sbi's "NaN in validation
+    loss", recorded as failed as designed); 300 reached in 3678714 (ended 20:04), 3678715 ran 37 min, 3678716 2.5 min.
+  - support control: **227 complete + 3 left RUNNING** (killed at the time limit) after the three jobs, short of 300: complete
+    trials per job 96 / 69 / 62 (3678718 and 3678720 cancelled at the time limit, 3678719 ended by the time guard), trial length
+    median 34 → 48 → 51 min over the three jobs.
+  - **Resume of the support control decided 2026-12-15 (user)**: a fourth job on the same study, same arguments without `--after`;
+    LS6 still at the launch commits (no `git pull` since, user; checked 2026-12-15: `git log -1` = `cce0290…` / `c7a80b3…`, both
+    working trees clean), so the setup guard accepts it. Job id: (to fill at submission). Not submitted on 2026-12-15:
+    `sbatch` hung on LS6 (TACC ticket; workspace Plan 3c).
