@@ -31,5 +31,8 @@ Notes per run:
     median 34 → 48 → 51 min over the three jobs.
   - **Resume of the support control decided 2026-12-15 (user)**: a fourth job on the same study, same arguments without `--after`;
     LS6 still at the launch commits (no `git pull` since, user; checked 2026-12-15: `git log -1` = `cce0290…` / `c7a80b3…`, both
-    working trees clean), so the setup guard accepts it. Job id: (to fill at submission). Not submitted on 2026-12-15:
-    `sbatch` hung on LS6 (TACC ticket; workspace Plan 3c).
+    working trees clean), so the setup guard accepts it. Job id 3683658, started 2026-12-15 (user), after `sbatch`
+    had hung on LS6 earlier that day (TACC ticket; workspace Plan 3c); `sacct` after the start: no other job
+    submitted that day (the hung `sbatch` calls submitted nothing). Job 3683658 ended a few trials short of 300 (user,
+    2026-12-15; count to be read from the study); fifth job on the same study, job id 3684143, launched 2026-12-15 (user;
+    no `git pull` on LS6 between the runs, so still at the launch commits).

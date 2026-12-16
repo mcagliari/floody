@@ -16,7 +16,7 @@ s ≥ 0.95 a warning label, not a cut (user 2026-12-14). **Everything before the
 Plan 3c checklist):** file (ii), flow patience 50, `--n-trials 300`, names `r1.ii.s2.<model>.<arm>` in `$FLOODY_DATA/studies/`,
 setup guard (ranges, patience, code commits), time guard `--stop-at`, flow one 4 h job per arm, support three chained 4 h jobs per
 arm; run record `docs/runs.md`. **r1 launched 2026-12-14, ended 2026-12-15 except the support control** (227 of 300 trials;
-resume decided 2026-12-15, not yet submitted: `sbatch` hangs on LS6, workspace Plan 3c; counts and job ids in `docs/runs.md`; no `git pull` on LS6 until the resumed job has started). **Next:**
+resumed 2026-12-15: job 3683658, then 3684143 for the last few trials, user; counts and job ids in `docs/runs.md`). **Next:**
 the post-training reads, step by step with the user (workspace Plan 3c, incl. the early read not done during the run). **The
 monitor reads (at ~100 trials and at the end) go to the post-training checks session** (user, 2026-12-11; steps: workspace Plan 3b).
 7a.3 (ACS 2021–25) and OpenFEMA's reply (item 9) may change the training file: new build number and a new run `r<k>`.
