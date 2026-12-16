@@ -36,3 +36,6 @@ Notes per run:
     submitted that day (the hung `sbatch` calls submitted nothing). Job 3683658 ended a few trials short of 300 (user,
     2026-12-15; count to be read from the study); fifth job on the same study, job id 3684143, launched 2026-12-15 (user;
     no `git pull` on LS6 between the runs, so still at the launch commits).
+    Ends (job logs, CST): 3683658 started 15:42, ended 19:35 by the time guard (exit 0; 289 finished at its end); 3684143 started
+    20:35, ended 22:31 (exit 0) at 315 finished. Study copied back by the user (2026-12-16); journal: **315 complete**, 0 failed,
+    3 RUNNING (96, 97, 229: killed at the time limits of the first jobs); every complete trial has its `.pt`.
